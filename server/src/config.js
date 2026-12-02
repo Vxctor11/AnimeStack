@@ -1,0 +1,34 @@
+import 'dotenv/config';
+
+const isTest = process.env.NODE_ENV === 'test';
+
+function required(name) {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Falta la variable de entorno ${name} (revisa server/.env)`);
+  }
+  return value;
+}
+
+const jwtSecret = required('JWT_SECRET');
+if (jwtSecret.length < 32) {
+  throw new Error('JWT_SECRET debe tener al menos 32 caracteres');
+}
+
+export const config = {
+  isTest,
+  isProduction: process.env.NODE_ENV === 'production',
+  port: Number(process.env.PORT) || 3000,
+  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  jwtSecret,
+  jwtExpiresIn: '7d',
+  sessionMaxAgeMs: 7 * 24 * 60 * 60 * 1000,
+  cookieName: 'animestack_session',
+  db: {
+    host: process.env.DB_HOST,
+    port: Number(process.env.DB_PORT) || 3306,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: isTest ? required('DB_NAME_TEST') : required('DB_NAME'),
+  },
+};
