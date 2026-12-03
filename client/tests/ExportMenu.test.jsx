@@ -50,6 +50,33 @@ describe('ExportMenu (contrato C-1)', () => {
     expect(clicked).toEqual([{ href: 'blob:x', download: 'animestack-ana-2026-12-03.csv' }])
   })
 
+  describe('separador según la configuración regional (C-1 v2, FRONT-10)', () => {
+    const exportAs = async (language, button, { all = false } = {}) => {
+      vi.spyOn(navigator, 'language', 'get').mockReturnValue(language)
+      const fetchMock = stubFetch(() => csvResponse())
+      render(<ExportMenu status={WATCHED} />)
+      if (all) await userEvent.selectOptions(screen.getByLabelText('Exportar'), 'all')
+      await userEvent.click(screen.getByRole('button', { name: button }))
+      return Object.fromEntries(new URL(fetchMock.mock.calls[0][0], 'http://x').searchParams)
+    }
+
+    it('es-ES: el CSV pide sep=semicolon', async () => {
+      expect(await exportAs('es-ES', 'Exportar CSV')).toEqual({ format: 'csv', status: 'watched', sep: 'semicolon' })
+    })
+
+    it('es-ES y toda la lista: sep=semicolon sin status', async () => {
+      expect(await exportAs('es-ES', 'Exportar CSV', { all: true })).toEqual({ format: 'csv', sep: 'semicolon' })
+    })
+
+    it.each([['en-US'], ['es-MX']])('%s: el CSV no manda sep (vale comma por defecto)', async (language) => {
+      expect(await exportAs(language, 'Exportar CSV')).toEqual({ format: 'csv', status: 'watched' })
+    })
+
+    it('es-ES: el JSON no manda sep', async () => {
+      expect(await exportAs('es-ES', 'Exportar JSON')).toEqual({ format: 'json', status: 'watched' })
+    })
+  })
+
   it('un error del backend se muestra y los botones vuelven a habilitarse', async () => {
     stubFetch(() => response({ error: 'Revisa los datos enviados' }, { status: 400 }))
     render(<ExportMenu status={WATCHED} />)
