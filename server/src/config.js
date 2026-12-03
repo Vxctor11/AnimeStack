@@ -16,8 +16,12 @@ if (jwtSecret.length < 32) {
 }
 
 const catalogProvider = process.env.CATALOG_PROVIDER || 'jikan';
-if (!['jikan', 'rapidapi'].includes(catalogProvider)) {
-  throw new Error('CATALOG_PROVIDER debe ser "jikan" o "rapidapi"');
+if (!['jikan', 'rapidapi', 'fixture'].includes(catalogProvider)) {
+  throw new Error('CATALOG_PROVIDER debe ser "jikan", "rapidapi" o "fixture"');
+}
+// "fixture" son datos de mentira para las pruebas E2E.
+if (catalogProvider === 'fixture' && process.env.NODE_ENV === 'production') {
+  throw new Error('CATALOG_PROVIDER=fixture no se puede usar en producción');
 }
 
 // Cuántos proxies hay delante del servidor en producción (para saber la IP real).
