@@ -1,15 +1,11 @@
 // Contrato C-1 (PLAN.md §2): GET /api/me/export?format=csv|json&status=…
-// Se activa solo cuando existe server/src/routes/export.js (BACK-05).
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { existsSync } from 'node:fs';
 import request from 'supertest';
 import { useTestDb } from './helpers/testDb.js';
 import { animeDetail } from './helpers/fixtures.js';
 import { newUser } from './helpers/users.js';
 import { parseCsv } from './helpers/csv.js';
 import { HttpError } from '../src/errors.js';
-
-const IMPLEMENTED = existsSync(new URL('../src/routes/export.js', import.meta.url));
 
 vi.mock('../src/services/catalog/index.js', () => ({
   catalog: { detail: vi.fn() },
@@ -65,7 +61,7 @@ function expectDisposition(res, username, ext) {
   expect(m[3]).toBe(ext);
 }
 
-describe.skipIf(!IMPLEMENTED)('exportación: sesión y validación (C-1, QA-05)', () => {
+describe('exportación: sesión y validación (C-1, QA-05)', () => {
   it('sin sesión → 401', async () => {
     expect((await request(app).get('/api/me/export?format=csv')).status).toBe(401);
     expect((await request(app).get('/api/me/export?format=json')).status).toBe(401);
@@ -84,7 +80,7 @@ describe.skipIf(!IMPLEMENTED)('exportación: sesión y validación (C-1, QA-05)'
   });
 });
 
-describe.skipIf(!IMPLEMENTED)('exportación CSV (C-1, QA-05)', () => {
+describe('exportación CSV (C-1, QA-05)', () => {
   it('cabeceras, BOM, \\r\\n y columnas en orden', async () => {
     const agent = await newUser(app, 'ana');
     await agent.put('/api/me/list/1').send({ status: 'watching', episodesWatched: 5, score: 8 });
@@ -171,7 +167,7 @@ describe.skipIf(!IMPLEMENTED)('exportación CSV (C-1, QA-05)', () => {
   });
 });
 
-describe.skipIf(!IMPLEMENTED)('exportación JSON (C-1, QA-05)', () => {
+describe('exportación JSON (C-1, QA-05)', () => {
   it('cabeceras y forma del documento; items = GET /api/me/list', async () => {
     const agent = await newUser(app, 'ana');
     await agent.put('/api/me/list/1').send({ status: 'watched', score: 9 });
@@ -216,7 +212,7 @@ describe.skipIf(!IMPLEMENTED)('exportación JSON (C-1, QA-05)', () => {
   });
 });
 
-describe.skipIf(!IMPLEMENTED)('exportación: aislamiento entre usuarios (C-1, QA-05)', () => {
+describe('exportación: aislamiento entre usuarios (C-1, QA-05)', () => {
   it('cada uno exporta solo su lista, aunque mande parámetros de otro', async () => {
     const ana = await newUser(app, 'ana');
     const beto = await newUser(app, 'beto');
@@ -232,8 +228,4 @@ describe.skipIf(!IMPLEMENTED)('exportación: aislamiento entre usuarios (C-1, QA
     const betoCsv = parseCsv((await download(beto, '?format=csv')).body.slice(1));
     expect(betoCsv.slice(1).map((r) => r[0])).toEqual(['21']);
   });
-});
-
-describe.runIf(!IMPLEMENTED)('exportación pendiente', () => {
-  it.todo('BACK-05 no ha llegado a esta rama: las pruebas de C-1 se activan al existir src/routes/export.js');
 });
