@@ -43,3 +43,4 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
 4. Perfiles, amigos y comparación de gustos ✅
 5. Exportación (CSV, JSON, enlace público) ✅ (ronda 1 del equipo de agentes; ver `.agents/`)
    - Ronda 2 del equipo ✅ (endurecimiento, revocación de sesiones, rendimiento del front, pruebas del cliente; ver `.agents/PLAN-R2.md` §5)
+   - Ronda 3 del equipo ✅ (logout solo del dispositivo actual, CSV con `,` o `;` según el idioma del navegador, boundary de rutas; ver `.agents/PLAN-R3.md` §4)

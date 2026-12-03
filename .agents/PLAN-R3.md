@@ -54,3 +54,19 @@ QA-11 tras BACK-10/11 (merge de feat/backend en un worktree temporal, sin push)
 QA-12 tras FRONT-10/11
 QA-13 ─► Lead integra (backend + QA, luego front + QA), E2E, resumen al usuario
 ```
+
+## 4. Cierre de la ronda 3 (Lead, 2026-12-03)
+
+Integrada en `master`: feat/backend (`b9a4ab3`, BACK-10 a 12), feat/frontend (`9baca6d`, FRONT-10 y 11), feat/qa-tests (`da391bc`, QA-11 a 13) y QA-14 (`5822e33`, por fast-forward). QA-13 dio APROBADO a las dos ramas de código.
+
+Verificación en `master` @ `e954f29`: server 331/331, client 55/55, lint (client y server) y build OK, E2E 6/6 (lista, exportación es-ES con `;` y exportación en-US con `,`; a 375 y 1280 px).
+
+QA-14 se agregó al integrar: el E2E fija `locale: 'es-ES'` y su aserción esperaba `,`. No era un bug: así funciona FRONT-10.
+
+Abiertos (aceptados, sin tarea):
+
+| ID | Sev. | Qué |
+|---|---|---|
+| R3-F1 | BAJO | El separador sale del idioma del navegador; Excel usa la región de Windows. Si no coinciden, el CSV puede abrirse en una sola columna. |
+| R3-F2 | INFO | El boundary se reinicia por `pathname`; un cambio solo de query no lo limpia. |
+| R3-B1 | INFO | Tras el logout, una copia del token sigue valiendo hasta que caduque (7 días) o hasta un rename. Es la consecuencia de §0. |
