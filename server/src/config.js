@@ -39,7 +39,7 @@ export const config = {
   isTest,
   isProduction: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT) || 3000,
-  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5174',
   jwtSecret,
   jwtExpiresIn: '7d',
   sessionMaxAgeMs: 7 * 24 * 60 * 60 * 1000,

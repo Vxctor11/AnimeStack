@@ -7,14 +7,14 @@ import { authLimiter } from '../middleware/rateLimits.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { registerSchema, loginSchema } from '../validators/auth.js';
-import { setSessionCookie, clearSessionCookie } from '../services/session.js';
+import { setSessionCookie, clearSessionCookie, verifySession } from '../services/session.js';
 import { avatarUrl } from '../services/avatar.js';
 
 const BCRYPT_ROUNDS = config.isTest ? 4 : 12;
 // Hash de relleno para que el login tarde lo mismo exista o no el email.
 const DUMMY_HASH = bcrypt.hashSync('animestack-dummy-password', BCRYPT_ROUNDS);
 
-export const USER_COLUMNS = 'id, username, email, avatar_updated_at, created_at';
+export const USER_COLUMNS = 'id, username, email, avatar_updated_at, created_at, token_version';
 export const publicUser = (u) => ({
   id: u.id,
   username: u.username,
@@ -72,8 +72,18 @@ authRouter.post('/login', authLimiter, validate(loginSchema), async (req, res) =
   res.json({ user: publicUser(user) });
 });
 
-authRouter.post('/logout', (req, res) => {
+authRouter.post('/logout', async (req, res) => {
+  const token = req.cookies?.[config.cookieName];
+  const session = token ? verifySession(token) : null;
   clearSessionCookie(res);
+  if (session) {
+    // Invalida los tokens emitidos hasta ahora (en todos los dispositivos). Solo desde un
+    // token vigente: uno ya revocado no puede cerrar las sesiones nuevas.
+    await pool.query('UPDATE users SET token_version = token_version + 1 WHERE id = ? AND token_version = ?', [
+      session.id,
+      session.tokenVersion,
+    ]);
+  }
   res.status(204).end();
 });
 

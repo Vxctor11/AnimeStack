@@ -34,13 +34,13 @@ accountRouter.patch('/account/username', accountLimiter, validate(changeUsername
   if (taken) throw new HttpError(409, 'Revisa los datos enviados', { username: 'Ese nombre de usuario ya está en uso' });
 
   try {
-    await pool.query('UPDATE users SET username = ? WHERE id = ?', [username, req.user.id]);
+    await pool.query('UPDATE users SET username = ?, token_version = token_version + 1 WHERE id = ?', [username, req.user.id]);
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'Revisa los datos enviados', { username: 'Ese nombre de usuario ya está en uso' });
     throw err;
   }
   const user = await loadUser(req.user.id);
-  // El token lleva el nombre: se emite uno nuevo.
+  // Las demás sesiones quedan invalidadas; esta recibe un token con la versión nueva.
   setSessionCookie(res, user);
   res.json({ user: publicUser(user) });
 });

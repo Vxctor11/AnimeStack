@@ -52,7 +52,6 @@ export function createCache({ maxEntries = 500, now = Date.now, staleWaitMs = 50
 
   return {
     getOrLoad,
-    clear: () => store.clear(),
     get size() {
       return store.size;
     },

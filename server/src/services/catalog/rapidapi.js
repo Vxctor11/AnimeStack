@@ -55,7 +55,7 @@ export function toAnimeDetail(a) {
 
 // Como MyAnimeList: primero los estrenos de esta temporada y después los que continúan
 // (One Piece, Conan…). Dentro de cada grupo se mantiene el orden por popularidad.
-export function newThisSeasonFirst(list, season, year) {
+function newThisSeasonFirst(list, season, year) {
   const isNew = (a) => a.season === `${season} ${year}`;
   const all = list ?? [];
   return [...all.filter(isNew), ...all.filter((a) => !isNew(a))];

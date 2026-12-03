@@ -17,6 +17,10 @@ export function errorHandler(err, req, res, next) {
   if (err.type === 'entity.too.large') {
     return res.status(413).json({ error: 'La petición es demasiado grande' });
   }
+  // %XX roto en la URL: el router no puede decodificar el parámetro y marca el error con 400.
+  if (err instanceof URIError && err.status === 400) {
+    return res.status(400).json({ error: 'La dirección no es válida' });
+  }
   // Otros errores 4xx de body-parser (codificación o charset no soportados, cuerpo
   // comprimido corrupto…). El mensaje original no se reenvía al cliente.
   if (err.expose && err.status >= 400 && err.status < 500) {

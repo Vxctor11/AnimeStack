@@ -9,9 +9,9 @@
 // Si falta algún componente, su peso se reparte entre los demás. Si no hay ninguno,
 // la compatibilidad es null ("aún no hay datos suficientes").
 
-export const WEIGHTS = { scores: 0.5, overlap: 0.25, genres: 0.25 };
-export const MIN_CO_RATED = 2;
-export const RECOMMEND_MIN_SCORE = 7;
+const WEIGHTS = { scores: 0.5, overlap: 0.25, genres: 0.25 };
+const MIN_CO_RATED = 2;
+const RECOMMEND_MIN_SCORE = 7;
 const MAX_RECOMMENDATIONS = 20;
 const TOP_GENRES = 5;
 
