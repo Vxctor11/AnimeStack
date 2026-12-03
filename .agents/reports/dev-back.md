@@ -174,15 +174,17 @@ Fecha: 2026-12-03 · Rama: `feat/backend` (desde `master`, `660796e`) · Base de
 | BACK-10 (R2-B3) | `28e889d` | El logout solo borra la cookie (204); ya no sube `token_version`. El cambio de nombre sigue cerrando las demás sesiones. | `routes/auth.js` | `POST /api/auth/logout` |
 | BACK-11 (R2-F4, C-1 v2) | `7f406e7` | `sep=comma\|semicolon` (por defecto `comma`), también en el escapado RFC 4180. | `validators/export.js`, `services/csv.js`, `routes/export.js` | `GET /api/me/export` |
 | BACK-12 (R2-B1) | `64b3bd3` | Comentario del token público corregido. | `routes/public.js` | — |
+| BACK-12 (R2-B2) | `1482526` | Espacio que faltaba en `news.js`; comentarios de `token_version` al día (solo comentarios, sin DDL). | `services/news.js`, `middleware/requireAuth.js`, `sql/schema.sql` | — |
 
-## Bloqueo: BACK-12, segunda parte (R2-B2)
+## Bloqueos
 
-El espacio que falta está en `server/src/services/news.js:13` (`const ANN_RSS_URL ='https…'`), como dice `qa.md`. `PLAN-R2.md` §5 y `PLAN-R3.md` apuntan a `routes/news.js`, cuya línea 13 es un comentario correcto. `services/news.js` no está en mis archivos, así que no lo toqué. Es un cambio de un carácter: hace falta que el Lead lo autorice.
+Ninguno. El plan apuntaba a `routes/news.js`, pero el espacio estaba en `services/news.js`; el Lead autorizó ese archivo y los dos comentarios.
 
 ## Verificación
 
-- `npm test` sobre `64b3bd3`: **312/316**. Los 4 fallos son los esperados, todos en `tests/session.test.js`, porque usan el logout para revocar (QA-11).
+- `npm test` sobre `1482526`: **312/316**. Los 4 fallos son los esperados, todos en `tests/session.test.js`, porque usan el logout para revocar (QA-11).
 - `oxlint src scripts`: sin avisos.
+- `db:migrate:test` con el comentario nuevo de `schema.sql`: sin errores.
 - Servidor real, BACK-10: logout en A → 204 y borra la cookie; B sigue en 200 en `/api/auth/me`; cambiar el nombre en B → la sesión nueva 200, la anterior y la de C 401.
 - Servidor real, BACK-11: CSV con coma y con punto y coma; BOM, nombre de archivo y cabeceras iguales; `sep` no válido → 400. El escapado se comprobó llamando a `toCsv`.
 - **Sin verificar:** abrir el CSV en un Excel con `;` y los E2E.
@@ -196,7 +198,6 @@ El espacio que falta está en `server/src/services/news.js:13` (`const ANN_RSS_U
 
 ## Pendientes (fuera de mis archivos)
 
-- Dos comentarios quedaron desactualizados por BACK-10: `src/middleware/requireAuth.js:16` y `sql/schema.sql:9` dicen que cerrar sesión sube `token_version`. Ahora solo la sube el cambio de nombre.
 - `tests/session.test.js`, «un token ya revocado no puede cerrar las sesiones nuevas»: sigue en verde, pero ya no prueba nada (QA-11).
 
 ## Cómo probar
