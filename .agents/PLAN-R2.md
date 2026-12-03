@@ -114,3 +114,5 @@ Abiertos para una ronda 3 (ninguno bloquea):
 | LEAD-06 | CERRADO | El usuario decidió (2026-12-03) dejar las credenciales como están: la key de RapidAPI no se puede rotar. |
 
 Borrado de `client/src/App.css` (FRONT-07): el usuario confirmó que lo autorizó (2026-12-03).
+
+Siguiente: `.agents/PLAN-R3.md` (ronda 3: logout solo del dispositivo actual, CSV con separador según la región, R2-B1/B2, R2-F1).
