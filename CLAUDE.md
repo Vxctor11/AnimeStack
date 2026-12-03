@@ -13,7 +13,8 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 ## Reglas
 
 - UI y mensajes al usuario en español; código, tablas y columnas en inglés.
-- Toda llamada a Jikan (`/anime?q=`, `/seasons/now`, `/top/anime`, `/anime/{id}/full`, `/anime/{id}/news`) sale del backend: cola ≤3 req/s y 55/min, caché en memoria de 10–30 min, reintento con backoff ante 429/503.
+- Catálogo con dos proveedores intercambiables (`CATALOG_PROVIDER` en `.env`): `jikan` (por defecto: `/anime?q=`, `/seasons/now`, `/top/anime`, `/anime/{id}/full`, `/anime/{id}/news`) o `rapidapi` (myanimelist5, ~250 peticiones/mes gratis; sin noticias por anime → se filtran del RSS de ANN). Ambos en `server/src/services/catalog/`, normalizados al mismo modelo. Toda llamada sale del backend: cola con límite, caché en memoria de 10–30 min, reintento con backoff ante 429/503.
+- api.jikan.moe está caído (rechaza conexiones desde cualquier red, comprobado el 2026-12-02): el `.env` local usa `CATALOG_PROVIDER=rapidapi`. Volver a `jikan` cuando https://api.jikan.moe/v4/anime/1 responda.
 - Noticias generales: RSS de Anime News Network, parseado en el backend, caché de 30 min.
 - En la DB solo `mal_id` + datos mínimos (título, imagen, géneros, total de episodios). Nunca copiar el catálogo.
 - Validar todo input en el backend. Rutas privadas con `requireAuth`. `/me/*` usa solo `req.user.id`.
@@ -29,13 +30,13 @@ client: react, react-dom, react-router
 
 ## Esquema
 
-`server/sql/schema.sql` (aplicar con `npm run db:migrate` / `db:migrate:test`). Tablas: `users`, `user_anime` (status `watched|watching|plan_to_watch|dropped`, score 1–10), `friendships` (pending → accepted; rechazar/eliminar = borrar fila; `user_low/user_high` VIRTUAL con UNIQUE para un solo par), `share_links` (token, `status_filter` NULL = todo, `revoked_at`).
+`server/sql/schema.sql` (aplicar con `npm run db:migrate` / `db:migrate:test`). Tablas: `users` (avatar MEDIUMBLOB ≤300 KB, ya recortado a 256×256 en el navegador; columnas nuevas se agregan en `scripts/migrate.js` → `ADDED_COLUMNS`), `user_anime` (status `watched|watching|plan_to_watch|dropped`, score 1–10), `friendships` (pending → accepted; rechazar/eliminar = borrar fila; `user_low/user_high` VIRTUAL con UNIQUE para un solo par), `share_links` (token, `status_filter` NULL = todo, `revoked_at`).
 
 ## Fases
 
 0. Plan ✅
 1. Setup, base de datos y autenticación ✅ (pendiente: permisos de `animestack_test` para correr las pruebas)
-2. Catálogo (proxy + caché de Jikan) y listas personales
-3. Noticias
-4. Perfiles, amigos y comparación de gustos
+2. Catálogo y listas personales ✅ código (verificado con RapidAPI; Jikan pendiente de una red sin bloqueo; pruebas con DB pendientes del GRANT)
+3. Noticias ✅ código (feed de ANN + noticias por anime)
+4. Perfiles, amigos y comparación de gustos ✅ código (pruebas con DB pendientes del GRANT)
 5. Exportación (CSV, JSON, enlace público)

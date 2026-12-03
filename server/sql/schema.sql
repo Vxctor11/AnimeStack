@@ -6,6 +6,10 @@ CREATE TABLE IF NOT EXISTS users (
   username      VARCHAR(30)  NOT NULL,
   email         VARCHAR(255) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  -- Avatar ya recortado y comprimido en el navegador (máx. 300 KB: jpeg, png o webp).
+  avatar            MEDIUMBLOB  NULL,
+  avatar_type       VARCHAR(20) NULL,
+  avatar_updated_at TIMESTAMP   NULL,
   created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_username (username),
   UNIQUE KEY uq_users_email (email)

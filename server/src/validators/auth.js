@@ -13,16 +13,29 @@ const email = z
   .max(255, 'El email es demasiado largo')
   .pipe(z.email('El email no es válido'));
 
+const username = z
+  .string({ error: 'El nombre de usuario es obligatorio' })
+  .trim()
+  .regex(/^[a-zA-Z0-9_]{3,30}$/, 'Usa de 3 a 30 caracteres: letras, números o guion bajo');
+
 export const registerSchema = z.object({
-  username: z
-    .string({ error: 'El nombre de usuario es obligatorio' })
-    .trim()
-    .regex(/^[a-zA-Z0-9_]{3,30}$/, 'Usa de 3 a 30 caracteres: letras, números o guion bajo'),
+  username,
   email,
   password,
 });
 
+// Se entra con el email o con el nombre de usuario (sin distinguir mayúsculas).
 export const loginSchema = z.object({
-  email,
+  login: z
+    .string({ error: 'Escribe tu email o tu nombre de usuario' })
+    .trim()
+    .min(1, 'Escribe tu email o tu nombre de usuario')
+    .max(255, 'Demasiado largo'),
   password: z.string({ error: 'La contraseña es obligatoria' }).min(1, 'La contraseña es obligatoria').max(1024),
+});
+
+// Cambiar el nombre de usuario: se confirma con la contraseña actual.
+export const changeUsernameSchema = z.strictObject({
+  username,
+  password: z.string({ error: 'Escribe tu contraseña' }).min(1, 'Escribe tu contraseña').max(1024),
 });

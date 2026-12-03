@@ -8,6 +8,7 @@ import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { registerSchema, loginSchema } from '../validators/auth.js';
 import { setSessionCookie, clearSessionCookie } from '../services/session.js';
+import { avatarUrl } from '../services/avatar.js';
 
 const BCRYPT_ROUNDS = config.isTest ? 4 : 12;
 // Hash de relleno para que el login tarde lo mismo exista o no el email.
@@ -22,7 +23,14 @@ const authLimiter = rateLimit({
   message: { error: 'Demasiados intentos. Espera unos minutos y vuelve a probar.' },
 });
 
-const publicUser = (u) => ({ id: u.id, username: u.username, email: u.email, createdAt: u.created_at });
+export const USER_COLUMNS = 'id, username, email, avatar_updated_at, created_at';
+export const publicUser = (u) => ({
+  id: u.id,
+  username: u.username,
+  email: u.email,
+  avatarUrl: avatarUrl(u.username, u.avatar_updated_at),
+  createdAt: u.created_at,
+});
 
 export const authRouter = Router();
 
@@ -53,19 +61,21 @@ authRouter.post('/register', authLimiter, validate(registerSchema), async (req, 
     throw err;
   }
 
-  const [[user]] = await pool.query('SELECT id, username, email, created_at FROM users WHERE id = ?', [result.insertId]);
+  const [[user]] = await pool.query(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`, [result.insertId]);
   setSessionCookie(res, user);
   res.status(201).json({ user: publicUser(user) });
 });
 
 authRouter.post('/login', authLimiter, validate(loginSchema), async (req, res) => {
-  const { email, password } = req.valid.body;
+  const { login, password } = req.valid.body;
+  // Con "@" es un email; si no, un nombre de usuario (la collation ya ignora mayúsculas).
+  const column = login.includes('@') ? 'email' : 'username';
   const [[user]] = await pool.query(
-    'SELECT id, username, email, password_hash, created_at FROM users WHERE email = ?',
-    [email],
+    `SELECT ${USER_COLUMNS}, password_hash FROM users WHERE ${column} = ?`,
+    [column === 'email' ? login.toLowerCase() : login],
   );
   const ok = await bcrypt.compare(password, user?.password_hash ?? DUMMY_HASH);
-  if (!user || !ok) throw new HttpError(401, 'Email o contraseña incorrectos');
+  if (!user || !ok) throw new HttpError(401, 'Usuario, email o contraseña incorrectos');
 
   setSessionCookie(res, user);
   res.json({ user: publicUser(user) });
@@ -77,7 +87,7 @@ authRouter.post('/logout', (req, res) => {
 });
 
 authRouter.get('/me', requireAuth, async (req, res) => {
-  const [[user]] = await pool.query('SELECT id, username, email, created_at FROM users WHERE id = ?', [req.user.id]);
+  const [[user]] = await pool.query(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`, [req.user.id]);
   if (!user) {
     // El usuario del token ya no existe
     clearSessionCookie(res);

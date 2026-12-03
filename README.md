@@ -52,6 +52,17 @@ npm run dev                 # http://localhost:5173
 
 Vite reenvía `/api/*` al backend (`localhost:3000`), así que el navegador ve un solo origen y la cookie de sesión funciona sin CORS. Si el puerto 5173 está ocupado: `npx vite --port 5174`.
 
+## Fuente del catálogo de anime
+
+En `server/.env`, `CATALOG_PROVIDER` elige de dónde salen los datos:
+
+| Valor | Fuente | Notas |
+|---|---|---|
+| `jikan` (por defecto) | [Jikan v4](https://api.jikan.moe/v4) | Gratis, sin key. Algunas redes móviles no llegan a su servidor. |
+| `rapidapi` | MyAnimeList (`myanimelist5`) en RapidAPI | Necesita `RAPIDAPI_KEY`. El plan gratis da ~250 peticiones al mes. |
+
+Las noticias generales salen siempre del RSS de Anime News Network. Las noticias de cada anime salen de Jikan, o del RSS de ANN filtrado por título si se usa RapidAPI.
+
 ## Pruebas
 
 ```bash

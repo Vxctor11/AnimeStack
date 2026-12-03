@@ -7,7 +7,7 @@ export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [form, setForm] = useState({ email: '', password: '' })
+  const [form, setForm] = useState({ login: '', password: '' })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
@@ -17,7 +17,7 @@ export default function LoginPage() {
   async function handleSubmit(e) {
     e.preventDefault()
     const nextErrors = {}
-    if (!form.email.trim()) nextErrors.email = 'Escribe tu email'
+    if (!form.login.trim()) nextErrors.login = 'Escribe tu email o tu nombre de usuario'
     if (!form.password) nextErrors.password = 'Escribe tu contraseña'
     setErrors(nextErrors)
     setFormError(null)
@@ -25,7 +25,7 @@ export default function LoginPage() {
 
     setSubmitting(true)
     try {
-      await login(form.email, form.password)
+      await login(form.login, form.password)
       navigate(location.state?.from ?? '/', { replace: true })
     } catch (err) {
       setErrors(err.fields ?? {})
@@ -44,13 +44,15 @@ export default function LoginPage() {
           </p>
         )}
         <FormField
-          id="email"
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={form.email}
+          id="login"
+          label="Email o nombre de usuario"
+          type="text"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={form.login}
           onChange={update}
-          error={errors.email}
+          error={errors.login}
         />
         <FormField
           id="password"

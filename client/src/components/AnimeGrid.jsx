@@ -1,0 +1,36 @@
+import { Link } from 'react-router'
+import { formatEpisodes, formatScore, formatType } from '../lib/format.js'
+
+export function AnimeCard({ anime }) {
+  const meta = [formatType(anime.type), formatEpisodes(anime.episodes)].filter(Boolean).join(' · ')
+  return (
+    <Link to={`/anime/${anime.malId}`} className="anime-card">
+      <div className="anime-card-cover">
+        {anime.imageUrl ? (
+          <img src={anime.imageUrl} alt="" loading="lazy" width="225" height="320" />
+        ) : (
+          <span className="cover-placeholder" aria-hidden="true">Sin imagen</span>
+        )}
+        {anime.score != null && (
+          <span className="anime-card-score" aria-label={`Puntuación ${formatScore(anime.score)}`}>
+            ★ {formatScore(anime.score)}
+          </span>
+        )}
+      </div>
+      <p className="anime-card-title">{anime.title}</p>
+      <p className="anime-card-meta">{meta}</p>
+    </Link>
+  )
+}
+
+export default function AnimeGrid({ items }) {
+  return (
+    <ul className="anime-grid">
+      {items.map((anime) => (
+        <li key={anime.malId}>
+          <AnimeCard anime={anime} />
+        </li>
+      ))}
+    </ul>
+  )
+}

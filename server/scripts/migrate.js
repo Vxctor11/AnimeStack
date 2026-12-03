@@ -17,6 +17,27 @@ if (!/^[a-zA-Z0-9_]+$/.test(dbName)) {
   process.exit(1);
 }
 
+// Columnas agregadas después de crear las tablas. CREATE TABLE IF NOT EXISTS no
+// toca tablas que ya existen, y MySQL no tiene ADD COLUMN IF NOT EXISTS.
+const ADDED_COLUMNS = [
+  ['users', 'avatar', 'MEDIUMBLOB NULL AFTER password_hash'],
+  ['users', 'avatar_type', 'VARCHAR(20) NULL AFTER avatar'],
+  ['users', 'avatar_updated_at', 'TIMESTAMP NULL AFTER avatar_type'],
+];
+
+async function addMissingColumns(conn, db) {
+  for (const [table, column, definition] of ADDED_COLUMNS) {
+    const [rows] = await conn.query(
+      'SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+      [db, table, column],
+    );
+    if (rows.length === 0) {
+      await conn.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`);
+      console.log(`Columna agregada: ${table}.${column}`);
+    }
+  }
+}
+
 const schemaUrl = new URL('../sql/schema.sql', import.meta.url);
 const schema = await readFile(schemaUrl, 'utf8');
 
@@ -34,6 +55,7 @@ try {
   );
   await conn.query(`USE \`${dbName}\``);
   await conn.query(schema);
+  await addMissingColumns(conn, dbName);
   console.log(`Esquema aplicado en la base "${dbName}"`);
 } catch (err) {
   console.error('Error al aplicar el esquema:', err.message);

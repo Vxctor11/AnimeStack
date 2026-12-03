@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { app } from '../src/app.js';
 import { pool } from '../src/db.js';
+import { useTestDb } from './helpers/testDb.js';
+
+useTestDb();
 
 const valid = { username: 'naruto_fan', email: 'Naruto@Example.com', password: 'contraseña123' };
 
@@ -65,17 +68,24 @@ describe('POST /api/auth/login', () => {
     await request(app).post('/api/auth/register').send(valid);
     const res = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'NARUTO@example.com', password: valid.password });
+      .send({ login: 'NARUTO@example.com', password: valid.password });
 
     expect(res.status).toBe(200);
     expect(res.body.user.username).toBe('naruto_fan');
     expect(sessionCookie(res)).toBeDefined();
   });
 
-  it('rechaza contraseña incorrecta y email inexistente con el mismo mensaje', async () => {
+  it('también inicia sesión con el nombre de usuario (sin importar mayúsculas)', async () => {
     await request(app).post('/api/auth/register').send(valid);
-    const wrongPass = await request(app).post('/api/auth/login').send({ email: valid.email, password: 'otra-clave-1' });
-    const noUser = await request(app).post('/api/auth/login').send({ email: 'nadie@example.com', password: 'otra-clave-1' });
+    const res = await request(app).post('/api/auth/login').send({ login: 'Naruto_Fan', password: valid.password });
+    expect(res.status).toBe(200);
+    expect(res.body.user.username).toBe('naruto_fan');
+  });
+
+  it('rechaza contraseña incorrecta y usuario inexistente con el mismo mensaje', async () => {
+    await request(app).post('/api/auth/register').send(valid);
+    const wrongPass = await request(app).post('/api/auth/login').send({ login: valid.email, password: 'otra-clave-1' });
+    const noUser = await request(app).post('/api/auth/login').send({ login: 'nadie', password: 'otra-clave-1' });
 
     expect(wrongPass.status).toBe(401);
     expect(noUser.status).toBe(401);

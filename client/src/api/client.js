@@ -1,4 +1,6 @@
 // Wrapper de fetch para hablar con el backend (/api, mismo origen).
+export const SESSION_EXPIRED_EVENT = 'animestack:session-expired'
+
 export class ApiError extends Error {
   constructor(status, message, fields) {
     super(message)
@@ -7,16 +9,20 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body, signal } = {}) {
+// body: se manda como JSON. file: un Blob que se manda tal cual (p. ej. el avatar).
+export async function api(path, { method = 'GET', body, file, signal } = {}) {
+  let headers
+  let payload
+  if (file) {
+    headers = { 'Content-Type': file.type }
+    payload = file
+  } else if (body !== undefined) {
+    headers = { 'Content-Type': 'application/json' }
+    payload = JSON.stringify(body)
+  }
   let res
   try {
-    res = await fetch(`/api${path}`, {
-      method,
-      signal,
-      credentials: 'include',
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    })
+    res = await fetch(`/api${path}`, { method, signal, credentials: 'include', headers, body: payload })
   } catch (err) {
     if (err.name === 'AbortError') throw err
     throw new ApiError(0, 'No se pudo conectar con el servidor. Revisa tu conexión.')
@@ -32,6 +38,10 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   }
 
   if (!res.ok) {
+    // La sesión caducó en medio de la navegación: AuthContext lo escucha y manda al login.
+    if (res.status === 401 && !path.startsWith('/auth/')) {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+    }
     throw new ApiError(res.status, data?.error ?? `Error del servidor (${res.status})`, data?.fields)
   }
   return data

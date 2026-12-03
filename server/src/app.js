@@ -3,6 +3,12 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { config } from './config.js';
 import { authRouter } from './routes/auth.js';
+import { animeRouter } from './routes/anime.js';
+import { listRouter } from './routes/list.js';
+import { newsRouter } from './routes/news.js';
+import { usersRouter } from './routes/users.js';
+import { friendsRouter } from './routes/friends.js';
+import { accountRouter } from './routes/account.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 export const app = express();
@@ -20,6 +26,12 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/anime', animeRouter);
+app.use('/api/me/list', listRouter);
+app.use('/api/news', newsRouter);
+app.use('/api/users', usersRouter);
+app.use('/api/friends', friendsRouter);
+app.use('/api/me', accountRouter);
 
 app.use(notFound);
 app.use(errorHandler);

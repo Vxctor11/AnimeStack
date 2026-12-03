@@ -15,7 +15,16 @@ if (jwtSecret.length < 32) {
   throw new Error('JWT_SECRET debe tener al menos 32 caracteres');
 }
 
+const catalogProvider = process.env.CATALOG_PROVIDER || 'jikan';
+if (!['jikan', 'rapidapi'].includes(catalogProvider)) {
+  throw new Error('CATALOG_PROVIDER debe ser "jikan" o "rapidapi"');
+}
+
 export const config = {
+  catalog: {
+    provider: catalogProvider,
+    rapidapi: { host: process.env.RAPIDAPI_HOST, key: process.env.RAPIDAPI_KEY },
+  },
   isTest,
   isProduction: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT) || 3000,
