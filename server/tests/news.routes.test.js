@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import { HttpError } from '../src/errors.js';
-import { sessionCookie } from './helpers/session.js';
+import { useTestDb } from './helpers/testDb.js';
+import { newUser } from './helpers/users.js';
 
 vi.mock('../src/services/news.js', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -12,9 +13,13 @@ const { app } = await import('../src/app.js');
 const { news } = await import('../src/services/news.js');
 
 const feed = (n) => Array.from({ length: n }, (_, i) => ({ title: `Noticia ${i + 1}` }));
-const get = (url) => request(app).get(url).set('Cookie', sessionCookie());
+useTestDb();
 
-beforeEach(() => {
+let agent;
+const get = (url) => agent.get(url);
+
+beforeEach(async () => {
+  agent = await newUser(app);
   vi.resetAllMocks();
   news.getFeed.mockResolvedValue(feed(45));
 });
