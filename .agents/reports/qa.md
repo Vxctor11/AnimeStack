@@ -77,6 +77,49 @@ Commits revisados: `0cb29fd` BACK-06, `b9f8293` BACK-07, `4ea3230` BACK-08, `0c6
 
 **Sin verificar:** el front ante una sesión revocada en navegador (que `SESSION_EXPIRED_EVENT` mande al login). Leí el código pero no lo ejecuté.
 
-### QA-09 · `feat/frontend`
+### QA-09 · Revisión de `feat/frontend` @ `1fc0d0e` — **APROBADO**
 
-Pendiente: FRONT-06 a FRONT-08 aún no han pedido revisión.
+Commits revisados: `f974b1c` FRONT-06, `92c00e3` FRONT-07, `3c8e6fd` FRONT-08, `1fc0d0e` (informe). La rama no contiene `master` (`016adfc`): la integré en un worktree temporal y **el merge sale sin conflictos**.
+
+**Comprobaciones ejecutadas** (sobre `feat/frontend` + `master`)
+
+| Comprobación | Resultado |
+|---|---|
+| Propiedad de archivos | ✅ Solo `client/src/**`, `client/index.html`, `.agents/reports/dev-front.md` y `.agents/reports/front-07/*.jpg` |
+| `client/tests` (27 de master + 5 nuevas de `App.routes.test.jsx`) | ✅ 32/32 ×3 (también 32/32 ×3 sobre `master`) |
+| `npm run lint` | ✅ sin avisos |
+| `npm run build` | ✅ 1 CSS (28,87 kB) + un chunk JS por página; JS principal 271 kB |
+| `npm audit` (client) | ✅ 0 |
+| `TODO(BACK-05)` en `client/src` | ✅ 0 |
+| E2E | ⏭️ No lo corrí: lo corre el Lead al integrar (puertos y `animestack_test` son suyos ahora) |
+
+**FRONT-07: estilos (App.css → 7 hojas)**
+
+- **Ninguna regla perdida ni nueva.** El App.css de `master` y la concatenación de las 7 hojas en el orden de `App.jsx` (sin comentarios) tienen los mismos 299 bloques.
+- **Orden.** Se movieron dos grupos: el panel de búsqueda (`.search-*`, `.spinner-small`, `.tabs{overflow-y}`) subió a `catalog.css`, y la portada y las noticias quedaron detrás. Comprobé los pares invertidos sin tener en cuenta el `@media`, porque no suma especificidad: **0 conflictos**, es decir, ningún mismo selector con la misma propiedad y valores distintos. Tampoco hay ningún par invertido que comparta clase en el último compuesto con una propiedad en común. Así que la cascada no cambia.
+- **CSS compilado.** Comparé el build de `master` con el de la rama. Solo difiere cómo el minificador agrupa un `@media (width>=900px)`. Las reglas sensibles al orden mantienen el mismo orden relativo en los dos builds: `.latest-news{top:1rem}` → `top:calc(navbar)`, la transición global → `.navbar{transition…}` del `@media` → `.navbar{transition:none}` (reduced motion).
+- **Lazy y estilos.** Las 7 hojas se importan en `App.jsx`, no en las páginas. Salen en un único CSS del bundle principal, así que la carga diferida no altera el orden de los estilos.
+- **Visual:** no hice capturas propias **[sin verificar por QA]**. FRONT informa de 65 vistas a 375 y 1280 px, en claro y oscuro, con 0 diferencias de estilos calculados, y adjunta capturas.
+
+**FRONT-07: Suspense y estados**
+
+- Las 12 páginas usan `lazy` y quedan dentro de **un** `<Suspense fallback={<Loader />}>` en `<main>`: la `NavBar` se mantiene mientras carga. `Loader` tiene `role="status"` y el texto «Cargando…».
+- Si falla la carga de un chunk, lo recoge el `ErrorBoundary` global de `main.jsx`, que muestra «Recargar».
+- Prueba nueva, `client/tests/App.routes.test.jsx` (commit `252c71f`, mío): `/login`, `/registro`, ruta protegida → login, 404 y `/compartida/:token` → 404 amigable, con las páginas lazy reales.
+
+**FRONT-08: sin cambio de comportamiento**
+
+- `USERNAME_RE` (`^[a-zA-Z0-9_]{3,30}$`) y `USERNAME_PARTIAL_RE` (`^[a-zA-Z0-9_]*$`) son equivalentes a las regex que sustituyen. La definición queda en un solo sitio (`lib/validation.js`).
+- `THEME_STORAGE_KEY` = `'animestack-theme'`, igual que en `index.html`, donde se mantiene con un comentario.
+- `ApiError` y `AnimeCard` ya no se exportan y nadie los importa (lo confirman el build y las pruebas).
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R2-F1 | BAJO | `client/src/App.jsx` (`<Suspense>`), `client/src/main.jsx` | Con carga diferida, un chunk que no carga (sin red, o tras un deploy con hashes nuevos) lanza un error que solo recoge el `ErrorBoundary` raíz. Toda la app, `NavBar` incluida, se sustituye por el aviso. «Recargar» lo resuelve, pero se pierde la navegación. | Un `ErrorBoundary` dentro de `<main>` alrededor del `Suspense`, que se reinicie al cambiar de ruta. No bloquea. |
+| R2-F2 | INFO | `.agents/reports/front-07/*.jpg` | Unos 590 kB de imágenes binarias en el repo. | Decisión del Lead: dejarlas o adjuntarlas fuera del repo. |
+| R2-F3 | INFO | `CLAUDE.md:7` | Sigue mencionando `App.css` (lo avisa FRONT; el archivo es del Lead). | Actualizar a `styles/*.css`. |
+| R2-F4 | INFO | FRONT-06 | El CSV usa `,` (contrato C-1): en un Excel configurado con `;` sale en una sola columna. | Si molesta, documentarlo o abrir una tarea para un `sep=,` / formato regional (fuera de esta ronda). |
+
+**Sin verificar:** E2E sobre la rama integrada (lo corre el Lead), Safari y capturas propias.
