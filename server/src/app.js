@@ -14,7 +14,7 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 export const app = express();
 
 // En producción el backend queda detrás del proxy de Netlify/Render.
-if (config.isProduction) app.set('trust proxy', 1);
+if (config.isProduction) app.set('trust proxy', config.trustProxy);
 
 // CORS solo hace falta en desarrollo si el front no usa el proxy de Vite.
 app.use(cors({ origin: config.clientOrigin, credentials: true }));

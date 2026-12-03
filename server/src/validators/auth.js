@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RESERVED_USERNAMES, USERNAME_RE } from './common.js';
 
 // bcrypt solo usa los primeros 72 bytes de la contraseña: rechazamos las más largas.
 const password = z
@@ -16,7 +17,8 @@ const email = z
 const username = z
   .string({ error: 'El nombre de usuario es obligatorio' })
   .trim()
-  .regex(/^[a-zA-Z0-9_]{3,30}$/, 'Usa de 3 a 30 caracteres: letras, números o guion bajo');
+  .regex(USERNAME_RE, 'Usa de 3 a 30 caracteres: letras, números o guion bajo')
+  .refine((v) => !RESERVED_USERNAMES.includes(v.toLowerCase()), 'Ese nombre de usuario está reservado');
 
 export const registerSchema = z.object({
   username,

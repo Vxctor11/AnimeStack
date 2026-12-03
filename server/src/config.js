@@ -20,7 +20,14 @@ if (!['jikan', 'rapidapi'].includes(catalogProvider)) {
   throw new Error('CATALOG_PROVIDER debe ser "jikan" o "rapidapi"');
 }
 
+// Cuántos proxies hay delante del servidor en producción (para saber la IP real).
+const trustProxy = Number(process.env.TRUST_PROXY || 1);
+if (!Number.isInteger(trustProxy) || trustProxy < 0) {
+  throw new Error('TRUST_PROXY debe ser un número entero (0 o más)');
+}
+
 export const config = {
+  trustProxy,
   catalog: {
     provider: catalogProvider,
     rapidapi: { host: process.env.RAPIDAPI_HOST, key: process.env.RAPIDAPI_KEY },

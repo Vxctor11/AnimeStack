@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { pool, withTransaction } from '../db.js';
 import { HttpError } from '../errors.js';
+import { friendRequestLimiter } from '../middleware/rateLimits.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { validate } from '../middleware/validate.js';
 import { areFriends, findPair, requireUser } from '../services/friendships.js';
@@ -44,7 +45,7 @@ friendsRouter.get('/requests', async (req, res) => {
 });
 
 // Enviar solicitud. Si el otro ya me había enviado una, se acepta directamente.
-friendsRouter.post('/requests', validate(friendRequestBody), async (req, res) => {
+friendsRouter.post('/requests', friendRequestLimiter, validate(friendRequestBody), async (req, res) => {
   const me = req.user.id;
   const other = await requireUser(req.valid.body.username);
   if (other.id === me) throw new HttpError(400, 'No puedes enviarte una solicitud a ti mismo');

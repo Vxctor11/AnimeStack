@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-export const USERNAME_RE = /^[a-zA-Z0-9_]{3,30}$/;
+import { USERNAME_RE } from './common.js';
 
 export const usernameParam = z.object({
   username: z.string().regex(USERNAME_RE, 'Ese nombre de usuario no es válido'),

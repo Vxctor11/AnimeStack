@@ -3,26 +3,15 @@
 import { Router } from 'express';
 import express from 'express';
 import bcrypt from 'bcryptjs';
-import rateLimit from 'express-rate-limit';
 import { pool } from '../db.js';
-import { config } from '../config.js';
 import { HttpError } from '../errors.js';
+import { accountLimiter, avatarLimiter } from '../middleware/rateLimits.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { validate } from '../middleware/validate.js';
 import { setSessionCookie } from '../services/session.js';
 import { AVATAR_MAX_BYTES, AVATAR_TYPES, detectImageType } from '../services/avatar.js';
 import { publicUser, USER_COLUMNS } from './auth.js';
 import { changeUsernameSchema } from '../validators/auth.js';
-
-// Pide la contraseña: se limita igual que el login para que no sirva para adivinarla.
-const accountLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  skip: () => config.isTest,
-  message: { error: 'Demasiados intentos. Espera unos minutos y vuelve a probar.' },
-});
 
 async function loadUser(id) {
   const [[user]] = await pool.query(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`, [id]);
@@ -59,6 +48,7 @@ accountRouter.patch('/account/username', accountLimiter, validate(changeUsername
 // El cuerpo es la imagen tal cual (Content-Type image/*), no JSON.
 accountRouter.put(
   '/avatar',
+  avatarLimiter,
   express.raw({ type: AVATAR_TYPES, limit: AVATAR_MAX_BYTES }),
   async (req, res) => {
     // Sin cuerpo es un 400; un cuerpo que no es una imagen admitida, un 415.

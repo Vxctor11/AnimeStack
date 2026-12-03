@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import rateLimit from 'express-rate-limit';
 import { pool } from '../db.js';
 import { config } from '../config.js';
 import { HttpError } from '../errors.js';
+import { authLimiter } from '../middleware/rateLimits.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { registerSchema, loginSchema } from '../validators/auth.js';
@@ -13,15 +13,6 @@ import { avatarUrl } from '../services/avatar.js';
 const BCRYPT_ROUNDS = config.isTest ? 4 : 12;
 // Hash de relleno para que el login tarde lo mismo exista o no el email.
 const DUMMY_HASH = bcrypt.hashSync('animestack-dummy-password', BCRYPT_ROUNDS);
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  skip: () => config.isTest,
-  message: { error: 'Demasiados intentos. Espera unos minutos y vuelve a probar.' },
-});
 
 export const USER_COLUMNS = 'id, username, email, avatar_updated_at, created_at';
 export const publicUser = (u) => ({
