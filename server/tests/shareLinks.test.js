@@ -1,16 +1,10 @@
 // Contrato C-2 (PLAN.md §2): enlaces públicos revocables.
-// Se activa solo cuando existen src/routes/shareLinks.js y src/routes/public.js (BACK-05).
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { existsSync } from 'node:fs';
 import request from 'supertest';
 import { useTestDb } from './helpers/testDb.js';
 import { animeDetail } from './helpers/fixtures.js';
 import { newUser } from './helpers/users.js';
 import { HttpError } from '../src/errors.js';
-
-const IMPLEMENTED =
-  existsSync(new URL('../src/routes/shareLinks.js', import.meta.url)) &&
-  existsSync(new URL('../src/routes/public.js', import.meta.url));
 
 vi.mock('../src/services/catalog/index.js', () => ({
   catalog: { detail: vi.fn() },
@@ -42,7 +36,7 @@ const PUBLIC_ITEM_KEYS = ['episodesTotal', 'episodesWatched', 'imageUrl', 'malId
 const create = (agent, status = null) => agent.post('/api/me/share-links').send({ status });
 const publicGet = (token) => request(app).get(`/api/public/share/${token}`);
 
-describe.skipIf(!IMPLEMENTED)('enlaces: sesión y validación (C-2, QA-05)', () => {
+describe('enlaces: sesión y validación (C-2, QA-05)', () => {
   it('gestionar enlaces sin sesión → 401', async () => {
     expect((await request(app).post('/api/me/share-links').send({ status: null })).status).toBe(401);
     expect((await request(app).get('/api/me/share-links')).status).toBe(401);
@@ -61,7 +55,7 @@ describe.skipIf(!IMPLEMENTED)('enlaces: sesión y validación (C-2, QA-05)', () 
   });
 });
 
-describe.skipIf(!IMPLEMENTED)('enlaces: crear, listar y revocar (C-2, QA-05)', () => {
+describe('enlaces: crear, listar y revocar (C-2, QA-05)', () => {
   it('POST → 201 { link } con la forma del contrato', async () => {
     const agent = await newUser(app);
     const res = await create(agent);
@@ -129,7 +123,7 @@ describe.skipIf(!IMPLEMENTED)('enlaces: crear, listar y revocar (C-2, QA-05)', (
   });
 });
 
-describe.skipIf(!IMPLEMENTED)('vista pública /api/public/share/:token (C-2, QA-05)', () => {
+describe('vista pública /api/public/share/:token (C-2, QA-05)', () => {
   it('sin sesión → 200 con owner, statusFilter e items de la forma pública', async () => {
     const ana = await newUser(app, 'ana');
     await ana.put('/api/me/list/1').send({ status: 'watched', score: 9 });
@@ -208,8 +202,4 @@ describe.skipIf(!IMPLEMENTED)('vista pública /api/public/share/:token (C-2, QA-
     const res = await request(app).get('/api/me/list').set('Cookie', `animestack_session=${link.token}`);
     expect(res.status).toBe(401);
   });
-});
-
-describe.runIf(!IMPLEMENTED)('enlaces públicos pendientes', () => {
-  it.todo('BACK-05 no ha llegado a esta rama: las pruebas de C-2 se activan al existir shareLinks.js y public.js');
 });

@@ -99,8 +99,8 @@ describe('cliente HTTP del catálogo (QA-02)', () => {
     await expect(client(fetchImpl).request('/x')).rejects.toMatchObject({ status: 502, message: UNAVAILABLE });
   });
 
-  // BUG H-13: res.json() sin try → un cuerpo no-JSON con 200 sale como SyntaxError (500), no como 502.
-  it.skip('[BUG H-13] una respuesta 200 que no es JSON → 502', async () => {
+  // Regresión de H-13 (arreglado en BACK-04).
+  it('una respuesta 200 que no es JSON → 502', async () => {
     const fetchImpl = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,

@@ -12,4 +12,12 @@ export default defineConfig({
       '/api': 'http://localhost:3000',
     },
   },
+  // Pruebas del front: viven en client/tests/ y las escribe QA.
+  test: {
+    environment: 'jsdom',
+    include: ['tests/**/*.test.{js,jsx}'],
+    setupFiles: ['tests/setup.js'],
+    // La infraestructura debe pasar también antes de que exista la primera prueba.
+    passWithNoTests: true,
+  },
 })
