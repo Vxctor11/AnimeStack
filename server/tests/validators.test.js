@@ -150,3 +150,41 @@ describe('avatar (QA-02)', () => {
     expect(avatarUrl('ana_1', d)).toBe(`/api/users/ana_1/avatar?v=${d.getTime()}`);
   });
 });
+
+describe('safeUrl única (BACK-07, N-03)', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const http = await import('../src/services/catalog/http.js');
+  const news = await import('../src/services/news.js');
+
+  it('news.js reexporta la misma función de http.js', () => {
+    expect(typeof http.safeUrl).toBe('function');
+    expect(news.safeUrl).toBe(http.safeUrl);
+  });
+
+  it('solo hay una definición de safeUrl en src/', async () => {
+    const files = [];
+    async function walk(dir) {
+      for (const e of await readdir(dir, { withFileTypes: true })) {
+        const p = new URL(e.name + (e.isDirectory() ? '/' : ''), dir);
+        if (e.isDirectory()) await walk(p);
+        else if (e.name.endsWith('.js')) files.push(p);
+      }
+    }
+    await walk(new URL('../src/', import.meta.url));
+    let count = 0;
+    for (const f of files) count += ((await readFile(f, 'utf8')).match(/function safeUrl\b/g) ?? []).length;
+    expect(count).toBe(1);
+  });
+
+  it.each(['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,<script>x</script>', 'vbscript:msgbox', 'file:///etc/passwd', 'no es url', ''])(
+    'rechaza %j',
+    (value) => {
+      expect(http.safeUrl(value)).toBeNull();
+    },
+  );
+
+  it('acepta http y https', () => {
+    expect(http.safeUrl('https://myanimelist.net/news/1')).toBe('https://myanimelist.net/news/1');
+    expect(http.safeUrl(' http://example.com ')).toBe('http://example.com/');
+  });
+});
