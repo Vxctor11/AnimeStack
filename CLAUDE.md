@@ -4,7 +4,7 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 
 ## Stack
 
-- **Frontend:** React 19 + Vite + React Router (`client/`). CSS plano (`index.css`, `App.css`).
+- **Frontend:** React 19 + Vite + React Router (`client/`). CSS plano (`index.css` + hojas por zona en `src/styles/*.css`, importadas en `App.jsx`). Páginas con carga diferida (`lazy` + `Suspense`).
 - **Backend:** Node 24 + Express 5 + mysql2 con SQL a mano, sin ORM (`server/`). Validación con zod v4.
 - **Sesión:** JWT (7 días) en cookie httpOnly `animestack_session`, SameSite=Lax. Contraseñas con bcryptjs.
 - **Pruebas:** Vitest + Supertest, contra la base `animestack_test` (se vacía antes de cada prueba). Jikan y RSS se simulan.
@@ -42,3 +42,4 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
 3. Noticias ✅ código (feed de ANN + noticias por anime)
 4. Perfiles, amigos y comparación de gustos ✅
 5. Exportación (CSV, JSON, enlace público) ✅ (ronda 1 del equipo de agentes; ver `.agents/`)
+   - Ronda 2 del equipo ✅ (endurecimiento, revocación de sesiones, rendimiento del front, pruebas del cliente; ver `.agents/PLAN-R2.md` §5)

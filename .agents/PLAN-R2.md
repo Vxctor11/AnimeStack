@@ -94,3 +94,21 @@ FRONT-06 en master ─► QA-07
 
 Con LEAD-04 hecho, BACK y QA pueden correr la suite completa a la vez, **cada uno desde su worktree** (su `.env` apunta a su base). El E2E usa `animestack_test`: lo corre QA o el Lead, nunca dos a la vez.
 Después de BACK-09, cada uno migra su base: `npm run db:migrate:test`.
+
+## 5. Cierre de la ronda 2 (Lead, 2026-12-03)
+
+Integrada en `master`: feat/backend (`207cf35`, BACK-06 a 09), feat/qa-tests (`016adfc`, QA-07 a 10), feat/frontend (`f076248`, FRONT-06 a 08; FRONT-09 ya estaba) y feat/qa-tests (`ca8b6c5`, QA-09 de feat/frontend + `App.routes.test.jsx`). Cada rama de código pasó QA-09 con veredicto APROBADO.
+
+Verificación en `master`: server 316/316, client 32/32, lint y build OK (JS principal 271 kB), E2E 4/4 (2 flujos × 375 y 1280 px). Bases `animestack`, `animestack_test`, `animestack_back_test` y `animestack_qa_test` migradas (`token_version`, `ix_user_updated`, `share_links.token` ascii_bin).
+
+Abiertos para una ronda 3 (ninguno bloquea):
+
+| ID | Sev. | Qué |
+|---|---|---|
+| R2-B1 | BAJO | Comentario desactualizado en `server/src/routes/public.js:35`. |
+| R2-B2 | BAJO | Falta un espacio en un mensaje de `server/src/routes/news.js:13`. |
+| R2-B3 | DECISIÓN | El logout sube `token_version` y cierra la sesión en todos los dispositivos. Falta que el usuario confirme si lo quiere así o si la UI debe avisarlo. |
+| R2-F1 | BAJO | Si falla la carga de un chunk lazy, el ErrorBoundary raíz reemplaza toda la app, NavBar incluida. Hace falta un boundary dentro de `<main>` que se reinicie al cambiar de ruta. |
+| R2-F2 | INFO | ~590 kB de capturas en `.agents/reports/front-07/`. |
+| R2-F4 | DECISIÓN | El CSV usa coma (C-1). En un Excel configurado con `;` se abre en una sola columna. |
+| LEAD-06 | — | Rotar la key de RapidAPI y cambiar la clave de root de MySQL (quedó expuesta en el chat). Lo hace el usuario. |
