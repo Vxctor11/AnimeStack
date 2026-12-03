@@ -9,9 +9,9 @@ Fecha: 2026-12-03 · Rama: `feat/frontend`, creada desde `5c637c5` (punta de `ma
 |---|---|---|
 | FRONT-01 vite y puerto 5174 | ✅ Completa | `154e0bc` |
 | FRONT-02 debounce y Amigos | ✅ Completa | `965fde7` |
-| FRONT-03 ErrorBoundary, `useApi`, paginación | ⚠️ Parcial: ErrorBoundary sin conectar (B-1) | `25725c6` |
+| FRONT-03 ErrorBoundary, `useApi`, paginación | ✅ Completa | `25725c6`, `bfa91d5` |
 | FRONT-04 menú compacto y a11y | ✅ Completa (sin PR; capturas aparte) | `a42079a` |
-| FRONT-05 exportación y enlaces públicos | ⚠️ Parcial: falta la ruta pública (B-2) y BACK-05 (B-3) | `8030727` |
+| FRONT-05 exportación y enlaces públicos | ⚠️ Front completo; falta BACK-05 (B-3) | `8030727`, `0550ea5` |
 
 En cada commit: `npm run lint` y `npm run build` sin errores. No hay pruebas de frontend (H-19). Las pruebas del servidor no se corrieron aquí: no se tocó nada de `server/`.
 
@@ -19,31 +19,10 @@ En cada commit: `npm run lint` y `npm run build` sin errores. No hay pruebas de 
 
 ## Pendiente y bloqueos
 
-### B-1 · ErrorBoundary sin conectar (FRONT-03)
-No se autorizó tocar `client/src/main.jsx`. El componente existe y se probó en un arnés aparte. Para conectarlo:
+### B-1 y B-2 · Resueltos
+El usuario autorizó los dos cambios: `ErrorBoundary` envuelve la app en `main.jsx` y la ruta pública `/compartida/:token` está en `App.jsx`. Ambos se comprobaron en la app compilada. Cada uno va en un commit aparte porque no se reescribe el historial.
 
-```jsx
-import ErrorBoundary from './components/ErrorBoundary.jsx'
-// …
-<StrictMode>
-  <ErrorBoundary>
-    <BrowserRouter>…</BrowserRouter>
-  </ErrorBoundary>
-</StrictMode>
-```
-
-Hasta entonces, un error de render sigue dejando la pantalla en blanco (H-16 abierto).
-
-### B-2 · Falta la ruta `/compartida/:token` (FRONT-05)
-No se autorizó tocar `client/src/App.jsx`. `SharedListPage` existe y se probó en un arnés aparte. Para conectarla, fuera de `ProtectedRoute` y de `PublicOnlyRoute`, antes de `*`:
-
-```jsx
-import SharedListPage from './pages/SharedListPage.jsx'
-// …
-<Route path="/compartida/:token" element={<SharedListPage />} />
-```
-
-**No mergear FRONT-05 sin esta ruta:** el panel crea enlaces que hoy caen en «página no encontrada». Es el último commit de código de la rama, así que FRONT-01 a 04 se pueden integrar sin él.
+**Integrar FRONT-05 junto con BACK-05 o después:** sin ese backend, exportar y los enlaces públicos solo muestran error. FRONT-01 a 04 se pueden integrar ya (para dejar fuera FRONT-05: no tomar `8030727` ni `0550ea5`).
 
 ### B-3 · BACK-05 no existe todavía (FRONT-05)
 Exportar y enlaces públicos llaman a C-1 y C-2 tal cual; sin backend muestran error. Hay `TODO(BACK-05)` en `ExportMenu.jsx`, `ShareLinksPanel.jsx` y `SharedListPage.jsx`. Falta probar contra el backend real: descarga, tildes en Excel y enlace en ventana privada.
@@ -80,6 +59,7 @@ Preparación: `cd client && npm install`. Hace falta el backend en `:3000` (con 
 **FRONT-03**
 1. `/noticias?pagina=999`, `/?pagina=999` y `/buscar?q=naruto&pagina=999` → «Ir a la primera página»; en la búsqueda conserva `q`.
 2. En `/mi-lista`, con red lenta (DevTools), cambiar un estado y pasar enseguida a otra pestaña → los contadores no se descuadran.
+3. Para ver el `ErrorBoundary`: en DevTools, sustituir la respuesta de `/api/me/list` por `{}` (Network → Override content) y recargar → «Algo salió mal» con «Recargar».
 
 **FRONT-04**
 1. A 375 px: la barra ocupa una fila.
@@ -88,7 +68,7 @@ Preparación: `cd client && npm install`. Hace falta el backend en `:3000` (con 
 4. A 900 px o más: barra como antes, sin botón.
 5. En «Comparar gustos», cada porcentaje lleva su explicación visible.
 
-**FRONT-05** (tras B-2 y B-3)
+**FRONT-05** (tras BACK-05)
 1. En `/mi-lista`, exportar CSV y JSON, de la pestaña y de toda la lista → nombre `animestack-<usuario>-<fecha>`.
 2. Abrir «Enlaces públicos», crear uno, copiarlo y abrirlo en una ventana privada.
 3. Revocarlo y recargar la ventana privada → «Este enlace no existe o fue revocado».
