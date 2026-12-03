@@ -1,0 +1,44 @@
+# Backend en Render (Blueprint). Los valores con sync: false se piden al crear el servicio.
+services:
+  - type: web
+    name: animestack-api
+    runtime: node
+    plan: free
+    rootDir: server
+    # La migración es idempotente; en el plan gratis no hay preDeployCommand.
+    buildCommand: npm ci && npm run db:migrate
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      # Navegador -> Netlify -> Render: dos proxies delante del servidor.
+      - key: TRUST_PROXY
+        value: "2"
+      - key: JWT_SECRET
+        generateValue: true
+      # URL del sitio de Netlify, p. ej. https://animestack.netlify.app
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: CATALOG_PROVIDER
+        value: rapidapi
+      - key: RAPIDAPI_HOST
+        value: myanimelist5.p.rapidapi.com
+      - key: RAPIDAPI_KEY
+        sync: false
+      # Aiven MySQL: datos de "Connection information" del servicio.
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: animestack
+      # Contenido de ca.pem de Aiven (BACK-13).
+      - key: DB_SSL_CA
+        sync: false
