@@ -20,6 +20,7 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 - Validar todo input en el backend. Rutas privadas con `requireAuth`. `/me/*` usa solo `req.user.id`.
 - Responsive desde 375 px; siempre estados de carga, error y vacío (`components/Feedback.jsx`).
 - Secretos en `.env` (hay `.env.example`). Nunca hardcodear credenciales.
+- Bases de prueba por agente: `animestack_test` (Lead/E2E), `animestack_back_test`, `animestack_qa_test` (el nombre debe terminar en `_test`).
 - Preguntar antes de: instalar dependencias no listadas, cambiar el esquema, borrar archivos, usar APIs no indicadas.
 - Al cerrar cada fase: correr app y pruebas, resumen ✅ / 🧪 / ⚠️, y detenerse.
 
@@ -27,7 +28,7 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 
 server: express, mysql2, dotenv, cors, bcryptjs, jsonwebtoken, cookie-parser, zod, fast-xml-parser, express-rate-limit · dev: vitest, supertest
 client: react, react-dom, react-router
-e2e (proyecto `e2e/`): @playwright/test (aprobado el 2026-12-03)
+e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/react, @testing-library/user-event, jsdom (aprobados el 2026-12-03)
 
 ## Esquema
 
