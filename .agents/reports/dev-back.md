@@ -1,0 +1,93 @@
+# Informe DEV-BACK — Ronda 1
+
+Fecha: 2026-12-03 · Rama: `feat/backend` (desde `master`, `5c637c5`) · Sin push ni merge.
+
+## Completadas
+
+| ID | Commit | Qué se hizo | Endpoints |
+|---|---|---|---|
+| BACK-01 | `fe100d4` | body-parser 2.3.0 → 2.4.0 (`npm audit`: 0). Errores 4xx de body-parser con su código; avatar vacío → 400. | Cualquiera con cuerpo; `PUT /api/me/avatar` |
+| BACK-02 | `df2e9d2` | `withTransaction` en `db.js` (2 reintentos ante bloqueo mutuo; luego 409). | `POST /api/friends/requests`, `PUT/PATCH /api/me/list/:malId` |
+| BACK-03 | `ae99476` | `middleware/rateLimits.js`, `TRUST_PROXY`, nombres reservados, una sola regex de usuario. | auth, cuenta, avatar, catálogo, solicitudes |
+| BACK-04 | `ded8196` | Catálogo robusto (URL, fecha, JSON inválido, caché vencida), arranque estricto, proveedor `fixture`. | `/api/anime/*`, `/api/news` |
+| BACK-05 | `7b9597e` | Contratos C-1 y C-2. | `/api/me/export`, `/api/me/share-links`, `/api/public/share/:token` |
+
+Sin cambios de schema ni dependencias nuevas.
+
+## Verificación
+
+- `npm test` sobre `7b9597e`: **114/116**. Los 2 fallos son H-03 (`friends.test.js:138,190`), de QA-01.
+- Lint: el backend no tiene script; `oxlint server/src` (binario del client del repo principal) sin avisos.
+- Cada tarea se comprobó contra un servidor real usando `animestack_test`.
+- Concurrencia: 20 solicitudes cruzadas sin ningún 500 en las corridas sin interferencia.
+- **Sin verificar:** abrir el CSV en Excel (sí se comprobó BOM, CRLF, escape y neutralización de fórmulas). No se llamó a Jikan ni a RapidAPI reales.
+- BACK-01 a BACK-05 no traen pruebas nuevas: `server/tests/**` es de QA.
+
+## ⚠️ `animestack_test` compartida
+
+Todos los agentes usan la misma base y cada prueba la vacía. Con dos corridas a la vez aparecen fallos falsos (vi entre 3 y 14, distintos cada vez) y 500 de clave foránea.
+
+**QA:** mis corridas y verificaciones también escribieron y vaciaron esa base (aprox. 12:15–12:35 hora local del 2026-12-03). Si viste fallos raros en ese rato, repite la corrida.
+
+Propuesta (Lead): una base por agente (p. ej. `animestack_back_test`, con su GRANT y `DB_NAME_TEST` en cada `.env`) o turnarse.
+
+## Decisiones donde el plan no lo decía todo
+
+Revisar antes del merge:
+
+1. **Caché vencida (BACK-04).** «Servir lo vencido mientras se recarga» de forma literal rompe `jikan.test.js` (exige el valor nuevo justo al vencer). La caché espera la recarga hasta 500 ms (`staleWaitMs`); si tarda más, o la anterior falló, entrega lo vencido y sigue en segundo plano.
+2. **`safeUrl` duplicada.** Está en `services/catalog/http.js` y en `services/news.js`. Importarla desde `news.js` crea un ciclo, y `news.js` no estaba en los archivos de la tarea. Unificar: que `news.js` la reexporte desde `http.js`.
+3. **`TRUST_PROXY`** solo se aplica con `NODE_ENV=production`, como antes. Con Netlify → Render hay que poner `2` **[sin verificar en el deploy]**.
+4. **`DELETE /api/me/share-links/:id`** con un id no numérico responde 404 (el contrato no define 400).
+5. **Fecha del nombre de archivo** exportado: en UTC.
+6. **Token público:** la columna `share_links.token` ignora mayúsculas por su collation; el código exige coincidencia exacta. Pasarla a `ascii_bin` cambiaría el schema.
+7. **`fixture`** no tiene imágenes ni tráiler (para no salir a la red) y devuelve `[]` en noticias por anime. `/api/news` general sigue usando el RSS de ANN.
+
+## Pendientes (fuera de mis tareas)
+
+- Una URL con `%XX` roto (p. ej. `/api/users/%E0%A4%A`) da **500**; ya pasaba antes. En `/api/public` quedó en 404 por contrato. Arreglo: tratar `URIError` en `errorHandler.js`.
+- Un campo de más en un body estricto devuelve el detalle en inglés (`fields._: "Unrecognized key"`); ya pasaba con los esquemas anteriores.
+- `server/.env.example` aún no menciona `CATALOG_PROVIDER=fixture` (LEAD-03).
+
+## Bloqueos
+
+Ninguno.
+
+## Notas para el equipo
+
+- **Rama:** el plan menciona `agent/back`, pero trabajé en `feat/backend` como se me indicó. `agent/back` sigue en `cad8caf` sin cambios. El merge es de `feat/backend`.
+- **`.env`:** con el OK del usuario copié `server/.env` a este worktree sin leerlo (git lo ignora).
+- **QA-03 (429):** con `NODE_ENV=test` los límites no actúan; se activan con `app.set('enableRateLimits', true)`.
+- **QA-02 (caché):** `createCache({ staleWaitMs })` permite probar la espera.
+- **FRONT-05:** C-1 y C-2 están como en el plan. Errores: `{ error, fields? }`; con 10 enlaces activos, `POST` da 409.
+
+## Cómo probar
+
+Desde `server/`, en Git Bash:
+
+```bash
+npm install
+CATALOG_PROVIDER=fixture npm run dev
+
+# en otra terminal
+B=http://localhost:3000
+J="Content-Type: application/json"
+curl -c c.txt -H "$J" -d '{"username":"probador","email":"probador@example.com","password":"clave-1234"}' $B/api/auth/register
+curl -b c.txt -X PUT -H "$J" -d '{"status":"watched","score":9}' $B/api/me/list/1
+
+# C-1
+curl -i -b c.txt "$B/api/me/export?format=csv"
+curl -i -b c.txt "$B/api/me/export?format=json&status=watched"
+
+# C-2
+curl -b c.txt -H "$J" -d '{"status":null}' $B/api/me/share-links      # 201, copiar link.token y link.id
+curl -i $B/api/public/share/TOKEN                                     # 200 sin sesión
+curl -i -b c.txt -X DELETE $B/api/me/share-links/ID                   # 204
+curl -i $B/api/public/share/TOKEN                                     # 404
+
+# BACK-01
+curl -i -H "$J" -H "Content-Encoding: foo" -d '{}' $B/api/auth/login  # 415
+curl -i -b c.txt -X PUT $B/api/me/avatar                              # 400
+```
+
+Esto escribe en la base de `DB_NAME` (desarrollo). Para no tocarla, arrancar con `DB_NAME=animestack_test`. El puerto 3000 puede estar ocupado por otro servidor ya abierto: usar `PORT=3001`.
