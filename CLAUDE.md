@@ -9,6 +9,7 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 - **Sesión:** JWT (7 días) en cookie httpOnly `animestack_session`, SameSite=Lax. Contraseñas con bcryptjs.
 - **Pruebas:** Vitest + Supertest, contra la base `animestack_test` (se vacía antes de cada prueba). Jikan y RSS se simulan.
 - **Deploy previsto:** Netlify (front, con redirect de `/api/*` al backend: mismo origen), Render (back), Aiven MySQL.
+  - Estado (2026-12-03): pausado. Ya están `netlify.toml`, `render.yaml` (plan free) y el SSL hacia MySQL (`DB_SSL_CA`). Aiven retiró su MySQL gratis (no se crean servicios desde el 2026-11-06); falta que el usuario elija entre Aiven Developer ($5/mes) u otra base compatible con MySQL.
 
 ## Reglas
 
