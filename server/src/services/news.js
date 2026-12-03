@@ -10,7 +10,7 @@ import { safeUrl } from './catalog/http.js';
 
 export { safeUrl };
 
-const ANN_RSS_URL ='https://www.animenewsnetwork.com/all/rss.xml';
+const ANN_RSS_URL = 'https://www.animenewsnetwork.com/all/rss.xml';
 const FEED_TTL = 30 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 10_000;
 const MAX_ANIME_NEWS = 15;

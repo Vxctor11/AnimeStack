@@ -6,6 +6,8 @@ const status = z.enum(LIST_STATUSES, { error: 'Estado no válido' });
 export const exportQuery = z.object({
   format: z.enum(['csv', 'json'], { error: 'El formato debe ser csv o json' }),
   status: status.optional(),
+  // Separador del CSV (Excel en español suele esperar ";"). Con json no tiene efecto.
+  sep: z.enum(['comma', 'semicolon'], { error: 'El separador debe ser comma o semicolon' }).default('comma'),
 });
 
 // null = compartir toda la lista

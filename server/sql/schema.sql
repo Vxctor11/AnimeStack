@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
   username      VARCHAR(30)  NOT NULL,
   email         VARCHAR(255) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
-  -- Sube al cerrar sesión o cambiar el nombre: los tokens anteriores dejan de valer.
+  -- Sube al cambiar el nombre: los tokens anteriores dejan de valer. Cerrar sesión no la sube.
   token_version INT UNSIGNED NOT NULL DEFAULT 0,
   -- Avatar ya recortado y comprimido en el navegador (máx. 300 KB: jpeg, png o webp).
   avatar            MEDIUMBLOB  NULL,

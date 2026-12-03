@@ -10,6 +10,8 @@ import { listEntries } from './list.js';
 
 const CSV_HEADER = ['mal_id', 'title', 'status', 'episodes_watched', 'episodes_total', 'score', 'genres', 'updated_at'];
 
+const SEPARATORS = { comma: ',', semicolon: ';' };
+
 const toCsvRow = (e) => [
   e.malId,
   e.title,
@@ -25,7 +27,7 @@ export const exportRouter = Router();
 exportRouter.use(requireAuth);
 
 exportRouter.get('/', validate(exportQuery, 'query'), async (req, res) => {
-  const { format, status } = req.valid.query;
+  const { format, status, sep } = req.valid.query;
   // El nombre se lee de la base: el del token puede ser anterior a un cambio de nombre.
   const [[user]] = await pool.query('SELECT username FROM users WHERE id = ?', [req.user.id]);
   if (!user) throw new HttpError(401, 'Necesitas iniciar sesión');
@@ -36,7 +38,7 @@ exportRouter.get('/', validate(exportQuery, 'query'), async (req, res) => {
 
   if (format === 'csv') {
     res.set('Content-Type', 'text/csv; charset=utf-8');
-    return res.send(toCsv(CSV_HEADER, items.map(toCsvRow)));
+    return res.send(toCsv(CSV_HEADER, items.map(toCsvRow), SEPARATORS[sep]));
   }
   res.json({ exportedAt, user: { username: user.username }, statusFilter: status ?? null, items });
 });
