@@ -6,6 +6,7 @@ import FriendshipButton from '../components/FriendshipButton.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { useDebouncedQuery } from '../hooks/useDebouncedQuery.js'
+import { USERNAME_PARTIAL_RE } from '../lib/validation.js'
 
 const MIN_CHARS = 2
 const DEBOUNCE_MS = 350
@@ -31,7 +32,7 @@ function UserSearch({ friendshipVersion, onFriendshipChange }) {
   const id = useId()
   const [query, setQuery] = useState('')
   const trimmed = query.trim()
-  const valid = /^[a-zA-Z0-9_]*$/.test(trimmed)
+  const valid = USERNAME_PARTIAL_RE.test(trimmed)
 
   const { current, retry, setData } = useDebouncedQuery({
     query: trimmed,

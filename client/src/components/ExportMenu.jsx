@@ -7,7 +7,6 @@ const FORMATS = [
 ]
 
 // Descarga mi lista: la pestaña que estoy viendo o todo.
-// TODO(BACK-05): GET /me/export (contrato C-1) todavía no existe en el backend.
 export default function ExportMenu({ status }) {
   const id = useId()
   const [scope, setScope] = useState('tab')

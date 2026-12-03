@@ -72,3 +72,71 @@ Preparación: `cd client && npm install`. Hace falta el backend en `:3000` (con 
 1. En `/mi-lista`, exportar CSV y JSON, de la pestaña y de toda la lista → nombre `animestack-<usuario>-<fecha>`.
 2. Abrir «Enlaces públicos», crear uno, copiarlo y abrirlo en una ventana privada.
 3. Revocarlo y recargar la ventana privada → «Este enlace no existe o fue revocado».
+
+---
+
+# Ronda 2
+
+Fecha: 2026-12-03 · Rama: `feat/frontend` (`git merge --ff-only master` desde `fe830ab`). Plan: `.agents/PLAN-R2.md`.
+
+| Tarea | Estado | Commit |
+|---|---|---|
+| FRONT-09 infraestructura de pruebas | ✅ (ya integrada en `master`) | `716d45c` |
+| FRONT-06 exportación contra el backend real | ✅ | `f974b1c` |
+| FRONT-07 carga diferida y CSS por zonas | ✅ | `92c00e3` |
+| FRONT-08 regla de usuario, clave de tema, exports | ✅ | `3c8e6fd` |
+
+`npm run lint`, `npm run build` y `npm test` en verde antes de cada commit. En mi rama no hay pruebas (`passWithNoTests`); además corrí sobre el código final una copia temporal de `client/tests` de `master`: 27/27. `git merge-tree` contra `master` (`016adfc`): sin conflictos.
+
+## FRONT-09
+
+- `npm test` = `vitest run`, entorno `jsdom`, pruebas en `client/tests/**/*.test.{js,jsx}`, `tests/setup.js` obligatorio (es de QA).
+- Sin `globals`: cada suite o el setup debe llamar a `afterEach(cleanup)`.
+- `@testing-library/dom` entra como peer en el lockfile; no está listado en `package.json`.
+
+## FRONT-06
+
+Backend real con `CATALOG_PROVIDER=fixture` y `animestack_test`, front en `:5199`. Se quitaron los tres `TODO(BACK-05)`; no hubo nada que corregir.
+
+| Navegador | Resultado |
+|---|---|
+| Chrome 158 | 31/31 |
+| Firefox 159 | 31/31 |
+
+Cubre descargas CSV/JSON (nombre, BOM, filtro, escapado, forma de C-1), crear, copiar y pegar, revocar, ventana sin sesión a 375 px, token inválido y límite de 10 enlaces.
+
+- El CSV abre en Excel con tildes, ñ, comas y comillas correctas. **Aviso:** este equipo usa `,` como separador de listas; en un Excel configurado con `;` saldría todo en una columna (C-1 fija la coma).
+- El catálogo `fixture` no trae tildes: se cambió en `animestack_test` el título guardado del usuario de la prueba.
+- Se instaló Playwright 1.65.2 y `@playwright/test` fuera del repo (scratchpad) y su Firefox en `%LOCALAPPDATA%\ms-playwright`.
+- Safari no se probó.
+
+## FRONT-07
+
+- Las 12 páginas usan `React.lazy` con `<Suspense fallback={<Loader />}>`. JS principal: 323 → 271 kB, más un archivo por página.
+- `App.css` borrado (autorizado) y repartido en `client/src/styles/`: `layout`, `catalog`, `news`, `theme`, `friends`, `export`, `profile`. El orden de importación de `App.jsx` es parte de la cascada.
+- `theme.css` (botón de tema y barra fija) no está dentro de `layout.css` porque sobrescribe reglas de catálogo y noticias.
+- `main.jsx` no necesitó cambios.
+
+**Sin diferencias visuales:** 65 vistas a 375 y 1280 px, claro y oscuro: 0 diferencias de estilos calculados. Solo difiere la captura del menú móvil, por el texto «hace N minutos» (en esa vista el reloj no estaba fijado; también difiere entre dos pasadas sin cambios).
+
+Capturas: [1280 px](front-07/antes-despues-1280.jpg) · [375 px](front-07/antes-despues-375.jpg).
+
+**E2E:** copia de los specs fuera del repo, contra `:5199` y `:3200`, no con `e2e/playwright.config.js`. 2/2 en desarrollo y 2/2 sobre el build; tras FRONT-08, los specs actuales de `master` (listas y exportación): 4/4. Falta la pasada oficial de QA o del Lead al integrar. El backend usado se arrancó antes de que `master` avanzara a `016adfc`.
+
+## FRONT-08
+
+- `lib/validation.js`: los caracteres permitidos se definen una vez; de ahí salen `USERNAME_RE` y `USERNAME_PARTIAL_RE` (búsqueda de Amigos).
+- `lib/theme.js`: `THEME_STORAGE_KEY`; `index.html` la repite con un comentario.
+- `AnimeCard` y `ApiError` ya no se exportan (nadie los importaba).
+- Comprobado en Chrome 10/10: validación en registro y perfil, búsqueda de amigos y tema tras recargar.
+
+## Bloqueos y avisos
+
+- Ningún bloqueo.
+- Lead: `CLAUDE.md:7` todavía menciona `App.css`.
+
+## Cómo probar a mano
+
+1. **FRONT-06:** en `/mi-lista`, los pasos de FRONT-05 de la ronda 1.
+2. **FRONT-07:** `cd client && npm run build` → varios archivos JS. En la app, cambiar de página con red lenta (DevTools) y recargar en `/noticias` → se ve «Cargando».
+3. **FRONT-08:** en `/registro`, el usuario `a b` se rechaza; en `/amigos`, buscar con espacios no consulta; cambiar el tema y recargar → se conserva.

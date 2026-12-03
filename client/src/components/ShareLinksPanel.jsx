@@ -74,7 +74,6 @@ function ShareLinkRow({ link, onRevoked, onStale }) {
 }
 
 // Crear, copiar y revocar enlaces de solo lectura a mi lista.
-// TODO(BACK-05): /me/share-links (contrato C-2) todavía no existe en el backend.
 export default function ShareLinksPanel() {
   const id = useId()
   const [open, setOpen] = useState(false)

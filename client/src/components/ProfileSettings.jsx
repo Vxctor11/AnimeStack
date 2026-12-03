@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
 import { api } from '../api/client.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import { USERNAME_RE } from '../lib/validation.js'
 import AvatarCropper from './AvatarCropper.jsx'
 import FormField from './FormField.jsx'
 import UserAvatar from './UserAvatar.jsx'
 
 const MAX_SOURCE_BYTES = 15 * 1024 * 1024
-const USERNAME_RE = /^[a-zA-Z0-9_]{3,30}$/
 
 // Carga el archivo elegido como imagen para la vista previa.
 async function loadImage(file) {

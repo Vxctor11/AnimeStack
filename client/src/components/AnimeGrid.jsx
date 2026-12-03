@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { formatEpisodes, formatScore, formatType } from '../lib/format.js'
 
-export function AnimeCard({ anime }) {
+function AnimeCard({ anime }) {
   const meta = [formatType(anime.type), formatEpisodes(anime.episodes)].filter(Boolean).join(' · ')
   return (
     <Link to={`/anime/${anime.malId}`} className="anime-card">

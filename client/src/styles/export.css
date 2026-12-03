@@ -1,0 +1,74 @@
+/* ---------- Exportar y enlaces públicos ---------- */
+.list-tools {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.export-menu,
+.share-create,
+.share-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.export-menu .field-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.export-menu select,
+.share-create select,
+.share-link-actions input {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--input-bg);
+  color: var(--text);
+  min-height: 40px;
+}
+
+.share-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0 1rem;
+  min-width: 0;
+}
+
+.share-panel[open] {
+  padding-bottom: 1rem;
+}
+
+.share-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.75rem 0;
+}
+
+.share-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+}
+
+.share-link {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.share-link-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 0.4rem;
+}
+
+.share-link-actions input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}

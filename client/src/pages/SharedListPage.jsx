@@ -5,7 +5,6 @@ import { countsEpisodes, statusLabel } from '../lib/status.js'
 
 // Lista compartida por enlace público: solo lectura y sin sesión. Las fichas de anime
 // exigen sesión, por eso las tarjetas no son enlaces.
-// TODO(BACK-05): GET /public/share/:token (contrato C-2) todavía no existe en el backend.
 export default function SharedListPage() {
   const { token } = useParams()
   const { data, error, loading, reload } = useApi(`/public/share/${encodeURIComponent(token)}`)

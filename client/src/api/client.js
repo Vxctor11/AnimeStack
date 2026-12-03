@@ -1,7 +1,7 @@
 // Wrapper de fetch para hablar con el backend (/api, mismo origen).
 export const SESSION_EXPIRED_EVENT = 'animestack:session-expired'
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(status, message, fields) {
     super(message)
     this.status = status
