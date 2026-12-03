@@ -1,5 +1,6 @@
 // QA-08: sesiones (BACK-07 y BACK-09). JWT sin username, tokens antiguos válidos,
-// token_version: cerrar sesión y cambiar el nombre invalidan los tokens anteriores.
+// token_version: cambiar el nombre invalida los tokens anteriores. Desde BACK-10 el logout
+// solo borra la cookie del dispositivo actual y no sube token_version (PLAN-R3 §0).
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
@@ -59,33 +60,63 @@ describe('contenido del JWT (BACK-07, H-26)', () => {
   });
 });
 
-describe('revocación con token_version (BACK-09, H-09)', () => {
-  it('tras cerrar sesión, la cookie anterior → 401', async () => {
-    const { token } = await register();
-    expect((await withToken(token).get('/api/me/list')).status).toBe(200);
-    const out = await request(app).post('/api/auth/logout').set('Cookie', `${COOKIE}=${token}`);
+// Cambia el nombre desde una sesión nueva: sube token_version y revoca las demás.
+async function renameFromAnotherSession(username = 'ana', newName = 'ana_x') {
+  const current = await login(username);
+  const res = await request(app)
+    .patch('/api/me/account/username')
+    .set('Cookie', `${COOKIE}=${current}`)
+    .send({ username: newName, password: PASSWORD });
+  expect(res.status).toBe(200);
+  return tokenFrom(res);
+}
+
+describe('logout solo en el dispositivo actual (BACK-10, decisión R2-B3)', () => {
+  it('logout en A: responde 204, borra la cookie y A queda sin sesión (401)', async () => {
+    const agentA = await newUser(app, 'ana');
+    expect((await agentA.get('/api/auth/me')).status).toBe(200);
+    const out = await agentA.post('/api/auth/logout');
     expect(out.status).toBe(204);
-    expect((await withToken(token).get('/api/me/list')).status).toBe(401);
+    const cleared = (out.headers['set-cookie'] ?? []).find((c) => c.startsWith(`${COOKIE}=`));
+    expect(cleared).toMatch(/Expires=Thu, 01 Jan 1970/i);
+    expect((await agentA.get('/api/auth/me')).status).toBe(401);
   });
 
-  it('cerrar sesión en un dispositivo cierra todas las sesiones', async () => {
-    const { token: deviceA } = await register();
+  it('logout en A no cierra la sesión B del mismo usuario', async () => {
+    const agentA = await newUser(app, 'ana');
     const deviceB = await login();
-    await request(app).post('/api/auth/logout').set('Cookie', `${COOKIE}=${deviceA}`);
-    expect((await withToken(deviceB).get('/api/me/list')).status).toBe(401);
+    await agentA.post('/api/auth/logout');
+    expect((await withToken(deviceB).get('/api/auth/me')).status).toBe(200);
+    expect((await withToken(deviceB).get('/api/me/list')).status).toBe(200);
   });
 
-  it('un token ya revocado no puede cerrar las sesiones nuevas', async () => {
-    const { token: old } = await register();
-    await request(app).post('/api/auth/logout').set('Cookie', `${COOKIE}=${old}`);
-    const fresh = await login();
-    expect((await request(app).post('/api/auth/logout').set('Cookie', `${COOKIE}=${old}`)).status).toBe(204);
-    expect((await withToken(fresh).get('/api/me/list')).status).toBe(200);
-  });
-
-  it('el token antiguo sin tv deja de valer cuando la versión sube', async () => {
+  it('logout no toca token_version', async () => {
     const { token, id } = await register();
     await request(app).post('/api/auth/logout').set('Cookie', `${COOKIE}=${token}`);
+    await request(app).post('/api/auth/logout').set('Cookie', `${COOKIE}=${token}`);
+    const [[row]] = await pool.query('SELECT token_version FROM users WHERE id = ?', [id]);
+    expect(row.token_version).toBe(0);
+  });
+
+  it('logout sin cookie o con una cookie inválida → 204', async () => {
+    expect((await request(app).post('/api/auth/logout')).status).toBe(204);
+    expect((await request(app).post('/api/auth/logout').set('Cookie', `${COOKIE}=basura`)).status).toBe(204);
+  });
+
+  // Consecuencia aceptada de la decisión: el servidor no revoca nada al cerrar sesión, así que
+  // una copia del token (fuera del navegador) sigue valiendo hasta que caduque o se cambie el nombre.
+  it('una copia del token sigue siendo válida tras el logout (el servidor no la revoca)', async () => {
+    const { token } = await register();
+    await request(app).post('/api/auth/logout').set('Cookie', `${COOKIE}=${token}`);
+    expect((await withToken(token).get('/api/auth/me')).status).toBe(200);
+  });
+});
+
+describe('revocación con token_version (BACK-09, H-09)', () => {
+  it('el token antiguo sin tv deja de valer cuando la versión sube (cambio de nombre)', async () => {
+    const { id } = await register();
+    expect((await withToken(legacyToken(id, 'ana')).get('/api/me/list')).status).toBe(200);
+    await renameFromAnotherSession();
     expect((await withToken(legacyToken(id, 'ana')).get('/api/me/list')).status).toBe(401);
   });
 
@@ -179,7 +210,8 @@ describe('token revocado en todas las rutas con sesión (BACK-09)', () => {
   it('todas responden 401 y no cambian nada', async () => {
     const { token, id } = await register('ana');
     await newUser(app, 'beto');
-    await request(app).post('/api/auth/logout').set('Cookie', `${COOKIE}=${token}`);
+    // Desde BACK-10 el logout no revoca: el token se revoca cambiando el nombre en otra sesión.
+    await renameFromAnotherSession('ana', 'ana_x');
 
     for (const [method, url, body] of ROUTES) {
       let req = request(app)[method](url).set('Cookie', `${COOKIE}=${token}`);
@@ -195,6 +227,6 @@ describe('token revocado en todas las rutas con sesión (BACK-09)', () => {
               (SELECT username FROM users WHERE id = ?) AS name`,
       [id, id],
     );
-    expect(counts).toEqual({ anime: 0, friends: 0, links: 0, name: 'ana' });
+    expect(counts).toEqual({ anime: 0, friends: 0, links: 0, name: 'ana_x' });
   });
 });
