@@ -1,0 +1,137 @@
+/* ---------- Editar perfil ---------- */
+.profile-settings {
+  margin: -0.5rem 0 1.25rem;
+}
+
+.settings-panel {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.settings-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  min-width: 0;
+}
+
+.settings-block h3 {
+  font-size: 1rem;
+}
+
+.avatar-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.avatar-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.avatar-editor-actions .field-hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+@media (min-width: 720px) {
+  .settings-panel {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+/* ---------- Ajustar avatar ---------- */
+.cropper-dialog {
+  width: min(22rem, calc(100vw - 1rem));
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+}
+
+.cropper-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.cropper-dialog h2 {
+  font-size: 1.2rem;
+  margin-bottom: 0.25rem;
+}
+
+.cropper-view {
+  position: relative;
+  flex: none;
+  margin: 0.75rem auto;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background:
+    repeating-conic-gradient(var(--border) 0 25%, transparent 0 50%) 50% / 20px 20px,
+    var(--bg);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.cropper-view:active {
+  cursor: grabbing;
+}
+
+.cropper-view:focus-visible {
+  outline: 3px solid var(--primary-text);
+  outline-offset: 2px;
+}
+
+.cropper-view img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* Oscurece lo que queda fuera del círculo (así se verá el avatar). */
+.cropper-mask {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  /* Borde gris: marca el círculo aunque la foto sea negra. */
+  border: 2px solid #9ca3af;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+.cropper-zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cropper-zoom input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--primary);
+}
+
+.cropper-zoom .btn {
+  min-width: 2.25rem;
+  font-size: 1.1rem;
+}
+
+.cropper-reset {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.cropper-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}

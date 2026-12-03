@@ -1,0 +1,482 @@
+/* ---------- Búsqueda ---------- */
+.search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.search-bar input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: 44px;
+}
+
+.search-error {
+  flex-basis: 100%;
+}
+
+/* ---------- Pestañas ---------- */
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+  scrollbar-width: thin;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.9rem;
+  white-space: nowrap;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+
+.tab.active {
+  color: var(--primary-text);
+  border-bottom-color: var(--primary-text);
+}
+
+.tab-count {
+  background: var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  font-size: 0.8rem;
+}
+
+/* ---------- Cuadrícula de animes ---------- */
+.anime-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 1rem 0.75rem;
+}
+
+.anime-card {
+  display: block;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.anime-card-cover {
+  position: relative;
+  aspect-ratio: 225 / 320;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--border);
+}
+
+.anime-card-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.2s;
+}
+
+.anime-card:hover img {
+  transform: scale(1.03);
+}
+
+.anime-card-score {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 0.1rem 0.4rem;
+}
+
+.anime-card-title {
+  margin: 0.4rem 0 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.anime-card-meta {
+  margin: 0.1rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+
+/* ---------- Ficha de anime ---------- */
+.anime-detail {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.anime-detail-cover {
+  max-width: 220px;
+  aspect-ratio: 225 / 320;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.anime-detail-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.anime-detail-main {
+  min-width: 0;
+}
+
+.anime-detail-main section {
+  margin-top: 1.5rem;
+}
+
+.anime-detail-main h2 {
+  font-size: 1.15rem;
+}
+
+.anime-detail-score {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.genre-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.genre-list li {
+  background: color-mix(in srgb, var(--primary) 16%, var(--tint-base));
+  color: var(--primary-text);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.synopsis {
+  white-space: pre-line;
+  margin: 0 0 0.25rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.facts dt {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.trailer {
+  aspect-ratio: 16 / 9;
+  max-width: 720px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+}
+
+.trailer iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (min-width: 720px) {
+  .anime-detail {
+    grid-template-columns: 220px 1fr;
+    align-items: start;
+  }
+}
+
+/* ---------- Controles de lista ---------- */
+.list-controls {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  max-width: 520px;
+}
+
+.list-controls h2 {
+  margin-bottom: 0.5rem;
+}
+
+.list-controls .feedback {
+  padding: 1rem;
+}
+
+.add-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+
+.entry-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.entry-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.entry-row > label {
+  min-width: 6.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.entry-row select,
+.episode-counter input {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--input-bg);
+  color: var(--text);
+  min-height: 40px;
+}
+
+.episode-counter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.episode-counter input {
+  width: 5rem;
+}
+
+.entry-finish,
+.entry-remove {
+  align-self: flex-start;
+}
+
+/* ---------- Mi lista ---------- */
+.my-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.my-list-item {
+  display: flex;
+  gap: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+}
+
+.my-list-cover {
+  flex: 0 0 72px;
+  aspect-ratio: 225 / 320;
+  align-self: flex-start;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.my-list-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.my-list-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.my-list-title {
+  display: block;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  margin-bottom: 0.5rem;
+}
+
+.my-list-title:hover {
+  color: var(--primary-text);
+}
+
+@media (min-width: 640px) {
+  .my-list-cover {
+    flex-basis: 90px;
+  }
+
+  .anime-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+
+/* ---------- Buscador con sugerencias ---------- */
+.search-combobox {
+  position: relative;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.search-combobox input {
+  width: 100%;
+}
+
+.search-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: min(70vh, 480px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px -18px rgb(15 18 40 / 0.45);
+  padding: 0.35rem;
+}
+
+/* Si el buscador es estrecho (p. ej. en la portada), el panel puede ser más ancho */
+@media (min-width: 640px) {
+  .search-panel {
+    min-width: 380px;
+  }
+}
+
+.search-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.search-panel-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.search-panel-error {
+  color: var(--danger);
+}
+
+.spinner-small {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
+.search-option {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.search-option.active {
+  background: color-mix(in srgb, var(--primary) 12%, var(--tint-base));
+}
+
+.search-option img,
+.search-option-noimg {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 57px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--border);
+}
+
+.search-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.search-option-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-option-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.search-option-all {
+  justify-content: center;
+  margin-top: 0.25rem;
+  padding: 0.6rem;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 10px 10px;
+  font-weight: 700;
+  color: var(--primary-text);
+}
+
+:root[data-theme='dark'] .search-panel {
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.8);
+}
+
+/* Las pestañas no deben mostrar barra de scroll vertical */
+.tabs {
+  overflow-y: hidden;
+}
+
+.search-panel-empty {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.search-panel-tip {
+  font-size: 0.82rem;
+}

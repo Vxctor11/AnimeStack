@@ -1,0 +1,108 @@
+/* Se importa después de catalog.css y news.css: sobrescribe sus transiciones y el `top`
+   de la columna de noticias. */
+/* ---------- Botón de tema ---------- */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--text-muted);
+  transform: rotate(-12deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle:hover {
+    transform: none;
+  }
+}
+
+/* Transición suave al cambiar de tema */
+body,
+.navbar,
+.news-card,
+.anime-card,
+.my-list-item,
+.list-controls,
+.auth-card,
+.latest-news {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+/* Tema oscuro: ajustes puntuales */
+:root[data-theme='dark'] .latest-news {
+  box-shadow: 0 16px 32px -20px rgb(0 0 0 / 0.8);
+}
+
+:root[data-theme='dark'] .news-card:hover {
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.7);
+}
+
+:root[data-theme='dark'] .anime-card-cover,
+:root[data-theme='dark'] .cover-placeholder {
+  background: var(--border);
+}
+
+/* ---------- Barra de navegación fija (solo escritorio) ---------- */
+@media (min-width: 900px) {
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    transition:
+      background-color 0.2s ease,
+      box-shadow 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  /* Al bajar: translúcida con desenfoque y sombra para que se note que flota */
+  .navbar-scrolled {
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(12px);
+    -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    box-shadow: 0 8px 24px -16px rgb(15 18 40 / 0.45);
+  }
+
+  :root[data-theme='dark'] .navbar-scrolled {
+    box-shadow: 0 8px 24px -14px rgb(0 0 0 / 0.85);
+  }
+
+  /* La columna de noticias se fija justo debajo de la barra */
+  .latest-news {
+    top: calc(var(--navbar-height, 66px) + 1rem);
+  }
+
+  /* Los saltos a anclas no quedan tapados por la barra */
+  html {
+    scroll-padding-top: calc(var(--navbar-height, 66px) + 0.5rem);
+  }
+}
+
+/* Pantallas bajas: la columna fija debe caber bajo la barra */
+@media (min-width: 900px) and (max-height: 820px) {
+  .latest-news {
+    max-height: calc(100vh - var(--navbar-height, 66px) - 2rem);
+    overflow-y: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar {
+    transition: none;
+  }
+}
