@@ -90,6 +90,40 @@
   white-space: nowrap;
 }
 
+.nav-toggle {
+  display: none;
+}
+
+/* Pantallas estrechas: una sola fila y los enlaces dentro del menú */
+@media (max-width: 899.98px) {
+  .nav-toggle {
+    display: inline-block;
+  }
+
+  .nav-menu {
+    display: none;
+  }
+
+  .nav-menu.open {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    flex-basis: 100%;
+    gap: 0.25rem;
+  }
+
+  .nav-menu.open a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .nav-menu.open .theme-toggle {
+    align-self: flex-start;
+  }
+}
+
 .navbar-error {
   margin: 0;
   padding: 0.5rem 1rem;
@@ -1723,6 +1757,12 @@ body,
 
 .compat-part-value {
   font-weight: 700;
+}
+
+.compat-part-hint {
+  max-width: 14rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
 
 .compare-section {

@@ -114,7 +114,7 @@ export default function SearchBar({ initialQuery = '' }) {
           value={query}
           maxLength={100}
           aria-expanded={Boolean(showPanel && optionCount)}
-          aria-controls={listId}
+          aria-controls={showPanel ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={showPanel && active >= 0 ? optionId(active) : undefined}
           aria-invalid={Boolean(error)}

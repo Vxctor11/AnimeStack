@@ -106,6 +106,7 @@ export default function ComparePage() {
                       <span className="compat-part-value">
                         {data.compatibility.parts[p.key] == null ? 'Sin datos' : `${data.compatibility.parts[p.key]}%`}
                       </span>
+                      <span className="compat-part-hint">{p.hint}</span>
                     </li>
                   ))}
                 </ul>
