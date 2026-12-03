@@ -73,7 +73,9 @@ async function updateEntry(userId, malId, changes, meta) {
           [userId, malId, meta.title, meta.imageUrl, JSON.stringify(meta.genres), meta.episodesTotal, next.status, next.episodesWatched, next.score],
         );
       }
-      return toEntry(await findEntry(conn, userId, malId));
+      // Con lock para leer lo último confirmado: en TiDB una lectura normal usa el snapshot del
+      // inicio de la transacción y no vería una fila que otra insertó mientras tanto.
+      return toEntry(await findEntry(conn, userId, malId, { lock: true }));
     });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'Ese anime se acaba de agregar. Recarga e inténtalo otra vez.');

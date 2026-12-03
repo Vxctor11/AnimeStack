@@ -34,8 +34,10 @@ shareLinksRouter.post('/', validate(shareLinkBody), async (req, res) => {
     // Bloquear al usuario pone en fila dos creaciones simultáneas: no se pasa del máximo.
     const [[user]] = await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [me]);
     if (!user) throw new HttpError(401, 'Necesitas iniciar sesión');
-    const [[{ active }]] = await conn.query('SELECT COUNT(*) AS active FROM share_links WHERE user_id = ? AND revoked_at IS NULL', [me]);
-    if (Number(active) >= MAX_ACTIVE_LINKS) {
+    // También con lock: en TiDB una lectura normal usaría el snapshot del inicio de la transacción
+    // y no contaría los enlaces creados mientras esperaba el bloqueo del usuario.
+    const [active] = await conn.query('SELECT id FROM share_links WHERE user_id = ? AND revoked_at IS NULL FOR UPDATE', [me]);
+    if (active.length >= MAX_ACTIVE_LINKS) {
       throw new HttpError(409, `Ya tienes ${MAX_ACTIVE_LINKS} enlaces activos. Revoca alguno para crear otro.`);
     }
     const [inserted] = await conn.query('INSERT INTO share_links (user_id, token, status_filter) VALUES (?, ?, ?)', [
