@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 // El orden importa: es el de la cascada.
 import './styles/layout.css'
 import './styles/catalog.css'
@@ -8,7 +8,8 @@ import './styles/theme.css'
 import './styles/friends.css'
 import './styles/export.css'
 import './styles/profile.css'
-import { Loader } from './components/Feedback.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
+import { ErrorMessage, Loader } from './components/Feedback.jsx'
 import NavBar from './components/NavBar.jsx'
 import { ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards.jsx'
 
@@ -26,32 +27,43 @@ const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'))
 const SearchPage = lazy(() => import('./pages/SearchPage.jsx'))
 const SharedListPage = lazy(() => import('./pages/SharedListPage.jsx'))
 
+// Si una página no se puede descargar o dibujar. Recargar también trae los archivos de un deploy nuevo.
+const pageError = (
+  <ErrorMessage
+    message="No se pudo mostrar la página. Revisa tu conexión y vuelve a intentarlo."
+    onRetry={() => window.location.reload()}
+  />
+)
+
 export default function App() {
+  const { pathname } = useLocation()
   return (
     <>
       <NavBar />
       <main className="container">
-        <Suspense fallback={<Loader />}>
-          <Routes>
-            <Route element={<PublicOnlyRoute />}>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/registro" element={<RegisterPage />} />
-            </Route>
-            <Route element={<ProtectedRoute />}>
-              <Route path="/" element={<ExplorePage />} />
-              <Route path="/buscar" element={<SearchPage />} />
-              <Route path="/anime/:malId" element={<AnimePage />} />
-              <Route path="/mi-lista" element={<MyListPage />} />
-              <Route path="/noticias" element={<NewsPage />} />
-              <Route path="/amigos" element={<FriendsPage />} />
-              <Route path="/amigos/:username/comparar" element={<ComparePage />} />
-              <Route path="/u/:username" element={<ProfilePage />} />
-            </Route>
-            {/* Lista compartida: se ve con o sin sesión */}
-            <Route path="/compartida/:token" element={<SharedListPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Suspense>
+        <ErrorBoundary resetKey={pathname} fallback={pageError}>
+          <Suspense fallback={<Loader />}>
+            <Routes>
+              <Route element={<PublicOnlyRoute />}>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/registro" element={<RegisterPage />} />
+              </Route>
+              <Route element={<ProtectedRoute />}>
+                <Route path="/" element={<ExplorePage />} />
+                <Route path="/buscar" element={<SearchPage />} />
+                <Route path="/anime/:malId" element={<AnimePage />} />
+                <Route path="/mi-lista" element={<MyListPage />} />
+                <Route path="/noticias" element={<NewsPage />} />
+                <Route path="/amigos" element={<FriendsPage />} />
+                <Route path="/amigos/:username/comparar" element={<ComparePage />} />
+                <Route path="/u/:username" element={<ProfilePage />} />
+              </Route>
+              {/* Lista compartida: se ve con o sin sesión */}
+              <Route path="/compartida/:token" element={<SharedListPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </main>
     </>
   )
