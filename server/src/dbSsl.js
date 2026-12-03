@@ -3,5 +3,6 @@
 // scripts/migrate.js, que no carga config.js.
 export function dbSslOptions(value) {
   const ca = value?.replaceAll('\\n', '\n').trim();
-  return ca ? { ssl: { ca, rejectUnauthorized: true } } : {};
+  // verifyIdentity: sin él mysql2 valida la cadena del certificado, pero no el nombre del host.
+  return ca ? { ssl: { ca, rejectUnauthorized: true, verifyIdentity: true } } : {};
 }
