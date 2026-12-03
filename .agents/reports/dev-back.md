@@ -210,3 +210,41 @@ curl -i -b b.txt localhost:3000/api/auth/me                         # 200
 curl -i -b b.txt "localhost:3000/api/me/export?format=csv&sep=semicolon"
 curl -i -b b.txt "localhost:3000/api/me/export?format=csv&sep=tab"  # 400
 ```
+
+---
+
+# BACK-13: SSL para MySQL (deploy en Render + Aiven)
+
+Fecha: 2026-12-03 · Rama: `feat/backend` (desde `main`, `cbef1fe`) · Commit `77e3731` · Sin push. El usuario aprobó el cambio de configuración.
+
+**Hecho:** variable opcional `DB_SSL_CA` (PEM de la CA, con saltos reales o `\n` escritos). Con valor, `ssl: { ca, rejectUnauthorized: true, verifyIdentity: true }`; vacía o ausente, sin SSL como antes. La lógica está en `src/dbSsl.js` (nuevo), que usan `src/config.js` (y por tanto el pool de `db.js`, sin cambios) y `scripts/migrate.js`. Documentada en `.env.example`. Sin cambios de schema ni dependencias.
+
+**`verifyIdentity: true`** (commit `f53ce06`, aprobado por el Lead): sin él, `mysql2` valida la cadena del certificado pero no el nombre del host.
+
+Resultado contra el MySQL local (certificado autogenerado, `CN=MySQL_Server_8.0.46_Auto_Generated_Server_Certificate`, sin SAN), siempre con su CA:
+
+| Caso | Resultado |
+|---|---|
+| `localhost`, sin `verifyIdentity` (control) | conecta con TLS 1.3 |
+| `localhost`, con `verifyIdentity` | **falla**: el nombre no coincide con el certificado |
+| host igual al CN del certificado | conecta con TLS 1.3 |
+| pool de `db.js` y `migrate.js` con `localhost` | fallan igual |
+
+La opción tiene efecto: `mysql2` no la ignora.
+
+**Verificado además**
+- `npm test`: **331/331** en `animestack_back_test`. `oxlint src scripts`: sin avisos.
+- `DB_SSL_CA` vacía: conexión sin cifrar; `db:migrate` (con `DB_NAME=animestack_back_test`) y el arranque se comportan igual (comprobado en `77e3731`).
+- Con una CA ajena la conexión falla.
+- **Sin verificar:** contra Aiven. No corrí `db:migrate` sobre la base de desarrollo.
+
+**Para revisar**
+- Con SSL, `DB_HOST` tiene que ser un nombre que figure en el certificado (anotado en `.env.example`). Con el MySQL local y su certificado autogenerado, `DB_SSL_CA` no sirve: hay que dejarla vacía.
+- Con una IP en `DB_HOST`, `mysql2` 3.24.5 compara el certificado contra `localhost`, no contra la IP. No afecta a Aiven, que da un nombre de host.
+
+**Cómo probar**
+
+```bash
+npm test
+DB_SSL_CA="$(cat ca.pem)" npm run db:migrate    # ca.pem y los datos de conexión: del servicio de Aiven
+```

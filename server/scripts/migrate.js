@@ -4,6 +4,7 @@
 import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
 import mysql from 'mysql2/promise';
+import { dbSslOptions } from '../src/dbSsl.js';
 
 const isTest = process.argv.includes('--test');
 const dbName = isTest ? process.env.DB_NAME_TEST : process.env.DB_NAME;
@@ -79,6 +80,7 @@ const conn = await mysql.createConnection({
   port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
+  ...dbSslOptions(process.env.DB_SSL_CA),
   multipleStatements: true,
 });
 
