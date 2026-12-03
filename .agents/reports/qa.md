@@ -132,10 +132,10 @@ Plan: `.agents/PLAN-R3.md`. Rama `feat/qa-tests` (`git merge --ff-only master` d
 
 | Tarea | Estado | Commit |
 |---|---|---|
-| QA-11 logout por dispositivo + C-1 v2 (`sep`) | Preparada, sin commit: espera BACK-10/11 | — |
+| QA-11 logout por dispositivo + C-1 v2 (`sep`) | ✅ 331/331 contra `feat/backend` @ `2d24096` | `9c8ce43` |
 | QA-12 `csvSeparator`, URL de `ExportMenu`, boundary de página | ✅ 55/55 contra `feat/frontend` @ `aa2fcb3` | `0807dd4` |
 | QA-13 revisión de `feat/frontend` | ✅ APROBADO (abajo) | — |
-| QA-13 revisión de `feat/backend` | Pendiente: la rama no tiene commits sobre `master` | — |
+| QA-13 revisión de `feat/backend` | ✅ APROBADO (abajo) | — |
 
 **QA-12, verificado ejecutando.** Usé un worktree temporal y separado de `feat/frontend` @ `aa2fcb3` con mis `client/tests/`: `npx vitest run` dio **55/55** (32 que ya había y 23 nuevas). Sobre `master`, las nuevas fallan donde deben: `lib/csv.js` no existe, `sep` no se manda y el boundary no está (9 fallos y un archivo que no carga). Por eso **`client/tests` en `feat/qa-tests` solo queda en verde una vez integrada `feat/frontend`**.
 
@@ -158,7 +158,7 @@ Plan: `.agents/PLAN-R3.md`. Rama `feat/qa-tests` (`git merge --ff-only master` d
     - se recupera cuando cambia;
     - si la ruta nueva también falla, el aviso se mantiene.
 
-**QA-11 preparada (sin commit todavía).**
+**QA-11 (commit `9c8ce43`).**
 
 - `server/tests/session.test.js`:
   - Logout en A → 204, la cookie se borra y A da 401. La sesión B del mismo usuario sigue con 200 en `/auth/me` y `/me/list`.
@@ -177,7 +177,14 @@ Plan: `.agents/PLAN-R3.md`. Rama `feat/qa-tests` (`git merge --ff-only master` d
   - `sep` ∈ {`tab`, `Semicolon`, `COMMA`, `%3B`, `pipe`} → 400 con `fields.sep` (mensaje propio, no el de zod por defecto).
   - JSON con `sep=comma|semicolon` → 200 y el mismo documento.
   - `helpers/csv.js#parseCsv` acepta el separador.
-- Contra `master` fallan solo las pruebas que dependen de BACK-10/11: 3 de sesión y 7 de exportación. Las demás pasan.
+- Añadidas tras el aviso de DEV-BACK:
+  - `sep` vacío, repetido, o inválido con `format=json` → 400 con `fields.sep` = «El separador debe ser comma o semicolon».
+  - Con `;`, una celda que solo tiene una coma no se entrecomilla.
+- Se quitó «un token ya revocado no puede cerrar las sesiones nuevas»: con BACK-10 ya no prueba nada, como avisó DEV-BACK.
+- Contra `master` fallan solo las pruebas que dependen de BACK-10/11. Contra `feat/backend` @ `2d24096`: **331/331**.
+  - Ejecuté la suite en un worktree temporal y separado de la rama, con mis `server/tests` y mi `.env` (`animestack_qa_test`).
+  - Antes, en `64b3bd3`, también dio 331/331.
+- `server/tests` en `feat/qa-tests` solo queda en verde una vez integrada `feat/backend`.
 
 ### QA-13 · Revisión de `feat/frontend` @ `aa2fcb3` — **APROBADO**
 
@@ -202,3 +209,26 @@ Comandos (en el worktree temporal de la rama): `npm run lint` (oxlint), 0 avisos
 | R3-F2 | INFO | `client/src/App.jsx` (`resetKey={pathname}`) | Cambiar solo la query (p. ej. `?estado=`) no reinicia el boundary. Lo documenta FRONT. | Ninguno: con «Reintentar» o con otra ruta se sale. |
 
 **Sin verificar por QA:** el comportamiento con la red cortada en un navegador real (FRONT informa 16/16 en Chrome y Firefox), un CSV con `;` de punta a punta (requiere BACK-11) y el E2E (lo corre el Lead).
+
+### QA-13 · Revisión de `feat/backend` @ `2d24096` — **APROBADO**
+
+Commits: `28e889d` (BACK-10), `7f406e7` (BACK-11), `64b3bd3` y `1482526` (BACK-12, solo comentarios y un espacio; `schema.sql` solo cambia un comentario, sin DDL), y los informes `c526c13` y `2d24096`. Leí el diff completo de `server/src` y `server/sql` contra `master`, y corrí la suite completa: 331/331.
+
+**BACK-10 (`routes/auth.js`).**
+- `POST /logout` ahora solo hace `clearSessionCookie` y responde 204: ya no lee el token ni hace el `UPDATE token_version`.
+- `verifySession` deja de importarse en `auth.js`. Sigue en uso en `requireAuth.js`, y `pool` sigue en uso en `auth.js`: no quedan imports muertos.
+- `requireAuth` no cambia de comportamiento: cambiar el nombre sigue subiendo la versión, y las pruebas lo cubren.
+
+**BACK-11 (`validators/export.js`, `services/csv.js`, `routes/export.js`).**
+- `sep: z.enum(['comma','semicolon']).default('comma')`, con mensaje en español. Un valor vacío, repetido (array) o desconocido → 400, también con json, como confirmó el Lead.
+- `toCsv(header, rows, separator = ',')` comprueba si hace falta entrecomillar con el separador elegido (`text.includes(separator)`) más `"`, `` y `
+`.
+- La neutralización de fórmulas se mantiene. BOM, CRLF, columnas y cabeceras no cambian.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R3-B1 | INFO | `routes/auth.js` (logout) | Consecuencia aceptada de §0: una copia del token sigue siendo válida tras el logout, hasta que caduca (7 días) o se cambia el nombre. Queda documentado con una prueba. | Ninguno ahora. Si se quisiera «cerrar todas las sesiones», haría falta una acción propia (fuera de alcance). |
+
+**Sin verificar por QA:** abrir en un Excel en español un CSV con `;` y el E2E sobre la integración (los corre el Lead).
