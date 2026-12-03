@@ -23,6 +23,13 @@ const ADDED_COLUMNS = [
   ['users', 'avatar', 'MEDIUMBLOB NULL AFTER password_hash'],
   ['users', 'avatar_type', 'VARCHAR(20) NULL AFTER avatar'],
   ['users', 'avatar_updated_at', 'TIMESTAMP NULL AFTER avatar_type'],
+  ['users', 'token_version', 'INT UNSIGNED NOT NULL DEFAULT 0 AFTER password_hash'],
+];
+
+// Igual para índices y para columnas cuya collation cambió.
+const ADDED_INDEXES = [['user_anime', 'ix_user_updated', '(user_id, updated_at)']];
+const CHANGED_COLLATIONS = [
+  ['share_links', 'token', 'ascii_bin', 'CHAR(43) CHARACTER SET ascii COLLATE ascii_bin NOT NULL'],
 ];
 
 async function addMissingColumns(conn, db) {
@@ -34,6 +41,32 @@ async function addMissingColumns(conn, db) {
     if (rows.length === 0) {
       await conn.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`);
       console.log(`Columna agregada: ${table}.${column}`);
+    }
+  }
+}
+
+async function addMissingIndexes(conn, db) {
+  for (const [table, index, columns] of ADDED_INDEXES) {
+    const [rows] = await conn.query(
+      'SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?',
+      [db, table, index],
+    );
+    if (rows.length === 0) {
+      await conn.query(`ALTER TABLE \`${table}\` ADD INDEX \`${index}\` ${columns}`);
+      console.log(`Índice agregado: ${table}.${index}`);
+    }
+  }
+}
+
+async function changeCollations(conn, db) {
+  for (const [table, column, collation, definition] of CHANGED_COLLATIONS) {
+    const [[row]] = await conn.query(
+      'SELECT COLLATION_NAME AS name FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+      [db, table, column],
+    );
+    if (row.name !== collation) {
+      await conn.query(`ALTER TABLE \`${table}\` MODIFY \`${column}\` ${definition}`);
+      console.log(`Collation cambiada: ${table}.${column} -> ${collation}`);
     }
   }
 }
@@ -56,6 +89,8 @@ try {
   await conn.query(`USE \`${dbName}\``);
   await conn.query(schema);
   await addMissingColumns(conn, dbName);
+  await addMissingIndexes(conn, dbName);
+  await changeCollations(conn, dbName);
   console.log(`Esquema aplicado en la base "${dbName}"`);
 } catch (err) {
   console.error('Error al aplicar el esquema:', err.message);
