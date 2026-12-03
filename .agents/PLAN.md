@@ -22,6 +22,8 @@ Base: `.agents/AUDIT.md` (los IDs H-xx remiten a sus hallazgos). Objetivo de la 
 
 ## Estado (2026-12-03)
 
+> **Ronda 1 cerrada e integrada en `master` (`40ffe9a`).** La verificación y las siguientes instrucciones están en **`.agents/PLAN-R2.md`**.
+
 - ✅ **LEAD-00:** línea base commiteada en `master` (`cad8caf`). Ramas y worktrees creados: `agent/front` → `../AnimeStack-front`, `agent/back` → `../AnimeStack-back`, `agent/qa` → `../AnimeStack-qa`.
 - ✅ **LEAD-01:** GRANT aplicado y `animestack_test` migrada. `server: npm test` = **114/116**. Los 2 fallos son exactamente H-03 (QA-01).
 - ⏳ **LEAD-02:** la rotación de la key de RapidAPI la hace el usuario.

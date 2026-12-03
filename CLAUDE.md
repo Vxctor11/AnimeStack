@@ -27,6 +27,7 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 
 server: express, mysql2, dotenv, cors, bcryptjs, jsonwebtoken, cookie-parser, zod, fast-xml-parser, express-rate-limit · dev: vitest, supertest
 client: react, react-dom, react-router
+e2e (proyecto `e2e/`): @playwright/test (aprobado el 2026-12-03)
 
 ## Esquema
 
@@ -35,8 +36,8 @@ client: react, react-dom, react-router
 ## Fases
 
 0. Plan ✅
-1. Setup, base de datos y autenticación ✅ (pendiente: permisos de `animestack_test` para correr las pruebas)
-2. Catálogo y listas personales ✅ código (verificado con RapidAPI; Jikan pendiente de una red sin bloqueo; pruebas con DB pendientes del GRANT)
+1. Setup, base de datos y autenticación ✅
+2. Catálogo y listas personales ✅ (Jikan pendiente de que vuelva el servicio)
 3. Noticias ✅ código (feed de ANN + noticias por anime)
-4. Perfiles, amigos y comparación de gustos ✅ código (pruebas con DB pendientes del GRANT)
-5. Exportación (CSV, JSON, enlace público)
+4. Perfiles, amigos y comparación de gustos ✅
+5. Exportación (CSV, JSON, enlace público) ✅ (ronda 1 del equipo de agentes; ver `.agents/`)
