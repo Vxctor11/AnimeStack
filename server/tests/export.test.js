@@ -97,7 +97,7 @@ describe.skipIf(!IMPLEMENTED)('exportación CSV (C-1, QA-05)', () => {
     expect(res.body.startsWith('\uFEFF')).toBe(true);
     const body = res.body.slice(1);
     expect(body).toContain('\r\n');
-    expect(body.replace(/\r\n/g, '')).not.toContain('\n'.repeat(0) + '\r'); // sin \r sueltos
+    expect(body.replace(/\r\n/g, '')).not.toContain('\r'); // sin \r sueltos
 
     const [header, row] = parseCsv(body);
     expect(header).toEqual(HEADER);
