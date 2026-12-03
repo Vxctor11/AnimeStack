@@ -246,3 +246,34 @@ Sobre `master` @ `da391bc`. `e2e/tests/export-flow.spec.js`:
 - `download()` captura la petición `/api/me/export?` con `waitForRequest` para comprobar la query.
 
 `npx playwright test`: **6/6** (375 y 1280 px). El back usó `animestack_qa_test`, la base de mi worktree, y los puertos 3100 y 5180 quedaron libres al terminar.
+
+## Después de la ronda 3
+
+### QA-15 · Revisión de BACK-13 (SSL hacia MySQL) en `feat/backend` @ `f7fe806` — **APROBADO**
+
+Base `main` @ `39f17aa` (rama `feat/qa-tests` actualizada con `git merge --ff-only main`). Commits: `77e3731` y `f53ce06` (BACK-13), y los informes `b2128cb` y `f7fe806`. Leí el diff completo de `server/src`, `server/scripts` y `.env.example`.
+
+**Comportamiento.**
+- `dbSslOptions(value)` convierte los `\n` literales en saltos reales y recorta los espacios de alrededor.
+  - Si no queda nada → `{}`: el spread no añade `ssl`, así que `config.db.ssl` queda `undefined`, igual que hoy.
+  - Si queda algo → `{ ssl: { ca, rejectUnauthorized: true, verifyIdentity: true } }`.
+- Se usa en los dos sitios que abren conexiones: `config.db`, que alimenta el `createPool` de `db.js`, y el `createConnection` de `scripts/migrate.js`. No hay más `createPool` ni `createConnection` en `server/` (lo comprobé con grep).
+- En `mysql2` 3.24.5 (`lib/base/connection.js`), `verifyIdentity` activa `Tls.checkServerIdentity` con `servername = host`. Si el host es una IP, `servername` queda `undefined` y no se comprueba el nombre. `.env.example` ya avisa de que `DB_HOST` tiene que ser un nombre que figure en el certificado.
+
+**Pruebas** (`server/tests/dbSsl.test.js`, 11, commit de QA-15):
+- `undefined`, `null`, cadena vacía, solo espacios y solo `\n` literales → `{}` y sin `ssl`.
+- Un PEM con saltos reales → las tres opciones.
+- Un PEM en una línea con `\n` literales → el mismo PEM normalizado, sin `\n` literales y en 4 líneas.
+- Los espacios y saltos sobrantes se recortan.
+- `config.js` recargado con `vi.stubEnv` y `vi.resetModules`: sin `DB_SSL_CA` no hay `ssl`; con ella, `config.db.ssl` lleva las tres opciones y el resto de `config.db` no cambia.
+
+Resultado: la suite completa en un worktree temporal y separado de `f7fe806`, con mi `.env` (`animestack_qa_test`), dio **342/342** (las 331 que ya había + 11).
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R4-B1 | INFO | Rama | `feat/backend` sale de `cbef1fe`, anterior a `39f17aa`. Por eso `git diff main..feat/backend` muestra como borrados `netlify.toml` y `render.yaml`. Un merge normal los conserva, porque la rama no los toca. | Integrar con merge, o rebasar antes sobre `main`. No hacer un checkout de la rama encima de `main`. |
+| R4-B2 | INFO | `dbSsl.js` + mysql2 | Si `DB_HOST` es una IP, mysql2 no comprueba el nombre aunque `verifyIdentity` sea `true` (solo valida la cadena). Ya está documentado en `.env.example`. | Ninguno: Aiven da un nombre de host. |
+
+**Sin verificar por QA:** una conexión TLS real contra Aiven, tanto el pool como `npm run db:migrate`, y que el certificado de Aiven incluya el nombre del host del servicio.
