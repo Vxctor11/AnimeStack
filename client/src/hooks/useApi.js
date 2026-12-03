@@ -21,7 +21,12 @@ export function useApi(path) {
 
   const reload = useCallback(() => setReloadCount((n) => n + 1), [])
   // Para actualizar la vista tras un cambio sin volver a pedir todo.
-  const setData = useCallback((update) => setResult((r) => ({ ...r, data: update(r.data) })), [])
+  // Queda atado a la clave con la que se creó: si el cambio termina cuando ya se muestran
+  // otros datos (otra pestaña, otra ruta) o no hay datos, se ignora.
+  const setData = useCallback(
+    (update) => setResult((r) => (r.key === key && r.data !== null ? { ...r, data: update(r.data) } : r)),
+    [key],
+  )
 
   const loading = Boolean(path) && result.key !== key
   return {
