@@ -1,24 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { useTestDb } from './helpers/testDb.js';
+import { newUser as createUser, PASSWORD } from './helpers/users.js';
 import { detectImageType } from '../src/services/avatar.js';
 
 const { app } = await import('../src/app.js');
 
 useTestDb();
 
-const PASSWORD = 'contraseña123';
 // PNG de 1×1 válido.
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 );
 
-async function newUser(username) {
-  const agent = request.agent(app);
-  await agent.post('/api/auth/register').send({ username, email: `${username}@example.com`, password: PASSWORD });
-  return agent;
-}
+const newUser = (username) => createUser(app, username);
 
 describe('cambiar el nombre de usuario', () => {
   it('con la contraseña correcta cambia el nombre y la sesión sigue funcionando', async () => {

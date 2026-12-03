@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import { useTestDb } from './helpers/testDb.js';
 import { animeDetail } from './helpers/fixtures.js';
+import { newUser as createUser } from './helpers/users.js';
 import { HttpError } from '../src/errors.js';
 
 // Catálogo simulado: las pruebas no salen a internet.
@@ -28,11 +29,7 @@ beforeEach(() => {
   });
 });
 
-async function newUser(username = 'otaku') {
-  const agent = request.agent(app);
-  await agent.post('/api/auth/register').send({ username, email: `${username}@example.com`, password: 'contraseña123' });
-  return agent;
-}
+const newUser = (username) => createUser(app, username);
 
 describe('listas: requieren sesión', () => {
   it('sin sesión todo responde 401', async () => {
