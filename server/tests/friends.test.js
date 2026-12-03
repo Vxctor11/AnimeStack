@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import { useTestDb } from './helpers/testDb.js';
 import { animeDetail } from './helpers/fixtures.js';
+import { newUser as createUser } from './helpers/users.js';
 import { HttpError } from '../src/errors.js';
 
 vi.mock('../src/services/catalog/index.js', () => ({
@@ -28,11 +29,7 @@ beforeEach(() => {
   });
 });
 
-async function newUser(username) {
-  const agent = request.agent(app);
-  await agent.post('/api/auth/register').send({ username, email: `${username}@example.com`, password: 'contraseña123' });
-  return agent;
-}
+const newUser = (username) => createUser(app, username);
 
 async function makeFriends(a, b, bName) {
   const sent = await a.post('/api/friends/requests').send({ username: bName });
@@ -135,7 +132,7 @@ describe('perfiles y búsqueda', () => {
 
     const profile = await ana.get('/api/users/beto');
     expect(profile.status).toBe(200);
-    expect(profile.body.user).toEqual({ username: 'beto', createdAt: expect.any(String) });
+    expect(profile.body.user).toEqual({ username: 'beto', avatarUrl: null, createdAt: expect.any(String) });
     expect(profile.body.counts).toMatchObject({ watched: 1, watching: 1 });
     expect(JSON.stringify(profile.body)).not.toContain('@example.com');
 
@@ -187,7 +184,7 @@ describe('comparación de gustos', () => {
 
     const res = await ana.get('/api/friends/beto/compare');
     expect(res.status).toBe(200);
-    expect(res.body.friend).toEqual({ username: 'beto' });
+    expect(res.body.friend).toEqual({ username: 'beto', avatarUrl: null });
     expect(res.body.compatibility.parts.scores).toBe(100);
     expect(res.body.compatibility.percent).toBeGreaterThan(50);
     expect(res.body.common.map((c) => c.malId).sort((a, b) => a - b)).toEqual([1, 5114, 9253]);

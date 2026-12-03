@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createJikanProvider, toAnimeDetail, parseDurationMinutes } from '../src/services/catalog/jikan.js';
+import { createJikanProvider, toAnimeDetail } from '../src/services/catalog/jikan.js';
 import { createRateLimiter } from '../src/services/rateLimiter.js';
 import { createCache } from '../src/services/cache.js';
 import { animeFixture } from './helpers/fixtures.js';
