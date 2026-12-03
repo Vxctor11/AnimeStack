@@ -232,3 +232,17 @@ Commits: `28e889d` (BACK-10), `7f406e7` (BACK-11), `64b3bd3` y `1482526` (BACK-1
 | R3-B1 | INFO | `routes/auth.js` (logout) | Consecuencia aceptada de §0: una copia del token sigue siendo válida tras el logout, hasta que caduca (7 días) o se cambia el nombre. Queda documentado con una prueba. | Ninguno ahora. Si se quisiera «cerrar todas las sesiones», haría falta una acción propia (fuera de alcance). |
 
 **Sin verificar por QA:** abrir en un Excel en español un CSV con `;` y el E2E sobre la integración (los corre el Lead).
+
+### QA-14 · E2E de exportación con C-1 v2 (commit `5822e33`)
+
+Sobre `master` @ `da391bc`. `e2e/tests/export-flow.spec.js`:
+- Con el `locale: 'es-ES'` global (sin tocar el config), el CSV de la pestaña «Visto»:
+  - pide `{format:'csv', status:'watched', sep:'semicolon'}`;
+  - trae la cabecera con `;` y la fila `1;Cowboy Bebop;watched;26;26;9;…`.
+- El JSON pide solo `{format:'json'}`.
+- Nuevo `describe` con `test.use({ locale: 'en-US' })`:
+  - comprueba que `navigator.language` es `en-US`;
+  - el CSV no manda `sep` y sale con `,`, tanto la cabecera como la fila.
+- `download()` captura la petición `/api/me/export?` con `waitForRequest` para comprobar la query.
+
+`npx playwright test`: **6/6** (375 y 1280 px). El back usó `animestack_qa_test`, la base de mi worktree, y los puertos 3100 y 5180 quedaron libres al terminar.
