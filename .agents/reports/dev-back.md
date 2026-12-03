@@ -210,3 +210,28 @@ curl -i -b b.txt localhost:3000/api/auth/me                         # 200
 curl -i -b b.txt "localhost:3000/api/me/export?format=csv&sep=semicolon"
 curl -i -b b.txt "localhost:3000/api/me/export?format=csv&sep=tab"  # 400
 ```
+
+---
+
+# BACK-13: SSL para MySQL (deploy en Render + Aiven)
+
+Fecha: 2026-12-03 · Rama: `feat/backend` (desde `main`, `cbef1fe`) · Commit `77e3731` · Sin push. El usuario aprobó el cambio de configuración.
+
+**Hecho:** variable opcional `DB_SSL_CA` (PEM de la CA, con saltos reales o `\n` escritos). Con valor, `ssl: { ca, rejectUnauthorized: true }`; vacía o ausente, sin SSL como antes. La lógica está en `src/dbSsl.js` (nuevo), que usan `src/config.js` (y por tanto el pool de `db.js`, sin cambios) y `scripts/migrate.js`. Documentada en `.env.example`. Sin cambios de schema ni dependencias.
+
+**Verificado**
+- `npm test`: **331/331** en `animestack_back_test`. `oxlint src scripts`: sin avisos.
+- `DB_SSL_CA` vacía: conexión sin cifrar; `db:migrate` (con `DB_NAME=animestack_back_test`) y el arranque se comportan igual.
+- Con la CA del MySQL local: el pool y `migrate.js` conectan con TLS 1.3, también con `\n` escritos.
+- Con una CA ajena: la conexión y `migrate.js` fallan (no se conecta sin verificar).
+- **Sin verificar:** contra Aiven. No corrí `db:migrate` sobre la base de desarrollo.
+
+**Para revisar**
+- `mysql2` con `rejectUnauthorized: true` comprueba la cadena del certificado, **no el nombre del host**; para eso hace falta además `verifyIdentity: true`. Lo dejé como pedía la tarea. Recomiendo agregarlo y probarlo contra Aiven.
+
+**Cómo probar**
+
+```bash
+npm test
+DB_SSL_CA="$(cat ca.pem)" npm run db:migrate    # ca.pem y los datos de conexión: del servicio de Aiven
+```
