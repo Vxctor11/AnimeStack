@@ -14,7 +14,7 @@ function imageOf(a) {
 }
 
 // "24 min per ep", "1 hr 55 min" → minutos
-export function parseDurationMinutes(text) {
+function parseDurationMinutes(text) {
   if (!text) return null;
   const hours = Number(/(\d+)\s*hr/.exec(text)?.[1] ?? 0);
   const minutes = Number(/(\d+)\s*min/.exec(text)?.[1] ?? 0);
@@ -49,7 +49,7 @@ export function toAnimeDetail(a) {
   };
 }
 
-export function toNewsItem(n) {
+function toNewsItem(n) {
   const date = n.date ? new Date(n.date) : null;
   return {
     id: String(n.mal_id ?? n.url),

@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS users (
   username      VARCHAR(30)  NOT NULL,
   email         VARCHAR(255) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  -- Sube al cerrar sesión o cambiar el nombre: los tokens anteriores dejan de valer.
+  token_version INT UNSIGNED NOT NULL DEFAULT 0,
   -- Avatar ya recortado y comprimido en el navegador (máx. 300 KB: jpeg, png o webp).
   avatar            MEDIUMBLOB  NULL,
   avatar_type       VARCHAR(20) NULL,
@@ -30,6 +32,7 @@ CREATE TABLE IF NOT EXISTS user_anime (
   updated_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_user_anime (user_id, mal_id),
   KEY ix_user_status (user_id, status),
+  KEY ix_user_updated (user_id, updated_at),
   CONSTRAINT chk_user_anime_score CHECK (score BETWEEN 1 AND 10),
   CONSTRAINT fk_user_anime_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -55,7 +58,8 @@ CREATE TABLE IF NOT EXISTS friendships (
 CREATE TABLE IF NOT EXISTS share_links (
   id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id       INT UNSIGNED NOT NULL,
-  token         CHAR(43) NOT NULL,
+  -- base64url distingue mayúsculas, así que la comparación es binaria.
+  token         CHAR(43) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   status_filter ENUM('watched','watching','plan_to_watch','dropped') NULL,
   created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   revoked_at    TIMESTAMP NULL,

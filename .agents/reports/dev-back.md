@@ -91,3 +91,72 @@ curl -i -b c.txt -X PUT $B/api/me/avatar                              # 400
 ```
 
 Esto escribe en la base de `DB_NAME` (desarrollo). Para no tocarla, arrancar con `DB_NAME=animestack_test`. El puerto 3000 puede estar ocupado por otro servidor ya abierto: usar `PORT=3001`.
+
+---
+
+# Ronda 2
+
+Fecha: 2026-12-03 · Rama: `feat/backend` · Base de pruebas: `animestack_back_test` · Sin push ni merge a `master`.
+
+## ⚠️ Antes de integrar en `master`: hay que migrar
+
+BACK-09 cambia el schema. Con el código nuevo y una base sin migrar, **todas las rutas con sesión dan 500** (falta `users.token_version`).
+
+| Base | Quién | Comando (desde `server/`) |
+|---|---|---|
+| `animestack` (desarrollo) | Usuario / Lead | `npm run db:migrate` |
+| `animestack_test` (E2E) | Lead | `npm run db:migrate:test` |
+| `animestack_qa_test` | QA | `npm run db:migrate:test` |
+| `animestack_back_test` | DEV-BACK | ✅ hecha |
+
+Solo migré la mía: **no** corrí `db:migrate` sobre la base de desarrollo. La migración solo agrega y altera; no borra filas.
+
+## Completadas
+
+| ID | Commit | Qué se hizo |
+|---|---|---|
+| BACK-06 (N-01, N-02) | `0cb29fd` | `%XX` roto → 400 «La dirección no es válida» (`/api/public/share` sigue en 404). Campo de más → `fields._: "Campo no permitido: x"`. |
+| BACK-07 (N-03, H-26, H-27) | `b9f8293` | `safeUrl` única en `http.js` (`news.js` la reexporta). JWT sin `username`. Retirados 9 `export` sin uso y `cache.clear`. |
+| BACK-08 (N-04) | `4ea3230` | Puerto 5174 en `.env.example` y en el valor por defecto; `fixture` y `TRUST_PROXY` documentados. |
+| BACK-09 | `0c69349` | `users.token_version`, índice `user_anime(user_id, updated_at)`, `share_links.token` en `ascii_bin`. |
+
+Además, `fc357cb` integra `master` (QA-06 y FRONT-09) en la rama, a pedido del Lead.
+
+## Verificación
+
+- `npm test` con `master` integrado y BACK-09: **281/281**, 0 skip, 0 todo, 3 corridas seguidas.
+- `oxlint server/src server/scripts`: sin avisos.
+- `db:migrate:test` dos veces: la primera hace los 3 cambios, la segunda ninguno.
+- Instalación nueva (`schema.sql` en tablas temporales) igual a la base migrada, sin contar las claves foráneas.
+- En un servidor real: logout y cambio de nombre → la cookie anterior da 401; el enlace público con otra capitalización da 404.
+- **Sin verificar:** E2E (usa `animestack_test`, que es de Lead/QA) y el front con otra sesión revocada.
+
+## Cambios de comportamiento
+
+1. **Cerrar sesión cierra todas las sesiones** del usuario (todos los dispositivos). Cambiar el nombre cierra las demás y renueva la actual.
+2. `requireAuth` hace una consulta a la base en cada petición con sesión.
+3. Un token anterior a BACK-09 (sin `tv`) vale como versión 0: sigue entrando hasta el primer logout o cambio de nombre.
+4. Un logout con un token ya revocado responde 204 y no toca las sesiones vigentes.
+5. Un usuario inexistente recibe 401 y se le borra la cookie. Con un token revocado no se borra, para no pisar una cookie recién emitida.
+6. El front ya manda al login ante un 401 (`SESSION_EXPIRED_EVENT`, leído en el código; no probado).
+
+## Pendientes y notas
+
+- `routes/public.js` aún compara el token a mano y su comentario dice que la collation ignora mayúsculas. Ya no es cierto tras migrar; no estaba en los archivos de BACK-09. Se puede quitar en una ronda siguiente.
+- El `server/.env` de este worktree conserva `CLIENT_ORIGIN=http://localhost:5173` (no toco `.env`). Revisar también el de desarrollo: solo importa si el front llama sin el proxy de Vite.
+- **QA-08:** para probar un token antiguo hace falta un usuario real y firmar `{ sub, username }` sin `tv`.
+
+## Bloqueos
+
+Ninguno.
+
+## Cómo probar
+
+```bash
+npm run db:migrate && npm run db:migrate     # dos veces, sin error
+curl -i -b c.txt localhost:3000/api/users/%E0%A4%A                                            # 400
+curl -b c.txt -H "Content-Type: application/json" -d '{"status":null,"x":1}' localhost:3000/api/me/share-links   # "Campo no permitido: x"
+cp c.txt viejo.txt
+curl -b c.txt -c c.txt -X POST localhost:3000/api/auth/logout                                  # 204
+curl -i -b viejo.txt localhost:3000/api/auth/me                                                # 401
+```
