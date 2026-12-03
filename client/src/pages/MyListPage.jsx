@@ -1,6 +1,8 @@
 import { Link, useSearchParams } from 'react-router'
 import EntryEditor from '../components/EntryEditor.jsx'
+import ExportMenu from '../components/ExportMenu.jsx'
 import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
+import ShareLinksPanel from '../components/ShareLinksPanel.jsx'
 import Tabs from '../components/Tabs.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { STATUSES, statusFromSlug } from '../lib/status.js'
@@ -43,6 +45,11 @@ export default function MyListPage() {
           count: data?.counts[s.value],
         }))}
       />
+
+      <div className="list-tools">
+        <ExportMenu status={current} />
+        <ShareLinksPanel />
+      </div>
 
       {loading && <Loader text="Cargando tu lista…" />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}

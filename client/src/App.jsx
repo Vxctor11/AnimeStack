@@ -13,6 +13,7 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import SearchPage from './pages/SearchPage.jsx'
+import SharedListPage from './pages/SharedListPage.jsx'
 
 export default function App() {
   return (
@@ -34,6 +35,8 @@ export default function App() {
             <Route path="/amigos/:username/comparar" element={<ComparePage />} />
             <Route path="/u/:username" element={<ProfilePage />} />
           </Route>
+          {/* Lista compartida: se ve con o sin sesión */}
+          <Route path="/compartida/:token" element={<SharedListPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

@@ -1,3 +1,4 @@
+import { FirstPageLink } from '../components/CatalogResults.jsx'
 import { EmptyState, ErrorMessage } from '../components/Feedback.jsx'
 import NewsList, { NewsCard, NewsSkeleton } from '../components/NewsList.jsx'
 import Pagination, { usePageParam } from '../components/Pagination.jsx'
@@ -21,7 +22,12 @@ export default function NewsPage() {
 
       {loading && <NewsSkeleton />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
-      {data && data.items.length === 0 && <EmptyState title="No hay noticias por ahora" />}
+      {error?.status === 400 && page > 1 && <FirstPageLink />}
+      {data && data.items.length === 0 && (
+        <EmptyState title={page > 1 ? 'No hay noticias en esta página' : 'No hay noticias por ahora'}>
+          {page > 1 && <FirstPageLink />}
+        </EmptyState>
+      )}
       {data && data.items.length > 0 && (
         <>
           {showFeatured && <NewsCard item={featured} featured />}

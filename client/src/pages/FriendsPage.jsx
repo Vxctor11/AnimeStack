@@ -1,13 +1,18 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client.js'
 import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
 import FriendshipButton from '../components/FriendshipButton.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useApi } from '../hooks/useApi.js'
+import { useDebouncedQuery } from '../hooks/useDebouncedQuery.js'
 
 const MIN_CHARS = 2
 const DEBOUNCE_MS = 350
+
+function fetchUsers(q, signal) {
+  return api(`/users/search?q=${encodeURIComponent(q)}`, { signal }).then((data) => data.items)
+}
 
 function UserRow({ username, avatarUrl, children }) {
   return (
@@ -21,35 +26,24 @@ function UserRow({ username, avatarUrl, children }) {
   )
 }
 
-function UserSearch({ onFriendshipChange }) {
+// friendshipVersion cambia cada vez que se toca una amistad en cualquier sección.
+function UserSearch({ friendshipVersion, onFriendshipChange }) {
   const id = useId()
   const [query, setQuery] = useState('')
-  // { q, status: 'loading' | 'done' | 'error', items, message }
-  const [result, setResult] = useState(null)
   const trimmed = query.trim()
   const valid = /^[a-zA-Z0-9_]*$/.test(trimmed)
 
-  useEffect(() => {
-    if (trimmed.length < MIN_CHARS || !valid) return
-    const controller = new AbortController()
-    const timer = setTimeout(() => {
-      setResult({ q: trimmed, status: 'loading', items: [] })
-      api(`/users/search?q=${encodeURIComponent(trimmed)}`, { signal: controller.signal })
-        .then((data) => setResult({ q: trimmed, status: 'done', items: data.items }))
-        .catch((err) => {
-          if (err.name !== 'AbortError') setResult({ q: trimmed, status: 'error', items: [], message: err.message })
-        })
-    }, DEBOUNCE_MS)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [trimmed, valid])
-
-  const current = result?.q === trimmed ? result : null
+  const { current, retry, setData } = useDebouncedQuery({
+    query: trimmed,
+    minChars: MIN_CHARS,
+    delayMs: DEBOUNCE_MS,
+    fetcher: fetchUsers,
+    enabled: valid,
+    refreshKey: friendshipVersion,
+  })
 
   function updateItem(username, friendship) {
-    setResult((r) => ({ ...r, items: r.items.map((u) => (u.username === username ? { ...u, friendship } : u)) }))
+    setData((items) => items.map((u) => (u.username === username ? { ...u, friendship } : u)))
     onFriendshipChange()
   }
 
@@ -78,11 +72,11 @@ function UserSearch({ onFriendshipChange }) {
       {trimmed.length >= MIN_CHARS && valid && (
         <div aria-live="polite">
           {(!current || current.status === 'loading') && <Loader text="Buscando…" />}
-          {current?.status === 'error' && <ErrorMessage message={current.message} />}
-          {current?.status === 'done' && current.items.length === 0 && <EmptyState title={`Nadie se llama «${trimmed}»`} />}
-          {current?.status === 'done' && current.items.length > 0 && (
+          {current?.status === 'error' && <ErrorMessage message={current.message} onRetry={retry} />}
+          {current?.status === 'done' && current.data.length === 0 && <EmptyState title={`Nadie se llama «${trimmed}»`} />}
+          {current?.status === 'done' && current.data.length > 0 && (
             <ul className="user-list">
-              {current.items.map((u) => (
+              {current.data.map((u) => (
                 <UserRow key={u.username} username={u.username} avatarUrl={u.avatarUrl}>
                   <FriendshipButton
                     compact
@@ -106,24 +100,40 @@ export default function FriendsPage() {
   const { reload: reloadFriends } = friends
   const { reload: reloadRequests } = requests
 
+  const [friendshipVersion, setFriendshipVersion] = useState(0)
+
   function refresh() {
     reloadFriends()
     reloadRequests()
+    setFriendshipVersion((v) => v + 1)
   }
 
   const incoming = requests.data?.incoming ?? []
   const outgoing = requests.data?.outgoing ?? []
+
+  // Carga y error comunes a las dos secciones de solicitudes (vienen de la misma petición).
+  const requestsStatus = (
+    <>
+      {requests.loading && <Loader text="Cargando solicitudes…" />}
+      {requests.error && <ErrorMessage message={requests.error.message} onRetry={reloadRequests} />}
+    </>
+  )
 
   return (
     <section className="page">
       <h1>Amigos</h1>
       <div className="friends-layout">
         <div className="friends-main">
-          {incoming.length > 0 && (
-            <section className="friends-card friends-card-highlight" aria-labelledby="incoming-title">
-              <h2 id="incoming-title">
-                Solicitudes recibidas <span className="tab-count">{incoming.length}</span>
-              </h2>
+          <section
+            className={incoming.length > 0 ? 'friends-card friends-card-highlight' : 'friends-card'}
+            aria-labelledby="incoming-title"
+          >
+            <h2 id="incoming-title">
+              Solicitudes recibidas {requests.data && <span className="tab-count">{incoming.length}</span>}
+            </h2>
+            {requestsStatus}
+            {requests.data && incoming.length === 0 && <EmptyState title="No tienes solicitudes por responder" />}
+            {incoming.length > 0 && (
               <ul className="user-list">
                 {incoming.map((r) => (
                   <UserRow key={r.id} username={r.username} avatarUrl={r.avatarUrl}>
@@ -136,8 +146,8 @@ export default function FriendsPage() {
                   </UserRow>
                 ))}
               </ul>
-            </section>
-          )}
+            )}
+          </section>
 
           <section className="friends-card" aria-labelledby="friends-title">
             <h2 id="friends-title">
@@ -163,12 +173,13 @@ export default function FriendsPage() {
         </div>
 
         <div className="friends-side">
-          <UserSearch onFriendshipChange={refresh} />
+          <UserSearch friendshipVersion={friendshipVersion} onFriendshipChange={refresh} />
 
-          {requests.error && <ErrorMessage message={requests.error.message} onRetry={reloadRequests} />}
-          {outgoing.length > 0 && (
-            <section className="friends-card" aria-labelledby="outgoing-title">
-              <h2 id="outgoing-title">Solicitudes enviadas</h2>
+          <section className="friends-card" aria-labelledby="outgoing-title">
+            <h2 id="outgoing-title">Solicitudes enviadas</h2>
+            {requestsStatus}
+            {requests.data && outgoing.length === 0 && <EmptyState title="No tienes solicitudes pendientes" />}
+            {outgoing.length > 0 && (
               <ul className="user-list">
                 {outgoing.map((r) => (
                   <UserRow key={r.id} username={r.username} avatarUrl={r.avatarUrl}>
@@ -181,8 +192,8 @@ export default function FriendsPage() {
                   </UserRow>
                 ))}
               </ul>
-            </section>
-          )}
+            )}
+          </section>
         </div>
       </div>
     </section>

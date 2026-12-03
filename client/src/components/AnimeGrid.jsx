@@ -12,7 +12,7 @@ export function AnimeCard({ anime }) {
           <span className="cover-placeholder" aria-hidden="true">Sin imagen</span>
         )}
         {anime.score != null && (
-          <span className="anime-card-score" aria-label={`Puntuación ${formatScore(anime.score)}`}>
+          <span className="anime-card-score" role="img" aria-label={`Puntuación ${formatScore(anime.score)}`}>
             ★ {formatScore(anime.score)}
           </span>
         )}

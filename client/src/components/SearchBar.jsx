@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api/client.js'
+import { useDebouncedQuery } from '../hooks/useDebouncedQuery.js'
 import { formatScore, formatType } from '../lib/format.js'
 
 const MIN_CHARS = 3
@@ -12,8 +13,10 @@ export const SEARCH_TIP = 'Prueba separando las palabras (p. ej. «solo leveling
 // Usa la misma búsqueda que la página de resultados (misma caché en el backend).
 const suggestionCache = new Map()
 
-function suggestionPath(q) {
-  return `/anime/search?q=${encodeURIComponent(q)}&page=1`
+function fetchSuggestions(q, signal) {
+  return api(`/anime/search?q=${encodeURIComponent(q)}&page=1`, { signal }).then((data) =>
+    data.items.slice(0, MAX_SUGGESTIONS),
+  )
 }
 
 export default function SearchBar({ initialQuery = '' }) {
@@ -25,41 +28,21 @@ export default function SearchBar({ initialQuery = '' }) {
   const [query, setQuery] = useState(initialQuery)
   const [error, setError] = useState(null)
   const [open, setOpen] = useState(false)
-  // { q, status: 'loading' | 'done' | 'error', items, message }
-  const [suggestions, setSuggestions] = useState(null)
   const [active, setActive] = useState(-1)
 
   const trimmed = query.trim()
   const canSuggest = trimmed.length >= MIN_CHARS
-  const items = suggestions?.q === trimmed && suggestions.status === 'done' ? suggestions.items : []
+  const { current: suggestions } = useDebouncedQuery({
+    query: trimmed,
+    minChars: MIN_CHARS,
+    delayMs: DEBOUNCE_MS,
+    fetcher: fetchSuggestions,
+    cache: suggestionCache,
+    enabled: open,
+  })
+  const items = suggestions?.status === 'done' ? suggestions.data : []
   // Opciones navegables: sugerencias + "ver todos los resultados"
   const optionCount = items.length > 0 ? items.length + 1 : 0
-
-  // Pide sugerencias cuando el usuario deja de escribir.
-  useEffect(() => {
-    if (!open || !canSuggest) return
-    if (suggestionCache.has(trimmed)) {
-      const timer = setTimeout(() => setSuggestions({ q: trimmed, status: 'done', items: suggestionCache.get(trimmed) }), 0)
-      return () => clearTimeout(timer)
-    }
-    const controller = new AbortController()
-    const timer = setTimeout(() => {
-      setSuggestions({ q: trimmed, status: 'loading', items: [] })
-      api(suggestionPath(trimmed), { signal: controller.signal })
-        .then((data) => {
-          const found = data.items.slice(0, MAX_SUGGESTIONS)
-          suggestionCache.set(trimmed, found)
-          setSuggestions({ q: trimmed, status: 'done', items: found })
-        })
-        .catch((err) => {
-          if (err.name !== 'AbortError') setSuggestions({ q: trimmed, status: 'error', items: [], message: err.message })
-        })
-    }, DEBOUNCE_MS)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [trimmed, open, canSuggest])
 
   // Cerrar al hacer clic fuera.
   useEffect(() => {
@@ -113,7 +96,7 @@ export default function SearchBar({ initialQuery = '' }) {
     }
   }
 
-  const showPanel = open && canSuggest && suggestions?.q === trimmed
+  const showPanel = open && canSuggest && suggestions !== null
   const optionId = (i) => `${id}-option-${i}`
 
   return (
@@ -131,7 +114,7 @@ export default function SearchBar({ initialQuery = '' }) {
           value={query}
           maxLength={100}
           aria-expanded={Boolean(showPanel && optionCount)}
-          aria-controls={listId}
+          aria-controls={showPanel ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={showPanel && active >= 0 ? optionId(active) : undefined}
           aria-invalid={Boolean(error)}

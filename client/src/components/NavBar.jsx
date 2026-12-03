@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import UserAvatar from './UserAvatar.jsx'
@@ -11,6 +11,30 @@ export default function NavBar() {
   const [error, setError] = useState(null)
   const headerRef = useRef(null)
   const [scrolled, setScrolled] = useState(false)
+  // Menú compacto en pantallas estrechas (en escritorio el CSS lo muestra siempre).
+  const [menuOpen, setMenuOpen] = useState(false)
+  const toggleRef = useRef(null)
+  const location = useLocation()
+  const [locationKey, setLocationKey] = useState(location.key)
+
+  // Al navegar se cierra. Se ajusta durante el render para no pintarlo abierto en la página nueva.
+  if (locationKey !== location.key) {
+    setLocationKey(location.key)
+    setMenuOpen(false)
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape') return
+      setMenuOpen(false)
+      toggleRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
+
+  const menuClass = menuOpen ? 'nav-links nav-menu open' : 'nav-links nav-menu'
 
   // Publica el alto real de la barra (--navbar-height) para que lo fijo debajo
   // (la columna de noticias) se coloque justo bajo ella, aunque cambie de tamaño.
@@ -55,8 +79,18 @@ export default function NavBar() {
             Anime<span className="brand-accent">Stack</span>
           </span>
         </Link>
+        <button
+          ref={toggleRef}
+          type="button"
+          className="btn btn-secondary nav-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="nav-menu"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          Menú
+        </button>
         {user ? (
-          <nav className="nav-links" aria-label="Principal">
+          <nav id="nav-menu" className={menuClass} aria-label="Principal">
             <NavLink to="/" end>
               Explorar
             </NavLink>
@@ -73,7 +107,7 @@ export default function NavBar() {
             </button>
           </nav>
         ) : (
-          <nav className="nav-links" aria-label="Cuenta">
+          <nav id="nav-menu" className={menuClass} aria-label="Cuenta">
             <NavLink to="/login">Iniciar sesión</NavLink>
             <NavLink to="/registro">Crear cuenta</NavLink>
             <ThemeToggle />
