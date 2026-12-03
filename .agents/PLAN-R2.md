@@ -106,7 +106,7 @@ Abiertos para una ronda 3 (ninguno bloquea):
 | ID | Sev. | Qué |
 |---|---|---|
 | R2-B1 | BAJO | Comentario desactualizado en `server/src/routes/public.js:35`. |
-| R2-B2 | BAJO | Falta un espacio en un mensaje de `server/src/routes/news.js:13`. |
+| R2-B2 | BAJO | Falta un espacio en un mensaje de `server/src/services/news.js:13`. |
 | R2-B3 | DECISIÓN | El logout sube `token_version` y cierra la sesión en todos los dispositivos. Falta que el usuario confirme si lo quiere así o si la UI debe avisarlo. |
 | R2-F1 | BAJO | Si falla la carga de un chunk lazy, el ErrorBoundary raíz reemplaza toda la app, NavBar incluida. Hace falta un boundary dentro de `<main>` que se reinicie al cambiar de ruta. |
 | R2-F2 | INFO | ~590 kB de capturas en `.agents/reports/front-07/`. |

@@ -23,7 +23,7 @@ Base: `master` @ `fa04f0c` (ronda 2 integrada y cerrada en `.agents/PLAN-R2.md` 
 |---|---|---|---|
 | **BACK-10** (R2-B3) | `POST /api/auth/logout` solo borra la cookie (204) y ya no sube `token_version`. Corregir el comentario. El rename sigue revocando las demás sesiones. | `server/src/routes/auth.js` | Tras el logout en A, la sesión B del mismo usuario sigue respondiendo 200 en `/api/auth/me`. |
 | **BACK-11** (R2-F4) | Implementar C-1 v2: `sep` en `exportQuery` y un separador configurable en `toCsv` (también en el escapado). | `server/src/validators/export.js`, `server/src/services/csv.js`, `server/src/routes/export.js` | Cumple C-1 v2 al pie de la letra. |
-| **BACK-12** (R2-B1, R2-B2) | Comentario desactualizado en `public.js:35`; espacio que falta en el mensaje de `news.js:13`. | `server/src/routes/public.js`, `server/src/routes/news.js` | Diff mínimo. |
+| **BACK-12** (R2-B1, R2-B2) | Comentario desactualizado en `public.js:35`; espacio que falta en el mensaje de `news.js:13`. | `server/src/routes/public.js`, `server/src/services/news.js`, comentarios de `server/src/middleware/requireAuth.js` y `server/sql/schema.sql` (sin DDL) | Diff mínimo. |
 
 > Las pruebas de logout actuales (`server/tests/session.test.js`, `auth.test.js`) esperan que se cierren todos los dispositivos, así que **van a fallar con BACK-10**. Eso es lo esperado: las actualiza QA-11. No las toques; avísale a QA cuando BACK-10 esté en tu rama.
 
