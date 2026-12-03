@@ -123,3 +123,112 @@ Commits revisados: `f974b1c` FRONT-06, `92c00e3` FRONT-07, `3c8e6fd` FRONT-08, `
 | R2-F4 | INFO | FRONT-06 | El CSV usa `,` (contrato C-1): en un Excel configurado con `;` sale en una sola columna. | Si molesta, documentarlo o abrir una tarea para un `sep=,` / formato regional (fuera de esta ronda). |
 
 **Sin verificar:** E2E sobre la rama integrada (lo corre el Lead), Safari y capturas propias.
+
+## Ronda 3
+
+Plan: `.agents/PLAN-R3.md`. Rama `feat/qa-tests` (`git merge --ff-only master` desde `660796e`). Base de pruebas: `animestack_qa_test`. No corrí el E2E ni usé los puertos 3100 y 5180 (son del Lead).
+
+### Tareas de QA
+
+| Tarea | Estado | Commit |
+|---|---|---|
+| QA-11 logout por dispositivo + C-1 v2 (`sep`) | ✅ 331/331 contra `feat/backend` @ `2d24096` | `9c8ce43` |
+| QA-12 `csvSeparator`, URL de `ExportMenu`, boundary de página | ✅ 55/55 contra `feat/frontend` @ `aa2fcb3` | `0807dd4` |
+| QA-13 revisión de `feat/frontend` | ✅ APROBADO (abajo) | — |
+| QA-13 revisión de `feat/backend` | ✅ APROBADO (abajo) | — |
+
+**QA-12, verificado ejecutando.** Usé un worktree temporal y separado de `feat/frontend` @ `aa2fcb3` con mis `client/tests/`: `npx vitest run` dio **55/55** (32 que ya había y 23 nuevas). Sobre `master`, las nuevas fallan donde deben: `lib/csv.js` no existe, `sep` no se manda y el boundary no está (9 fallos y un archivo que no carga). Por eso **`client/tests` en `feat/qa-tests` solo queda en verde una vez integrada `feat/frontend`**.
+
+- `tests/csv.test.js`:
+  - `es-ES`, `es-AR` y `de-DE` → semicolon; `en-US`, `es-MX` y `en-GB` → comma.
+  - Un locale inválido (`'no es un locale!'`, `'es_ES_'`, `''`) → comma, sin lanzar.
+  - Si `Intl.NumberFormat` lanza → comma.
+  - Sin argumento usa `navigator.language`.
+- `tests/ExportMenu.test.jsx`:
+  - Con `es-ES`, el CSV manda `sep=semicolon`, con o sin `status`.
+  - Con `en-US` y `es-MX`, el CSV no manda `sep`.
+  - Con `es-ES`, el JSON no manda `sep`.
+- `tests/App.boundary.test.jsx`:
+  - Una página que falla al dibujar y un chunk que no se puede importar (los dos con `vi.mock`) muestran el aviso dentro del único `<main>`. La `NavBar` (`nav` «Cuenta» y el logo) sigue fuera de `<main>`, y no aparece el aviso a página completa.
+  - «Reintentar» llama a `location.reload()`.
+  - Al pulsar «Iniciar sesión» en la `NavBar`, se limpia el error y se ve el login.
+  - Pruebas unitarias de `ErrorBoundary`:
+    - usa `fallback`;
+    - sigue en error mientras no cambie `resetKey`;
+    - se recupera cuando cambia;
+    - si la ruta nueva también falla, el aviso se mantiene.
+
+**QA-11 (commit `9c8ce43`).**
+
+- `server/tests/session.test.js`:
+  - Logout en A → 204, la cookie se borra y A da 401. La sesión B del mismo usuario sigue con 200 en `/auth/me` y `/me/list`.
+  - El logout no cambia `token_version`.
+  - Logout sin cookie o con una cookie basura → 204.
+  - Se documenta que una copia del token sigue siendo válida tras el logout. Es una consecuencia de la decisión de §0.
+  - El cambio de nombre sigue revocando las demás sesiones.
+  - El token antiguo sin `tv` y el barrido de las 30 rutas ahora se revocan con un cambio de nombre desde otra sesión.
+- `server/tests/export.test.js`:
+  - Sin `sep` el resultado es igual que con `sep=comma`.
+  - Con `sep=semicolon`:
+    - la cabecera va con `;`;
+    - «Steins;Gate» sale entre comillas;
+    - «Hello, World» y el título de Re:Zero (con `,`, `"` y salto de línea) vuelven intactos al parsear con `;`;
+    - se respetan el filtro `status` y la neutralización de fórmulas.
+  - `sep` ∈ {`tab`, `Semicolon`, `COMMA`, `%3B`, `pipe`} → 400 con `fields.sep` (mensaje propio, no el de zod por defecto).
+  - JSON con `sep=comma|semicolon` → 200 y el mismo documento.
+  - `helpers/csv.js#parseCsv` acepta el separador.
+- Añadidas tras el aviso de DEV-BACK:
+  - `sep` vacío, repetido, o inválido con `format=json` → 400 con `fields.sep` = «El separador debe ser comma o semicolon».
+  - Con `;`, una celda que solo tiene una coma no se entrecomilla.
+- Se quitó «un token ya revocado no puede cerrar las sesiones nuevas»: con BACK-10 ya no prueba nada, como avisó DEV-BACK.
+- Contra `master` fallan solo las pruebas que dependen de BACK-10/11. Contra `feat/backend` @ `2d24096`: **331/331**.
+  - Ejecuté la suite en un worktree temporal y separado de la rama, con mis `server/tests` y mi `.env` (`animestack_qa_test`).
+  - Antes, en `64b3bd3`, también dio 331/331.
+- `server/tests` en `feat/qa-tests` solo queda en verde una vez integrada `feat/backend`.
+
+### QA-13 · Revisión de `feat/frontend` @ `aa2fcb3` — **APROBADO**
+
+Comandos (en el worktree temporal de la rama): `npm run lint` (oxlint), 0 avisos; `npm run build`, OK; `npx vitest run`, 55/55 con las pruebas de QA-12.
+
+**FRONT-10 (`lib/csv.js`, `ExportMenu.jsx`).** Cumple C-1 v2:
+- `formatToParts(1.5)` busca el `decimal`. Ante cualquier excepción (`RangeError` con un locale inválido) devuelve `comma`.
+- `ExportMenu` solo añade `sep` cuando `format === 'csv'` y el separador es `semicolon`, así que con `comma` no se manda nada (compatible con v1).
+- Comprobé en Node 24 los decimales de `es-ES`, `es-AR` y `de-DE` (`,`) y de `en-US`, `es-MX` y `en-GB` (`.`), y que los tres locales inválidos lanzan `RangeError`.
+
+**FRONT-11 (`App.jsx`, `ErrorBoundary.jsx`).**
+- El boundary está dentro de `<main>`, alrededor del `Suspense`, así que la `NavBar` queda fuera.
+- `getDerivedStateFromProps` reinicia al cambiar `resetKey` durante el render, de modo que un fallo de la ruta nueva no se borra (lo cubre una prueba).
+- Sin `fallback`, el boundary raíz se comporta igual que antes: las 3 pruebas de `ErrorBoundary.test.jsx` siguen en verde.
+- Que la página que falló siga fallando hasta recargar es lo esperable: React guarda el rechazo del `lazy`. «Reintentar» recarga, así que está cubierto.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R3-F1 | BAJO | `client/src/lib/csv.js` | Se mira el idioma del navegador, pero Excel usa la configuración regional del sistema. Si no coinciden, el CSV puede abrirse en una sola columna. Lo documenta FRONT. | Aceptable para la decisión de §0. Si hiciera falta, ofrecer un selector manual (fuera de alcance). |
+| R3-F2 | INFO | `client/src/App.jsx` (`resetKey={pathname}`) | Cambiar solo la query (p. ej. `?estado=`) no reinicia el boundary. Lo documenta FRONT. | Ninguno: con «Reintentar» o con otra ruta se sale. |
+
+**Sin verificar por QA:** el comportamiento con la red cortada en un navegador real (FRONT informa 16/16 en Chrome y Firefox), un CSV con `;` de punta a punta (requiere BACK-11) y el E2E (lo corre el Lead).
+
+### QA-13 · Revisión de `feat/backend` @ `2d24096` — **APROBADO**
+
+Commits: `28e889d` (BACK-10), `7f406e7` (BACK-11), `64b3bd3` y `1482526` (BACK-12, solo comentarios y un espacio; `schema.sql` solo cambia un comentario, sin DDL), y los informes `c526c13` y `2d24096`. Leí el diff completo de `server/src` y `server/sql` contra `master`, y corrí la suite completa: 331/331.
+
+**BACK-10 (`routes/auth.js`).**
+- `POST /logout` ahora solo hace `clearSessionCookie` y responde 204: ya no lee el token ni hace el `UPDATE token_version`.
+- `verifySession` deja de importarse en `auth.js`. Sigue en uso en `requireAuth.js`, y `pool` sigue en uso en `auth.js`: no quedan imports muertos.
+- `requireAuth` no cambia de comportamiento: cambiar el nombre sigue subiendo la versión, y las pruebas lo cubren.
+
+**BACK-11 (`validators/export.js`, `services/csv.js`, `routes/export.js`).**
+- `sep: z.enum(['comma','semicolon']).default('comma')`, con mensaje en español. Un valor vacío, repetido (array) o desconocido → 400, también con json, como confirmó el Lead.
+- `toCsv(header, rows, separator = ',')` comprueba si hace falta entrecomillar con el separador elegido (`text.includes(separator)`) más `"`, `` y `
+`.
+- La neutralización de fórmulas se mantiene. BOM, CRLF, columnas y cabeceras no cambian.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R3-B1 | INFO | `routes/auth.js` (logout) | Consecuencia aceptada de §0: una copia del token sigue siendo válida tras el logout, hasta que caduca (7 días) o se cambia el nombre. Queda documentado con una prueba. | Ninguno ahora. Si se quisiera «cerrar todas las sesiones», haría falta una acción propia (fuera de alcance). |
+
+**Sin verificar por QA:** abrir en un Excel en español un CSV con `;` y el E2E sobre la integración (los corre el Lead).

@@ -1,4 +1,4 @@
-// Contrato C-1 (PLAN.md §2): GET /api/me/export?format=csv|json&status=…
+// Contrato C-1 (PLAN.md §2) y C-1 v2 (PLAN-R3 §1): GET /api/me/export?format=csv|json&status=…&sep=comma|semicolon
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import { useTestDb } from './helpers/testDb.js';
@@ -26,6 +26,8 @@ const animes = {
   34: animeDetail({ malId: 34, title: '-2+3', episodes: 12 }),
   35: animeDetail({ malId: 35, title: '@cmd', episodes: 12 }),
   36: animeDetail({ malId: 36, title: 'Shingeki no Kyojin: Ataque a los Titanes — Ñandú', episodes: 25 }),
+  37: animeDetail({ malId: 37, title: 'Steins;Gate', episodes: 24, genres: ['Sci-Fi', 'Thriller'] }),
+  38: animeDetail({ malId: 38, title: 'Hello, World', episodes: 1, genres: ['Romance'] }),
 };
 
 beforeEach(() => {
@@ -227,5 +229,105 @@ describe('exportación: aislamiento entre usuarios (C-1, QA-05)', () => {
     }
     const betoCsv = parseCsv((await download(beto, '?format=csv')).body.slice(1));
     expect(betoCsv.slice(1).map((r) => r[0])).toEqual(['21']);
+  });
+});
+
+describe('exportación CSV: separador (C-1 v2, QA-11)', () => {
+  async function seed() {
+    const agent = await newUser(app, 'ana');
+    await agent.put('/api/me/list/37').send({ status: 'watched', score: 10 });
+    await agent.put('/api/me/list/38').send({ status: 'watching', episodesWatched: 1 });
+    await agent.put('/api/me/list/31').send({ status: 'plan_to_watch' });
+    return agent;
+  }
+  const byId = (rows) => Object.fromEntries(rows.slice(1).map((r) => [r[0], r]));
+
+  it('sin sep usa coma, y es idéntico a sep=comma', async () => {
+    const agent = await seed();
+    const plain = await download(agent, '?format=csv');
+    const comma = await download(agent, '?format=csv&sep=comma');
+    expect(plain.status).toBe(200);
+    expect(comma.status).toBe(200);
+    expect(plain.body.slice(1).split('\r\n')[0]).toBe(HEADER.join(','));
+    expect(comma.body).toBe(plain.body);
+
+    const rows = byId(parseCsv(plain.body.slice(1)));
+    expect(rows['37'][1]).toBe('Steins;Gate');
+    expect(rows['38'][1]).toBe('Hello, World');
+    expect(plain.body).toContain('"Hello, World"');
+  });
+
+  it('sep=semicolon: separa con ; y escapa el título con ; (el de , sigue intacto)', async () => {
+    const agent = await seed();
+    const res = await download(agent, '?format=csv&sep=semicolon');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expectDisposition(res, 'ana', 'csv');
+    expect(res.body.startsWith('﻿')).toBe(true);
+
+    const body = res.body.slice(1);
+    expect(body.split('\r\n')[0]).toBe(HEADER.join(';'));
+    expect(body.replace(/\r\n/g, '')).not.toContain('\r');
+    expect(body).toContain('"Steins;Gate"');
+
+    const rows = parseCsv(body, ';');
+    expect(rows).toHaveLength(4);
+    for (const row of rows) expect(row).toHaveLength(HEADER.length);
+    const ids = byId(rows);
+    expect(ids['37'].slice(1, 7)).toEqual(['Steins;Gate', 'watched', '24', '24', '10', 'Sci-Fi|Thriller']);
+    expect(ids['38'][1]).toBe('Hello, World');
+    expect(ids['38'][6]).toBe('Romance');
+    expect(ids['31'][1]).toBe('Re:Zero, "Starting" Life\nin Another World');
+  });
+
+  it('sep=semicolon respeta el filtro status y la neutralización de fórmulas', async () => {
+    const agent = await seed();
+    await agent.put('/api/me/list/33').send({ status: 'watched' });
+    const rows = parseCsv((await download(agent, '?format=csv&status=watched&sep=semicolon')).body.slice(1), ';');
+    expect(rows.slice(1).map((r) => r[0]).sort()).toEqual(['33', '37']);
+    expect(byId(rows)['33'][1]).toBe("'+SUM(1,1)");
+  });
+
+  it.each([['tab'], ['Semicolon'], ['COMMA'], ['%3B'], ['pipe']])('sep=%s → 400 en español con fields.sep', async (sep) => {
+    const agent = await newUser(app);
+    const res = await agent.get(`/api/me/export?format=csv&sep=${sep}`);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toEqual(expect.any(String));
+    expect(res.body.fields).toHaveProperty('sep');
+    expect(res.body.fields.sep).toEqual(expect.any(String));
+    expect(res.body.fields.sep).not.toMatch(/^Invalid|expected/i);
+  });
+
+  it.each([
+    ['vacío', '?format=csv&sep='],
+    ['repetido', '?format=csv&sep=comma&sep=semicolon'],
+    ['inválido con json', '?format=json&sep=tab'],
+  ])('sep %s → 400 con el mensaje del contrato', async (_, query) => {
+    const agent = await newUser(app);
+    const res = await agent.get(`/api/me/export${query}`);
+    expect(res.status).toBe(400);
+    expect(res.body.fields.sep).toBe('El separador debe ser comma o semicolon');
+  });
+
+  it('con sep=semicolon una coma sola no se entrecomilla', async () => {
+    const agent = await seed();
+    const body = (await download(agent, '?format=csv&sep=semicolon')).body;
+    expect(body).toContain(';Hello, World;');
+    expect(body).not.toContain('"Hello, World"');
+  });
+
+  it('con format=json se acepta sep y no cambia el documento', async () => {
+    const agent = await seed();
+    const plain = await agent.get('/api/me/export?format=json');
+    for (const sep of ['comma', 'semicolon']) {
+      const res = await agent.get(`/api/me/export?format=json&sep=${sep}`);
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toBe('application/json; charset=utf-8');
+      expectDisposition(res, 'ana', 'json');
+      const { exportedAt, ...rest } = res.body;
+      const { exportedAt: _, ...base } = plain.body;
+      expect(exportedAt).toEqual(expect.any(String));
+      expect(rest).toEqual(base);
+    }
   });
 });

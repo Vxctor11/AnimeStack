@@ -1,6 +1,7 @@
 // Parser CSV mínimo según RFC 4180 (comillas dobles, "" escapado, saltos dentro de comillas).
 // Devuelve las filas como arrays de strings. Exige \r\n como fin de línea.
-export function parseCsv(text) {
+// `sep` es el separador de campos: ',' por defecto, ';' para C-1 v2 con sep=semicolon.
+export function parseCsv(text, sep = ',') {
   const rows = [];
   let row = [];
   let cell = '';
@@ -18,7 +19,7 @@ export function parseCsv(text) {
       }
     } else if (ch === '"') {
       quoted = true;
-    } else if (ch === ',') {
+    } else if (ch === sep) {
       row.push(cell);
       cell = '';
     } else if (ch === '\r' && text[i + 1] === '\n') {
