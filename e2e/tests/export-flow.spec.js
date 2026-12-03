@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 
 const PASSWORD = 'contraseña123'
-const CSV_HEADER = 'mal_id,title,status,episodes_watched,episodes_total,score,genres,updated_at'
+const COLUMNS = ['mal_id', 'title', 'status', 'episodes_watched', 'episodes_total', 'score', 'genres', 'updated_at']
 
 function uniqueUser(testInfo) {
   const suffix = `${Date.now().toString(36)}${testInfo.project.name.length}${testInfo.repeatEachIndex}`
@@ -28,8 +28,19 @@ async function seedUser(page, username) {
 }
 
 async function download(page, buttonName) {
-  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: buttonName }).click()])
-  return { name: file.suggestedFilename(), bytes: await readFile(await file.path()) }
+  const [file, request] = await Promise.all([
+    page.waitForEvent('download'),
+    page.waitForRequest((req) => req.url().includes('/api/me/export?')),
+    page.getByRole('button', { name: buttonName }).click(),
+  ])
+  const query = Object.fromEntries(new URL(request.url()).searchParams)
+  return { name: file.suggestedFilename(), bytes: await readFile(await file.path()), query }
+}
+
+// Comprueba el BOM y parte el resto en líneas por \r\n.
+function csvLines(bytes) {
+  expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
+  return bytes.subarray(3).toString('utf8').split('\r\n').filter(Boolean)
 }
 
 test('exportación: CSV y JSON → enlace público sin sesión → revocar → 404 amigable', async ({ page, browser }, testInfo) => {
@@ -40,23 +51,24 @@ test('exportación: CSV y JSON → enlace público sin sesión → revocar → 4
 
   const exportMenu = page.getByRole('region', { name: 'Exportar mi lista' })
 
-  await test.step('CSV de la pestaña «Visto»: nombre, BOM, cabecera y solo ese estado', async () => {
-    const { name, bytes } = await download(page, 'Exportar CSV')
+  await test.step('CSV de la pestaña «Visto» con es-ES: sep=semicolon, nombre, BOM, cabecera con ; y solo ese estado', async () => {
+    const { name, bytes, query } = await download(page, 'Exportar CSV')
+    expect(query).toEqual({ format: 'csv', status: 'watched', sep: 'semicolon' })
     const m = /^animestack-(.+)-(\d{4}-\d{2}-\d{2})\.csv$/.exec(name)
     expect(m, name).not.toBeNull()
     expect(m[1]).toBe(username)
     expect(todayCandidates()).toContain(m[2])
 
-    expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
-    const lines = bytes.subarray(3).toString('utf8').split('\r\n').filter(Boolean)
-    expect(lines[0]).toBe(CSV_HEADER)
+    const lines = csvLines(bytes)
+    expect(lines[0]).toBe(COLUMNS.join(';'))
     expect(lines).toHaveLength(2)
-    expect(lines[1]).toMatch(/^1,Cowboy Bebop,watched,26,26,9,/)
+    expect(lines[1]).toMatch(/^1;Cowboy Bebop;watched;26;26;9;/)
   })
 
   await test.step('JSON de toda la lista', async () => {
     await exportMenu.getByLabel('Exportar').selectOption('all')
-    const { name, bytes } = await download(page, 'Exportar JSON')
+    const { name, bytes, query } = await download(page, 'Exportar JSON')
+    expect(query).toEqual({ format: 'json' })
     expect(name.startsWith(`animestack-${username}-`)).toBe(true)
     expect(name).toMatch(/-\d{4}-\d{2}-\d{2}\.json$/)
     const doc = JSON.parse(bytes.toString('utf8'))
@@ -116,4 +128,25 @@ test('exportación: CSV y JSON → enlace público sin sesión → revocar → 4
   })
 
   await anon.close()
+})
+
+// Con un navegador en inglés (decimal «.»), el front no manda sep y el CSV sale con comas (C-1 v2).
+test.describe('exportación con locale en-US', () => {
+  test.use({ locale: 'en-US' })
+
+  test('el CSV no manda sep y sale con comas', async ({ page }, testInfo) => {
+    const username = uniqueUser(testInfo).replace(/^e2x_/, 'e2u_')
+    await seedUser(page, username)
+    await page.goto('/mi-lista?estado=visto')
+    await expect(page.getByRole('link', { name: 'Cowboy Bebop' })).toBeVisible()
+    expect(await page.evaluate(() => navigator.language)).toBe('en-US')
+
+    const { name, bytes, query } = await download(page, 'Exportar CSV')
+    expect(query).toEqual({ format: 'csv', status: 'watched' })
+    expect(name.startsWith(`animestack-${username}-`)).toBe(true)
+    const lines = csvLines(bytes)
+    expect(lines[0]).toBe(COLUMNS.join(','))
+    expect(lines).toHaveLength(2)
+    expect(lines[1]).toMatch(/^1,Cowboy Bebop,watched,26,26,9,/)
+  })
 })
