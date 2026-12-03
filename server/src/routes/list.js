@@ -11,7 +11,7 @@ import { listQuery, patchEntrySchema, putEntrySchema } from '../validators/list.
 
 const COLUMNS = 'mal_id, title, image_url, genres, episodes_total, status, episodes_watched, score, updated_at';
 
-export function toEntry(row) {
+function toEntry(row) {
   return {
     malId: row.mal_id,
     title: row.title,

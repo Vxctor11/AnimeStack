@@ -6,8 +6,11 @@ import { XMLParser } from 'fast-xml-parser';
 import { HttpError } from '../errors.js';
 import { createCache } from './cache.js';
 import { catalog as defaultCatalog } from './catalog/index.js';
+import { safeUrl } from './catalog/http.js';
 
-export const ANN_RSS_URL = 'https://www.animenewsnetwork.com/all/rss.xml';
+export { safeUrl };
+
+const ANN_RSS_URL ='https://www.animenewsnetwork.com/all/rss.xml';
 const FEED_TTL = 30 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 10_000;
 const MAX_ANIME_NEWS = 15;
@@ -38,16 +41,6 @@ function plainText(value) {
     .replace(/\s+/g, ' ')
     .trim();
   return text || null;
-}
-
-// Solo enlaces http(s): evita "javascript:" y similares en el href.
-export function safeUrl(value) {
-  try {
-    const url = new URL(String(value).trim());
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
-  } catch {
-    return null;
-  }
 }
 
 // Tipo de artículo según la URL de ANN: /news/, /review/, /interest/ o columnas.
