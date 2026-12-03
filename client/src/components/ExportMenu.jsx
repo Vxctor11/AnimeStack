@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { downloadFile } from '../api/client.js'
+import { csvSeparator } from '../lib/csv.js'
 
 const FORMATS = [
   { value: 'csv', label: 'CSV' },
@@ -18,6 +19,8 @@ export default function ExportMenu({ status }) {
     setError(null)
     const query = new URLSearchParams({ format })
     if (scope === 'tab') query.set('status', status.value)
+    // `comma` es el valor por defecto del backend: solo se manda el otro.
+    if (format === 'csv' && csvSeparator() === 'semicolon') query.set('sep', 'semicolon')
     try {
       await downloadFile(`/me/export?${query}`)
     } catch (err) {
