@@ -140,3 +140,43 @@ Capturas: [1280 px](front-07/antes-despues-1280.jpg) · [375 px](front-07/antes-
 1. **FRONT-06:** en `/mi-lista`, los pasos de FRONT-05 de la ronda 1.
 2. **FRONT-07:** `cd client && npm run build` → varios archivos JS. En la app, cambiar de página con red lenta (DevTools) y recargar en `/noticias` → se ve «Cargando».
 3. **FRONT-08:** en `/registro`, el usuario `a b` se rechaza; en `/amigos`, buscar con espacios no consulta; cambiar el tema y recargar → se conserva.
+
+---
+
+# Ronda 3
+
+Fecha: 2026-12-03 · Rama: `feat/frontend` (`git merge --ff-only master` desde `660796e`). Plan: `.agents/PLAN-R3.md`.
+
+| Tarea | Estado | Commit |
+|---|---|---|
+| FRONT-10 separador del CSV según la región | ✅ front; falta verlo con BACK-11 | `516dcfc` |
+| FRONT-11 aviso dentro de `<main>` si falla una página (R2-F1) | ✅ | `cefa95d` |
+
+`npm run lint`, `npm run build` y `npm test` (32/32, las pruebas existentes; las nuevas son QA-12) en verde. No corrí el E2E: en la ronda 3 lo corre el Lead.
+
+## FRONT-10
+
+- `lib/csv.js`: `csvSeparator(locale = navigator.language)`. `ExportMenu` añade `sep=semicolon` solo en CSV y solo cuando aplica.
+- Valores comprobados: `es-ES`, `es-AR`, `de-DE`, `fr-FR`, `pt-BR`, `es` → `semicolon`; `en-US`, `es-MX`, `es-419`, `ja-JP`, locale inválido o vacío → `comma`.
+- En Chrome y Firefox, con el backend real: `es-ES` y `es-AR` piden `?format=csv&status=watched&sep=semicolon`; `en-US` y `es-MX` no mandan `sep`; JSON nunca lo manda.
+
+**Pendiente al integrar:** el backend de `660796e` no rechaza `sep` con un 400, lo ignora y responde 200 **con comas**. No se ha visto un CSV con `;` ni abierto en un Excel en español (el de este equipo usa `,`).
+
+**Límite:** se mira el idioma del navegador, pero Excel usa la configuración regional de Windows. Si no coinciden (navegador en inglés en un Windows en español, o al revés), el CSV puede salir en una sola columna.
+
+## FRONT-11
+
+- `ErrorBoundary` acepta `fallback` y `resetKey`, opcionales: el boundary raíz se comporta igual.
+- `App.jsx`: boundary dentro de `<main>`, alrededor del `Suspense`, con `resetKey={pathname}`. Cambiar solo la query (`?estado=…`) no lo reinicia.
+- Mensaje: «No se pudo mostrar la página. Revisa tu conexión y vuelve a intentarlo.» con «Reintentar» (recarga).
+
+**Verificado** sobre el build, con la red cortada, a 1280 y 375 px: Chrome 16/16 y Firefox 16/16. Con red de vuelta otra ruta carga; la página que falló sigue fallando hasta pulsar «Reintentar» (React guarda el fallo de la descarga). Si se pulsa todavía sin red, el navegador muestra su propia página de error.
+
+## Bloqueos
+
+Ninguno.
+
+## Cómo probar a mano
+
+1. **FRONT-10:** con el navegador en español de España y BACK-11 integrado, exportar CSV en `/mi-lista` → en la pestaña Red, `sep=semicolon`; abrir en Excel → columnas separadas. Con inglés (EE. UU.), sin `sep`.
+2. **FRONT-11:** `npm run build && npm run preview`, entrar, DevTools → Network → Offline, pulsar «Noticias» → aviso con la barra visible. Volver a Online, pulsar «Amigos» → carga.
