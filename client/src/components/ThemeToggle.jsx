@@ -1,6 +1,5 @@
 import { useState } from 'react'
-
-const STORAGE_KEY = 'animestack-theme'
+import { THEME_STORAGE_KEY } from '../lib/theme.js'
 
 // El tema inicial lo pone el script de index.html antes de pintar (sin destello).
 function currentTheme() {
@@ -15,7 +14,7 @@ export default function ThemeToggle() {
     const next = isDark ? 'light' : 'dark'
     document.documentElement.dataset.theme = next
     try {
-      localStorage.setItem(STORAGE_KEY, next)
+      localStorage.setItem(THEME_STORAGE_KEY, next)
     } catch {
       // Navegación privada sin almacenamiento: el tema dura hasta recargar.
     }

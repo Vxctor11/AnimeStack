@@ -14,6 +14,7 @@
       (function () {
         var theme = null
         try {
+          // Misma clave que THEME_STORAGE_KEY (src/lib/theme.js); este script corre antes de los módulos.
           theme = localStorage.getItem('animestack-theme')
         } catch (e) {}
         if (theme !== 'dark' && theme !== 'light') {

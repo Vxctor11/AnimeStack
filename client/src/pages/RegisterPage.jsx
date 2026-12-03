@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
 import FormField from '../components/FormField.jsx'
+import { USERNAME_RE } from '../lib/validation.js'
 
 // Validación rápida en el navegador; la definitiva la hace el backend.
 function validateForm({ username, email, password, confirm }) {
   const errors = {}
-  if (!/^[a-zA-Z0-9_]{3,30}$/.test(username.trim())) {
+  if (!USERNAME_RE.test(username.trim())) {
     errors.username = 'Usa de 3 a 30 caracteres: letras, números o guion bajo'
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = 'El email no es válido'
