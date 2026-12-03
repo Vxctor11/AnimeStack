@@ -32,7 +32,7 @@ publicRouter.get('/share/:token', publicLimiter, async (req, res) => {
       WHERE s.token = ? AND s.revoked_at IS NULL`,
     [token],
   );
-  // La collation de la columna ignora mayúsculas: el token tiene que coincidir exacto.
+  // Defensa extra: la columna ya es ascii_bin, pero en una base sin migrar ignora mayúsculas.
   if (!link || link.token !== token) throw new HttpError(404, NOT_FOUND);
 
   const entries = await listEntries(link.user_id, link.status_filter ?? undefined);
