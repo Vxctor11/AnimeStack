@@ -61,9 +61,12 @@ accountRouter.put(
   '/avatar',
   express.raw({ type: AVATAR_TYPES, limit: AVATAR_MAX_BYTES }),
   async (req, res) => {
-    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
-      throw new HttpError(415, 'Sube una imagen JPG, PNG o WebP');
-    }
+    // Sin cuerpo es un 400; un cuerpo que no es una imagen admitida, un 415.
+    const empty = Buffer.isBuffer(req.body)
+      ? req.body.length === 0
+      : !req.headers['transfer-encoding'] && !Number(req.headers['content-length']);
+    if (empty) throw new HttpError(400, 'No llegó ninguna imagen');
+    if (!Buffer.isBuffer(req.body)) throw new HttpError(415, 'Sube una imagen JPG, PNG o WebP');
     const type = detectImageType(req.body);
     if (!type) throw new HttpError(415, 'El archivo no es una imagen JPG, PNG o WebP válida');
     await pool.query('UPDATE users SET avatar = ?, avatar_type = ?, avatar_updated_at = CURRENT_TIMESTAMP WHERE id = ?', [
