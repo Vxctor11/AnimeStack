@@ -8,7 +8,9 @@ export function validate(schema, source = 'body') {
       const fields = {};
       for (const issue of result.error.issues) {
         const key = issue.path.join('.') || '_';
-        if (!fields[key]) fields[key] = issue.message;
+        // zod describe los campos de más en inglés: se traduce aquí para todos los esquemas.
+        const message = issue.code === 'unrecognized_keys' ? `Campo no permitido: ${issue.keys.join(', ')}` : issue.message;
+        if (!fields[key]) fields[key] = message;
       }
       return next(new HttpError(400, 'Revisa los datos enviados', fields));
     }
