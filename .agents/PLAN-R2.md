@@ -111,4 +111,6 @@ Abiertos para una ronda 3 (ninguno bloquea):
 | R2-F1 | BAJO | Si falla la carga de un chunk lazy, el ErrorBoundary raíz reemplaza toda la app, NavBar incluida. Hace falta un boundary dentro de `<main>` que se reinicie al cambiar de ruta. |
 | R2-F2 | INFO | ~590 kB de capturas en `.agents/reports/front-07/`. |
 | R2-F4 | DECISIÓN | El CSV usa coma (C-1). En un Excel configurado con `;` se abre en una sola columna. |
-| LEAD-06 | — | Rotar la key de RapidAPI y cambiar la clave de root de MySQL (quedó expuesta en el chat). Lo hace el usuario. |
+| LEAD-06 | CERRADO | El usuario decidió (2026-12-03) dejar las credenciales como están: la key de RapidAPI no se puede rotar. |
+
+Borrado de `client/src/App.css` (FRONT-07): el usuario confirmó que lo autorizó (2026-12-03).
