@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { dbSslOptions } from './dbSsl.js';
 
 const isTest = process.env.NODE_ENV === 'test';
 
@@ -50,5 +51,6 @@ export const config = {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: isTest ? required('DB_NAME_TEST') : required('DB_NAME'),
+    ...dbSslOptions(process.env.DB_SSL_CA),
   },
 };
