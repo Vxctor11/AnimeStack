@@ -3,9 +3,10 @@ import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { HttpError } from '../src/errors.js';
 import { animeDetail } from './helpers/fixtures.js';
-import { sessionCookie } from './helpers/session.js';
+import { useTestDb } from './helpers/testDb.js';
+import { newUser } from './helpers/users.js';
 
-// Catálogo y noticias simulados: sin red ni base de datos.
+// Catálogo y noticias simulados: sin red. La sesión es de un usuario real (requireAuth puede consultar la BD).
 vi.mock('../src/services/catalog/index.js', () => ({
   catalog: { search: vi.fn(), seasonNow: vi.fn(), top: vi.fn(), detail: vi.fn() },
 }));
@@ -19,10 +20,13 @@ const { catalog } = await import('../src/services/catalog/index.js');
 const { news } = await import('../src/services/news.js');
 
 const page = (items, extra = {}) => ({ items, pagination: { page: 1, lastPage: 1, hasNextPage: false }, ...extra });
-const COOKIE = sessionCookie();
-const get = (url) => request(app).get(url).set('Cookie', COOKIE);
+useTestDb();
 
-beforeEach(() => {
+let agent;
+const get = (url) => agent.get(url);
+
+beforeEach(async () => {
+  agent = await newUser(app);
   vi.resetAllMocks();
   catalog.search.mockResolvedValue(page([{ malId: 1, title: 'Cowboy Bebop' }]));
   catalog.seasonNow.mockResolvedValue(page([]));

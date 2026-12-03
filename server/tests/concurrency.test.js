@@ -19,9 +19,8 @@ beforeEach(() => {
 });
 
 describe('concurrencia: solicitudes de amistad cruzadas (QA-03, H-08 / BACK-02)', () => {
-  // BUG H-08 (confirmado 2026-12-03): 15–17 de 20 responden 500 por ER_LOCK_DEADLOCK
-  // (gap lock de SELECT … FOR UPDATE sobre una fila inexistente). Lo arregla BACK-02.
-  it.skip('[BUG H-08] 20 solicitudes cruzadas en paralelo (10 parejas A⇄B): ningún 500 y una sola fila por pareja', async () => {
+  // Regresión de H-08 (arreglado en BACK-02: reintento ante ER_LOCK_DEADLOCK).
+  it('20 solicitudes cruzadas en paralelo (10 parejas A⇄B): ningún 500 y una sola fila por pareja', async () => {
     const pairs = [];
     for (let i = 0; i < 10; i++) {
       pairs.push([await newUser(app, `a_${i}`), await newUser(app, `b_${i}`), i]);
@@ -45,9 +44,8 @@ describe('concurrencia: solicitudes de amistad cruzadas (QA-03, H-08 / BACK-02)'
 });
 
 describe('concurrencia: listas (QA-03)', () => {
-  // BUG H-08 (confirmado 2026-12-03): 8–9 de 10 responden 500 por ER_LOCK_DEADLOCK en el INSERT
-  // de user_anime (mismo gap lock). Lo arregla BACK-02.
-  it.skip('[BUG H-08] 10 PUT simultáneos del mismo anime: ningún 500 y una sola fila', async () => {
+  // Regresión de H-08 en el INSERT de user_anime (BACK-02).
+  it('10 PUT simultáneos del mismo anime: ningún 500 y una sola fila', async () => {
     const agent = await newUser(app, 'otaku');
     const results = await Promise.all(
       Array.from({ length: 10 }, () => agent.put('/api/me/list/1').send({ status: 'plan_to_watch' })),
