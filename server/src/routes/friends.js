@@ -1,7 +1,8 @@
 // Amigos y solicitudes. Cada operación comprueba que req.user sea parte de la pareja.
 import { Router } from 'express';
-import { pool } from '../db.js';
+import { pool, withTransaction } from '../db.js';
 import { HttpError } from '../errors.js';
+import { friendRequestLimiter } from '../middleware/rateLimits.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { validate } from '../middleware/validate.js';
 import { areFriends, findPair, requireUser } from '../services/friendships.js';
@@ -12,21 +13,6 @@ import { friendRequestBody, requestIdParam, usernameParam } from '../validators/
 
 export const friendsRouter = Router();
 friendsRouter.use(requireAuth);
-
-async function inTransaction(fn) {
-  const conn = await pool.getConnection();
-  try {
-    await conn.beginTransaction();
-    const result = await fn(conn);
-    await conn.commit();
-    return result;
-  } catch (err) {
-    await conn.rollback();
-    throw err;
-  } finally {
-    conn.release();
-  }
-}
 
 friendsRouter.get('/', async (req, res) => {
   const me = req.user.id;
@@ -59,13 +45,13 @@ friendsRouter.get('/requests', async (req, res) => {
 });
 
 // Enviar solicitud. Si el otro ya me había enviado una, se acepta directamente.
-friendsRouter.post('/requests', validate(friendRequestBody), async (req, res) => {
+friendsRouter.post('/requests', friendRequestLimiter, validate(friendRequestBody), async (req, res) => {
   const me = req.user.id;
   const other = await requireUser(req.valid.body.username);
   if (other.id === me) throw new HttpError(400, 'No puedes enviarte una solicitud a ti mismo');
 
   try {
-    const friendship = await inTransaction(async (conn) => {
+    const friendship = await withTransaction(async (conn) => {
       const row = await findPair(conn, me, other.id, { lock: true });
       if (row?.status === 'accepted') throw new HttpError(409, `Ya eres amigo de ${other.username}`);
       if (row && row.requester_id === me) throw new HttpError(409, `Ya le enviaste una solicitud a ${other.username}`);

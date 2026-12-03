@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { catalogLimiter } from '../middleware/rateLimits.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { validate } from '../middleware/validate.js';
 import { catalog } from '../services/catalog/index.js';
@@ -15,7 +16,7 @@ const searchQuery = pageQuery.extend({
 });
 
 export const animeRouter = Router();
-animeRouter.use(requireAuth);
+animeRouter.use(requireAuth, catalogLimiter);
 
 animeRouter.get('/search', validate(searchQuery, 'query'), async (req, res) => {
   const { q, page } = req.valid.query;

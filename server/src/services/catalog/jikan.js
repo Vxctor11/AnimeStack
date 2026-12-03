@@ -2,7 +2,7 @@
 // Límite de Jikan: 3 req/s y 60/min → usamos 400 ms entre llamadas y 55/min.
 import { HttpError } from '../../errors.js';
 import { createCache } from '../cache.js';
-import { NOT_FOUND, createHttpClient, dedupeById, youtubeIdFromUrl } from './http.js';
+import { NOT_FOUND, createHttpClient, dedupeById, safeUrl, youtubeIdFromUrl } from './http.js';
 import { TTL } from './ttl.js';
 
 const PAGE_SIZE = 24; // múltiplo de 2, 3 y 4 columnas
@@ -50,11 +50,12 @@ export function toAnimeDetail(a) {
 }
 
 export function toNewsItem(n) {
+  const date = n.date ? new Date(n.date) : null;
   return {
     id: String(n.mal_id ?? n.url),
     title: n.title,
-    date: n.date ? new Date(n.date).toISOString() : null,
-    url: n.url,
+    date: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
+    url: safeUrl(n.url),
     source: 'MyAnimeList',
     excerpt: n.excerpt ?? null,
     category: null,
@@ -116,7 +117,7 @@ export function createJikanProvider({ fetchImpl, sleep, now } = {}) {
     animeNews(malId) {
       return cache.getOrLoad(`news:${malId}`, TTL.news, async () => {
         const json = await request(`/anime/${malId}/news`);
-        return (json.data ?? []).map(toNewsItem);
+        return (json.data ?? []).map(toNewsItem).filter((item) => item.url);
       });
     },
   };

@@ -17,6 +17,12 @@ export function errorHandler(err, req, res, next) {
   if (err.type === 'entity.too.large') {
     return res.status(413).json({ error: 'La petición es demasiado grande' });
   }
+  // Otros errores 4xx de body-parser (codificación o charset no soportados, cuerpo
+  // comprimido corrupto…). El mensaje original no se reenvía al cliente.
+  if (err.expose && err.status >= 400 && err.status < 500) {
+    const message = err.status === 415 ? 'Formato de la petición no soportado' : 'La petición no es válida';
+    return res.status(err.status).json({ error: message });
+  }
   if (!config.isTest) console.error(err);
   res.status(500).json({ error: 'Error interno del servidor' });
 }

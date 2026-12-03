@@ -37,7 +37,13 @@ export function createHttpClient({
         throw new HttpError(502, UNAVAILABLE);
       }
 
-      if (res.ok) return res.json();
+      if (res.ok) {
+        try {
+          return await res.json();
+        } catch {
+          throw new HttpError(502, UNAVAILABLE); // el proveedor respondió algo que no es JSON
+        }
+      }
 
       if (isQuotaExhausted(res)) {
         throw new HttpError(503, 'Se agotó la cuota mensual del catálogo de anime. Vuelve a intentarlo más adelante.');
@@ -56,6 +62,17 @@ export function createHttpClient({
 }
 
 // Utilidades de normalización comunes
+
+// Solo enlaces http(s): evita "javascript:" y similares en el href.
+export function safeUrl(value) {
+  try {
+    const url = new URL(String(value).trim());
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function youtubeIdFromUrl(url) {
   const match = /(?:embed\/|v=|youtu\.be\/)([\w-]{11})/.exec(url || '');
   return match ? match[1] : null;

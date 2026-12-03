@@ -1,6 +1,6 @@
 // Mis listas. Todas las consultas filtran por req.user.id: nadie toca listas ajenas.
 import { Router } from 'express';
-import { pool } from '../db.js';
+import { pool, withTransaction } from '../db.js';
 import { HttpError } from '../errors.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { validate } from '../middleware/validate.js';
@@ -43,46 +43,41 @@ async function findEntry(conn, userId, malId, { lock = false } = {}) {
 // Lee la fila con bloqueo, aplica las reglas y guarda; todo en una transacción
 // para que dos clics seguidos en "+1" no se pisen.
 async function updateEntry(userId, malId, changes, meta) {
-  const conn = await pool.getConnection();
   try {
-    await conn.beginTransaction();
-    const row = await findEntry(conn, userId, malId, { lock: true });
-    if (!row && !meta) throw new HttpError(404, 'Ese anime no está en tu lista');
+    return await withTransaction(async (conn) => {
+      const row = await findEntry(conn, userId, malId, { lock: true });
+      if (!row && !meta) throw new HttpError(404, 'Ese anime no está en tu lista');
 
-    const episodesTotal = meta ? meta.episodesTotal : row.episodes_total;
-    const current = row && { status: row.status, episodesWatched: row.episodes_watched, score: row.score };
-    const next = resolveEntry(current, changes, episodesTotal);
+      const episodesTotal = meta ? meta.episodesTotal : row.episodes_total;
+      const current = row && { status: row.status, episodesWatched: row.episodes_watched, score: row.score };
+      const next = resolveEntry(current, changes, episodesTotal);
 
-    if (row) {
-      await conn.query(
-        `UPDATE user_anime SET status = ?, episodes_watched = ?, score = ?
-           ${meta ? ', title = ?, image_url = ?, genres = ?, episodes_total = ?' : ''}
-         WHERE user_id = ? AND mal_id = ?`,
-        [
-          next.status,
-          next.episodesWatched,
-          next.score,
-          ...(meta ? [meta.title, meta.imageUrl, JSON.stringify(meta.genres), meta.episodesTotal] : []),
-          userId,
-          malId,
-        ],
-      );
-    } else {
-      await conn.query(
-        `INSERT INTO user_anime (user_id, mal_id, title, image_url, genres, episodes_total, status, episodes_watched, score)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [userId, malId, meta.title, meta.imageUrl, JSON.stringify(meta.genres), meta.episodesTotal, next.status, next.episodesWatched, next.score],
-      );
-    }
-    const saved = await findEntry(conn, userId, malId);
-    await conn.commit();
-    return toEntry(saved);
+      if (row) {
+        await conn.query(
+          `UPDATE user_anime SET status = ?, episodes_watched = ?, score = ?
+             ${meta ? ', title = ?, image_url = ?, genres = ?, episodes_total = ?' : ''}
+           WHERE user_id = ? AND mal_id = ?`,
+          [
+            next.status,
+            next.episodesWatched,
+            next.score,
+            ...(meta ? [meta.title, meta.imageUrl, JSON.stringify(meta.genres), meta.episodesTotal] : []),
+            userId,
+            malId,
+          ],
+        );
+      } else {
+        await conn.query(
+          `INSERT INTO user_anime (user_id, mal_id, title, image_url, genres, episodes_total, status, episodes_watched, score)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [userId, malId, meta.title, meta.imageUrl, JSON.stringify(meta.genres), meta.episodesTotal, next.status, next.episodesWatched, next.score],
+        );
+      }
+      return toEntry(await findEntry(conn, userId, malId));
+    });
   } catch (err) {
-    await conn.rollback();
     if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'Ese anime se acaba de agregar. Recarga e inténtalo otra vez.');
     throw err;
-  } finally {
-    conn.release();
   }
 }
 
