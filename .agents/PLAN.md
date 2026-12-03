@@ -20,6 +20,14 @@ Base: `.agents/AUDIT.md` (los IDs H-xx remiten a sus hallazgos). Objetivo de la 
 6. **Definición de terminado (todas las tareas):** `client: npm run lint && npm run build` sin errores; `server: npm test` en verde (una vez hecho LEAD-01); nada fuera de los archivos asignados; commits convencionales **sin líneas `Co-Authored-By` ni `Claude-Session`**; QA revisa la rama antes del merge.
 7. UI y mensajes en español; código en inglés. Responsive desde 375 px, con estados de carga, error y vacío.
 
+## Estado (2026-12-03)
+
+- ✅ **LEAD-00:** línea base commiteada en `master` (`cad8caf`). Ramas y worktrees creados: `agent/front` → `../AnimeStack-front`, `agent/back` → `../AnimeStack-back`, `agent/qa` → `../AnimeStack-qa`.
+- ✅ **LEAD-01:** GRANT aplicado y `animestack_test` migrada. `server: npm test` = **114/116**. Los 2 fallos son exactamente H-03 (QA-01).
+- ⏳ **LEAD-02:** la rotación de la key de RapidAPI la hace el usuario.
+- ✅ El usuario dio el OK (2026-12-03), que incluye Playwright para QA-04.
+- ⚠️ **Los worktrees no tienen `node_modules` ni `server/.env`** (ambos ignorados por git). Cada agente corre `npm install` en su worktree. El `.env` lo copia **el usuario** (los agentes no tocan credenciales). Mientras tanto, QA puede correr las pruebas desde el repo principal.
+
 ## 1. Tareas del Lead (bloqueantes, antes de abrir worktrees)
 
 | ID | Descripción | Criterio de terminado |
