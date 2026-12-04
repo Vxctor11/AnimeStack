@@ -198,7 +198,6 @@ describe('token revocado en todas las rutas con sesión (BACK-09)', () => {
     ['delete', '/api/friends/requests/1'],
     ['delete', '/api/friends/beto'],
     ['get', '/api/friends/beto/compare'],
-    ['get', '/api/me/export?format=csv'],
     ['get', '/api/me/share-links'],
     ['post', '/api/me/share-links', { status: null }],
     ['delete', '/api/me/share-links/1'],

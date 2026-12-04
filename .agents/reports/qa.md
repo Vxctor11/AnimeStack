@@ -735,3 +735,52 @@ Leí el diff completo (`dd5aa4d`, `d819148` y `39a4ed0`).
 | R6-F2 | NIT | `pages/AnimePage.jsx:8` | `import { formatDuration,formatEpisodes, …` no tiene espacio después de la coma. Lint pasa. | Corregirlo en el próximo cambio del archivo. |
 
 **Sin verificar por QA:** producción con el catálogo rapidapi real (el Lead comprobó 50 de 50 ítems con `status`); un lector de pantalla real.
+
+## Ronda 7 — quitar la exportación CSV/JSON (contrato C-1 v4, enmendado en `47d15e2`)
+
+Todo se verificó sobre la integración local de `feat/backend` @ `787ffca`, `feat/frontend` @ `626d83b` y `feat/qa-tests`, armada en un worktree temporal que ya se borró. La base es `animestack_qa_test`; el E2E corre en `animestack_test`, con los puertos 3100 y 5180.
+
+### QA-22 · Pruebas (commit `162eeea`)
+
+| Suite | Resultado | Cambios |
+|---|---|---|
+| Servidor | **474/474** | Fuera `export.test.js` (no tenía pruebas de enlaces que mover) y `helpers/csv.js` (solo lo usaba ese archivo). Fuera la fila de `/api/me/export` en `session.test.js`. Nuevo `exportRemoved.test.js`, con 15 pruebas. `i18n.test.js` ya no exige una cifra fija de claves. |
+| Cliente | **114/114** | Fuera `ExportMenu.test.jsx` y `csv.test.js`. En `language.test.jsx`, la prueba de descargas pasa a ser una de GET y otra de que `client.js` ya no exporta `downloadFile`. `english.test.jsx` comprueba que Mi lista no tiene la región ni los botones de exportar. |
+| E2E (375 y 1280 px) | **18/18** | `export-flow.spec.js` queda solo con el enlace público. Comprueba que Mi lista no tiene «Exportar mi lista» ni sus botones, y que `/api/me/export` da 404 con sesión y 401 sin ella. Se fue el bloque en-US del CSV, por eso ahora son 18 y no 20. |
+
+**`exportRemoved.test.js`:**
+- **Sin sesión:** 401 «Necesitas iniciar sesión» / «You need to log in», idéntico a `/api/me/no-existe`. Comprueba las 5 variantes de la ruta (con y sin query, con `/` final) y que no hay `Content-Disposition`.
+- **Con sesión:** 404 «Ruta no encontrada» / «Route not found», en JSON. Con POST, PUT, PATCH y DELETE también 404 con sesión y 401 sin ella.
+- **Sin restos:** no existen `routes/export.js` ni `services/csv.js`; nada en `server/src` menciona `exportRouter`, `exportQuery`, `/me/export`, `services/csv` ni `toCsv`; no quedan claves `validation.export.*`.
+- **El enlace público sigue:** crear, abrir sin sesión, revocar y 404 en inglés.
+- **Detecta lo que debe:** sobre main, con la exportación todavía en su sitio, fallan 8 de 15. Son las 5 de 404 con sesión y las 3 de restos de código.
+
+**Hallazgo previo a la integración (resuelto por el Lead):** sin sesión, cualquier ruta desconocida bajo `/api/me` da 401, porque `accountRouter` aplica `requireAuth` a todo `/api/me`. Con el plan original, «404 también sin sesión», `/api/me/export` habría dado 401. El Lead enmendó C-1 v4: 404 con sesión y 401 sin ella.
+
+### QA-13 · Revisión de `feat/backend` @ `787ffca` (BACK-20) — **APROBADO**
+
+Leí el diff completo.
+- **Borrado:** se quitaron el import y el montaje de `exportRouter` en `app.js`, y se borraron `routes/export.js`, `services/csv.js` y `validators/export.js`.
+- **`validators/shareLinks.js`:** conserva `shareLinkBody`, `SHARE_TOKEN_RE` y `SHARE_ID_RE` sin cambios, y `public.js` y `shareLinks.js` lo importan desde ahí.
+- **Diccionarios:** se quitó `validation.export.*` de los dos; quedan 95 claves con paridad.
+- **`listEntries`:** lo sigue usando `public.js`.
+- No hay cambios de esquema ni de otras respuestas.
+
+Sin hallazgos de código.
+
+### QA-13 · Revisión de `feat/frontend` @ `626d83b` (FRONT-16, código en `981eb53`) — **APROBADO**
+
+Leí el diff completo.
+- **Borrado:** `ExportMenu.jsx`, `lib/csv.js` y `downloadFile`. Lo que queda en `client.js` (`request`, `ApiError`, `message`) lo sigue usando `api()`.
+- **Diccionarios:** se quitaron las claves `export.*` y `error.download`; quedan 284 por idioma, con paridad.
+- **CSS:** `export.css` pasó a `share.css`, sin `.export-menu`; las reglas del panel de compartir no cambian.
+- **Mi lista:** `.list-tools` solo tiene el panel de compartir; no hay scroll horizontal a 375 ni a 1280 px (E2E).
+- `git grep` no encuentra restos de `ExportMenu`, `downloadFile`, `lib/csv`, `export.*`, `error.download` ni `.export-menu` en `client/src`.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R7-D1 | INFO (docs, del Lead) | `README.md:104`, `CLAUDE.md:3` y `:45` | Siguen describiendo la exportación: el README dice «descarga en CSV o JSON» y CLAUDE.md, «exportación (CSV, JSON, enlace público)». | Actualizarlos al cerrar la ronda. Las menciones históricas de las rondas pueden quedarse. |
+
+**Sin verificar por QA:** producción tras el despliegue.

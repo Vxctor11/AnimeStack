@@ -249,7 +249,12 @@ describe('errores traducidos', () => {
 describe('diccionarios', () => {
   it('es y en tienen exactamente las mismas claves', () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(es).sort());
-    expect(Object.keys(es).length).toBeGreaterThanOrEqual(97);
+    // Sin una cifra fija (la ronda 7 quitó validation.export.*): lo que importa es la paridad,
+    // y que el diccionario no esté vacío ni recortado por error a unas pocas claves.
+    expect(Object.keys(es).length).toBeGreaterThan(50);
+    for (const ns of ['common', 'auth', 'list', 'share', 'validation']) {
+      expect(Object.keys(es).some((k) => k.startsWith(`${ns}.`)), ns).toBe(true);
+    }
   });
 
   it('cada clave tiene los mismos {marcadores} en los dos idiomas', () => {

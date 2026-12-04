@@ -122,7 +122,7 @@ describe('vistas en inglés sin restos en español', () => {
     expect(spanishLeftovers()).toEqual([])
   })
 
-  it('/mi-lista con una entrada: pestañas, editor, exportar y enlaces', async () => {
+  it('/mi-lista con una entrada: pestañas, editor y enlaces (sin exportar, C-1 v4)', async () => {
     backend({ loggedIn: true })
     renderAt('/mi-lista?estado=viendo')
     expect(await screen.findByRole('heading', { name: 'My list' }, { timeout: 5000 })).toBeTruthy()
@@ -132,6 +132,9 @@ describe('vistas en inglés sin restos en español', () => {
     for (const name of ['Watching', 'Plan to watch', 'Watched', 'Dropped']) {
       expect(screen.getAllByText(new RegExp(`^${name}`)).length).toBeGreaterThan(0)
     }
+    // Ronda 7: sin la región de exportar ni sus botones.
+    expect(screen.queryByRole('region', { name: /export/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Export (CSV|JSON)$/ })).toBeNull()
   })
 
   it('/mi-lista vacía, con el panel de enlaces abierto', async () => {
