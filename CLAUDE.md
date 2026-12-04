@@ -8,8 +8,8 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 - **Backend:** Node 24 + Express 5 + mysql2 con SQL a mano, sin ORM (`server/`). Validación con zod v4.
 - **Sesión:** JWT (7 días) en cookie httpOnly `animestack_session`, SameSite=Lax. Contraseñas con bcryptjs.
 - **Pruebas:** Vitest + Supertest, contra la base `animestack_test` (se vacía antes de cada prueba). Jikan y RSS se simulan.
-- **Deploy previsto:** Netlify (front, con redirect de `/api/*` al backend: mismo origen), Render (back), TiDB Cloud Starter (gratis, compatible con MySQL; conexión SSL con `DB_SSL_CA` = ISRG Root X1).
-  - Aiven retiró su MySQL gratis (2026-11-06), por eso se usa TiDB. La suite completa pasa contra TiDB (2026-12-04). En TiDB una lectura sin lock dentro de una transacción ve el snapshot del inicio: después de un `FOR UPDATE`, leer también con lock.
+- **Deploy (en producción desde 2026-12-04):** https://animestack.netlify.app → Netlify (front, con redirect de `/api/*` al backend: mismo origen), Render (back), TiDB Cloud Starter (gratis, compatible con MySQL; conexión SSL con `DB_SSL_CA` = ISRG Root X1).
+  - Aiven retiró su MySQL gratis (2026-11-06), por eso se usa TiDB. La suite completa pasa contra TiDB (2026-12-04). Render guarda `DB_SSL_CA` con espacios en lugar de saltos de línea: `dbSsl.js` rearma el PEM. El plan free de Render se duerme tras 15 min sin tráfico (la primera petición tarda ~1 min). En TiDB una lectura sin lock dentro de una transacción ve el snapshot del inicio: después de un `FOR UPDATE`, leer también con lock.
 
 ## Reglas
 
