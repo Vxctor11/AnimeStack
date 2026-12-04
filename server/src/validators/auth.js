@@ -35,11 +35,11 @@ export const loginSchema = z.object({
     .trim()
     .min(1, 'validation.login.required')
     .max(255, 'validation.tooLong'),
-  password: z.string({ error: 'validation.password.required' }).min(1, 'validation.password.required').max(1024),
+  password: z.string({ error: 'validation.password.required' }).min(1, 'validation.password.required').max(1024, 'validation.password.max'),
 });
 
 // Cambiar el nombre de usuario: se confirma con la contraseña actual.
 export const changeUsernameSchema = z.strictObject({
   username,
-  password: z.string({ error: 'validation.password.enter' }).min(1, 'validation.password.enter').max(1024),
+  password: z.string({ error: 'validation.password.enter' }).min(1, 'validation.password.enter').max(1024, 'validation.password.max'),
 });

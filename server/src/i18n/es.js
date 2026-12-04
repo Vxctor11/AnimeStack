@@ -74,6 +74,7 @@ export const es = {
   'validation.password.short': 'La contraseña debe tener al menos 8 caracteres',
   'validation.password.long': 'La contraseña es demasiado larga (máx. 72 bytes)',
   'validation.password.enter': 'Escribe tu contraseña',
+  'validation.password.max': 'La contraseña es demasiado larga',
   'validation.email.required': 'El email es obligatorio',
   'validation.email.long': 'El email es demasiado largo',
   'validation.email.invalid': 'El email no es válido',
