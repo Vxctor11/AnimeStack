@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api/client.js'
+import { useI18n } from '../context/LanguageContext.jsx'
 import { useDebouncedQuery } from '../hooks/useDebouncedQuery.js'
 import { formatScore, formatType } from '../lib/format.js'
 import { displayTitle } from '../lib/titles.js'
@@ -23,6 +24,7 @@ function fetchSuggestions(q, signal) {
 
 export default function SearchBar({ initialQuery = '' }) {
   const navigate = useNavigate()
+  const { lang } = useI18n()
   const id = useId()
   const listId = `${id}-suggestions`
   const wrapperRef = useRef(null)
@@ -173,7 +175,7 @@ export default function SearchBar({ initialQuery = '' }) {
                     <span className="search-option-title">{displayTitle(anime)}</span>
                     <OriginalTitle anime={anime} />
                     <span className="search-option-meta">
-                      {[formatType(anime.type), anime.year, anime.score != null && `★ ${formatScore(anime.score)}`]
+                      {[formatType(anime.type), anime.year, anime.score != null && `★ ${formatScore(anime.score, lang)}`]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>

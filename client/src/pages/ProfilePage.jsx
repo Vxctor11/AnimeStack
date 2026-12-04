@@ -1,5 +1,6 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useI18n } from '../context/LanguageContext.jsx'
 import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
 import FriendshipButton from '../components/FriendshipButton.jsx'
 import ProfileSettings from '../components/ProfileSettings.jsx'
@@ -65,6 +66,7 @@ export default function ProfilePage() {
   const { username } = useParams()
   const navigate = useNavigate()
   const { user: me } = useAuth()
+  const { lang } = useI18n()
   const { data, error, loading, reload, setData } = useApi(`/users/${encodeURIComponent(username)}`)
 
   if (error?.status === 404 || error?.status === 400) return <NotFoundPage />
@@ -83,7 +85,7 @@ export default function ProfilePage() {
             />
             <div className="profile-header-text">
               <h1>@{data.user.username}</h1>
-              <p className="muted small">En AnimeStack desde el {formatDate(data.user.createdAt)}</p>
+              <p className="muted small">En AnimeStack desde el {formatDate(data.user.createdAt, lang)}</p>
               <p className="profile-stats">
                 {STATUSES.map((s) => (
                   <span key={s.value}>

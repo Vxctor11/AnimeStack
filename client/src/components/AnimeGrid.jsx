@@ -1,9 +1,12 @@
 import { Link } from 'react-router'
+import { useI18n } from '../context/LanguageContext.jsx'
 import { formatEpisodes, formatScore, formatType } from '../lib/format.js'
 import { displayTitle } from '../lib/titles.js'
 import OriginalTitle from './OriginalTitle.jsx'
 
 function AnimeCard({ anime }) {
+  const { lang } = useI18n()
+  const score = formatScore(anime.score, lang)
   const meta = [formatType(anime.type), formatEpisodes(anime.episodes)].filter(Boolean).join(' · ')
   return (
     <Link to={`/anime/${anime.malId}`} className="anime-card">
@@ -14,8 +17,8 @@ function AnimeCard({ anime }) {
           <span className="cover-placeholder" aria-hidden="true">Sin imagen</span>
         )}
         {anime.score != null && (
-          <span className="anime-card-score" role="img" aria-label={`Puntuación ${formatScore(anime.score)}`}>
-            ★ {formatScore(anime.score)}
+          <span className="anime-card-score" role="img" aria-label={`Puntuación ${score}`}>
+            ★ {score}
           </span>
         )}
       </div>

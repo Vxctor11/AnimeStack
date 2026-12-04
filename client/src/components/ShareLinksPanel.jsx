@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { api } from '../api/client.js'
+import { useI18n } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { formatDate } from '../lib/format.js'
 import { STATUSES, statusLabel } from '../lib/status.js'
@@ -8,6 +9,7 @@ import { EmptyState, ErrorMessage, Loader } from './Feedback.jsx'
 const scopeLabel = (status) => (status ? `Solo «${statusLabel(status)}»` : 'Toda la lista')
 
 function ShareLinkRow({ link, onRevoked, onStale }) {
+  const { lang } = useI18n()
   const id = useId()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -46,8 +48,8 @@ function ShareLinkRow({ link, onRevoked, onStale }) {
       <p className="share-link-meta">
         <strong>{scopeLabel(link.statusFilter)}</strong>
         <span className="muted small">
-          Creado el {formatDate(link.createdAt)}
-          {revoked && ` · Revocado el ${formatDate(link.revokedAt)}`}
+          Creado el {formatDate(link.createdAt, lang)}
+          {revoked && ` · Revocado el ${formatDate(link.revokedAt, lang)}`}
         </span>
       </p>
       {!revoked && (

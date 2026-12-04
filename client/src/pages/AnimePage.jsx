@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
 import ListControls from '../components/ListControls.jsx'
+import { useI18n } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import AnimeNews from '../components/AnimeNews.jsx'
 import { formatAiring, formatDuration, formatEpisodes, formatScore, formatSeason, formatType } from '../lib/format.js'
@@ -8,6 +9,7 @@ import { displayTitle, originalTitle } from '../lib/titles.js'
 
 export default function AnimePage() {
   const { malId } = useParams()
+  const { lang } = useI18n()
   const validId = /^\d{1,9}$/.test(malId)
   const { data, error, loading, reload } = useApi(validId ? `/anime/${malId}` : null)
 
@@ -50,7 +52,7 @@ export default function AnimePage() {
         <p className="anime-detail-score">
           {anime.score != null ? (
             <>
-              <strong>★ {formatScore(anime.score)}</strong>
+              <strong>★ {formatScore(anime.score, lang)}</strong>
               <span className="muted"> en MyAnimeList · {formatEpisodes(anime.episodes)}</span>
             </>
           ) : (

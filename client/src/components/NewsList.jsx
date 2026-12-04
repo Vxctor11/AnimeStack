@@ -1,8 +1,10 @@
+import { useI18n } from '../context/LanguageContext.jsx'
 import { formatDate } from '../lib/format.js'
 import { categoryStyle, formatRelative, kindLabel } from '../lib/news.js'
 
 // Tarjeta de noticia: toda la tarjeta es un enlace al artículo original.
 export function NewsCard({ item, featured = false, compact = false }) {
+  const { lang } = useI18n()
   const category = categoryStyle(item.category)
   const kind = kindLabel(item.kind)
   const HeadingTag = featured ? 'h2' : 'h3'
@@ -20,8 +22,8 @@ export function NewsCard({ item, featured = false, compact = false }) {
       <div className="news-card-footer">
         <span>
           {item.date && (
-            <time dateTime={item.date} title={formatDate(item.date)}>
-              {formatRelative(item.date)}
+            <time dateTime={item.date} title={formatDate(item.date, lang)}>
+              {formatRelative(item.date, lang)}
             </time>
           )}
           {item.date && ' · '}

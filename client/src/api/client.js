@@ -1,4 +1,6 @@
 // Wrapper de fetch para hablar con el backend (/api, mismo origen).
+import { getLanguage } from '../i18n/language.js'
+
 export const SESSION_EXPIRED_EVENT = 'animestack:session-expired'
 
 class ApiError extends Error {
@@ -20,9 +22,11 @@ async function readJson(res) {
 
 // fetch contra /api que convierte los fallos de red y de estado en ApiError.
 async function request(path, init) {
+  // El backend traduce sus mensajes según el idioma activo (C-5).
+  const headers = { ...init?.headers, 'Accept-Language': getLanguage() }
   let res
   try {
-    res = await fetch(`/api${path}`, { ...init, credentials: 'include' })
+    res = await fetch(`/api${path}`, { ...init, headers, credentials: 'include' })
   } catch (err) {
     if (err.name === 'AbortError') throw err
     throw new ApiError(0, 'No se pudo conectar con el servidor. Revisa tu conexión.')

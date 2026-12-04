@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
+import LanguageSelector from './LanguageSelector.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import UserAvatar from './UserAvatar.jsx'
 
@@ -35,6 +36,13 @@ export default function NavBar() {
   }, [menuOpen])
 
   const menuClass = menuOpen ? 'nav-links nav-menu open' : 'nav-links nav-menu'
+  // Idioma y tema, juntos en los dos menús.
+  const preferences = (
+    <div className="nav-prefs">
+      <LanguageSelector />
+      <ThemeToggle />
+    </div>
+  )
 
   // Publica el alto real de la barra (--navbar-height) para que lo fijo debajo
   // (la columna de noticias) se coloque justo bajo ella, aunque cambie de tamaño.
@@ -97,7 +105,7 @@ export default function NavBar() {
             <NavLink to="/mi-lista">Mi lista</NavLink>
             <NavLink to="/noticias">Noticias</NavLink>
             <NavLink to="/amigos">Amigos</NavLink>
-            <ThemeToggle />
+            {preferences}
             <NavLink to={`/u/${encodeURIComponent(user.username)}`} className="nav-user" title="Mi perfil">
               <UserAvatar username={user.username} src={user.avatarUrl} size={28} />
               <span>@{user.username}</span>
@@ -110,7 +118,7 @@ export default function NavBar() {
           <nav id="nav-menu" className={menuClass} aria-label="Cuenta">
             <NavLink to="/login">Iniciar sesión</NavLink>
             <NavLink to="/registro">Crear cuenta</NavLink>
-            <ThemeToggle />
+            {preferences}
           </nav>
         )}
       </div>
