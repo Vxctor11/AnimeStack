@@ -289,3 +289,24 @@ Fecha: 2026-12-04 · Rama: `feat/frontend` (`git merge --ff-only main` desde `f7
 **Pendiente de QA:** `Accept-Language` en descargas ya no aplica.
 
 **Cómo probar a mano:** abrir `/mi-lista`: bajo las pestañas solo está «Enlaces públicos»; crear, copiar y revocar un enlace funcionan como antes.
+
+---
+
+# Ronda 8
+
+Fecha: 2026-12-04 · Rama: `feat/frontend` (`git merge --ff-only main` desde `e0e4afd`). Plan: `.agents/PLAN-R8.md`.
+
+## FRONT-17: puntuar con 5 estrellas (`29b8f08`)
+
+- `components/StarRating.jsx` sustituye al `<select>` de `EntryEditor` (C-7). Cada estrella lleva `data-fill="full|half|empty"`; el texto está en `.star-rating-value`.
+- Mientras guarda se ve ya el valor nuevo, deshabilitado; si falla, vuelve al anterior.
+- Con teclado, al deshabilitarse el grupo el navegador quita el foco; se devuelve a la opción elegida para poder seguir con las flechas.
+- Textos nuevos `entry.oneStar`, `entry.stars`, `entry.clearScore`; en inglés `entry.score` pasa de «Score» a «Rating». `SCORES` borrado.
+
+**Verificado:** lint, build y client tests 114/114. Sobre el build, con la API simulada, Chrome y Firefox: clic en las 10 mitades, repetir no borra, previsualización, «Quitar nota», teclado (Tab, espacio, flechas, foco), error, toque, es/en, claro/oscuro, 320/375/1280 en Mi lista y en la ficha: 0 fallos. Contraste en claro 5,02 (estrella llena) y 6,09 (vacía y texto); en oscuro 10,21 y 7,31.
+
+**No verificado:** contra el backend real, lector de pantalla ni Safari. No corrí el E2E.
+
+**Aviso:** a 320 px en Mi lista no caben 5 estrellas de 40 px: se quedan en 36 px de ancho (cada mitad 18 px, 40 de alto). A 375 px y en la ficha miden 40.
+
+**Cómo probar a mano:** en `/mi-lista`, con un anime que no sea «Quiero ver»: clic en la mitad izquierda de la cuarta estrella → «3,5 / 5»; recargar → se mantiene; «Quitar nota» → «Sin puntuar». Con Tab y las flechas, subir y bajar de media en media.
