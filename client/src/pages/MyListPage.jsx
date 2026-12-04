@@ -1,6 +1,5 @@
 import { Link, useSearchParams } from 'react-router'
 import EntryEditor from '../components/EntryEditor.jsx'
-import ExportMenu from '../components/ExportMenu.jsx'
 import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
 import ShareLinksPanel from '../components/ShareLinksPanel.jsx'
 import Tabs from '../components/Tabs.jsx'
@@ -44,7 +43,6 @@ export default function MyListPage() {
       />
 
       <div className="list-tools">
-        <ExportMenu status={current} />
         <ShareLinksPanel />
       </div>
 

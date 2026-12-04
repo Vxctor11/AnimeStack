@@ -32,7 +32,6 @@ export default {
 
   'error.network': 'Could not reach the server. Check your connection.',
   'error.server': 'Server error ({status})',
-  'error.download': 'The download was interrupted. Please try again.',
   'error.page': 'This page could not be shown. Check your connection and try again.',
   'error.render': 'Something went wrong while showing the page.',
   'error.reload': 'Reload',
@@ -167,11 +166,6 @@ export default {
   'entry.noScore': 'Not rated',
   'entry.remove': 'Remove from my lists',
   'entry.confirmRemove': 'Remove "{title}" from your lists?',
-
-  'export.section': 'Export my list',
-  'export.label': 'Export',
-  'export.format': 'Export {format}',
-  'export.downloading': 'Downloading…',
 
   'share.title': 'Public links',
   'share.help': 'Anyone with the link can see your list, no account needed. Your email is not shown.',

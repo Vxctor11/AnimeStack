@@ -32,7 +32,6 @@ export default {
 
   'error.network': 'No se pudo conectar con el servidor. Revisa tu conexión.',
   'error.server': 'Error del servidor ({status})',
-  'error.download': 'La descarga se interrumpió. Inténtalo de nuevo.',
   'error.page': 'No se pudo mostrar la página. Revisa tu conexión y vuelve a intentarlo.',
   'error.render': 'Algo salió mal al mostrar la página.',
   'error.reload': 'Recargar',
@@ -167,11 +166,6 @@ export default {
   'entry.noScore': 'Sin puntuar',
   'entry.remove': 'Quitar de mis listas',
   'entry.confirmRemove': '¿Quitar "{title}" de tus listas?',
-
-  'export.section': 'Exportar mi lista',
-  'export.label': 'Exportar',
-  'export.format': 'Exportar {format}',
-  'export.downloading': 'Descargando…',
 
   'share.title': 'Enlaces públicos',
   'share.help': 'Cualquiera con el enlace puede ver tu lista, sin cuenta. No muestra tu correo.',
