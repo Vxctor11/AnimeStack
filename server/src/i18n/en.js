@@ -90,8 +90,6 @@ export const en = {
   'validation.page.min': 'The first page is 1',
   'validation.page.max': 'Page number too high',
   'validation.status': 'Invalid status',
-  'validation.export.format': 'The format must be csv or json',
-  'validation.export.sep': 'The separator must be comma or semicolon',
   'validation.episodes.number': 'Episodes must be a number',
   'validation.episodes.integer': 'Episodes must be a whole number',
   'validation.episodes.max': `Maximum ${MAX_EPISODES}`,

@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { pool } from '../db.js';
 import { HttpError } from '../errors.js';
 import { publicLimiter } from '../middleware/rateLimits.js';
-import { SHARE_TOKEN_RE } from '../validators/export.js';
+import { SHARE_TOKEN_RE } from '../validators/shareLinks.js';
 import { listEntries } from './list.js';
 
 // El mismo 404 para un token mal formado, inexistente o revocado.
