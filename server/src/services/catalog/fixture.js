@@ -15,6 +15,7 @@ const ANIME = [
     score: 8.75,
     year: 1998,
     airing: false,
+    airingStatus: 'finished',
     synopsis: 'Cazarrecompensas a bordo de la nave Bebop.',
     genres: ['Action', 'Award Winning', 'Sci-Fi'],
     status: 'Finished Airing',
@@ -31,6 +32,7 @@ const ANIME = [
     score: 8.72,
     year: 1999,
     airing: true,
+    airingStatus: 'airing',
     synopsis: 'Luffy busca el tesoro One Piece.',
     genres: ['Action', 'Adventure', 'Fantasy'],
     status: 'Currently Airing',
@@ -48,16 +50,17 @@ const ANIME = [
     score: 9.1,
     year: 2009,
     airing: false,
+    airingStatus: 'upcoming', // para que haya uno de cada estado
     synopsis: 'Dos hermanos buscan la piedra filosofal.',
     genres: ['Action', 'Adventure', 'Drama'],
-    status: 'Finished Airing',
+    status: 'Not yet aired',
     season: 'spring',
     rank: 1,
     scoredBy: 2000000,
   },
 ];
 
-const toSummary = ({ malId, title, titleEnglish, imageUrl, type, episodes, score, year, airing }) => ({
+const toSummary = ({ malId, title, titleEnglish, imageUrl, type, episodes, score, year, airing, airingStatus }) => ({
   malId,
   title,
   titleEnglish,
@@ -67,6 +70,7 @@ const toSummary = ({ malId, title, titleEnglish, imageUrl, type, episodes, score
   score,
   year,
   airing,
+  airingStatus,
 });
 
 // Todo cabe en una página.

@@ -65,6 +65,10 @@ export function createHttpClient({
 
 // Utilidades de normalización comunes
 
+// Estado de emisión (C-6: 'airing' | 'finished' | 'upcoming' | null) según la tabla de cada
+// proveedor. Un estado desconocido o ausente es null.
+export const airingStatusFrom = (table, status) => (Object.hasOwn(table, status) ? table[status] : null);
+
 // Solo enlaces http(s): evita "javascript:" y similares en el href.
 export function safeUrl(value) {
   try {

@@ -4,13 +4,14 @@
 // No ofrece noticias por anime: esas salen del RSS de ANN (ver services/news.js).
 import { HttpError } from '../../errors.js';
 import { createCache } from '../cache.js';
-import { createHttpClient, dedupeById, youtubeIdFromUrl } from './http.js';
+import { airingStatusFrom, createHttpClient, dedupeById, youtubeIdFromUrl } from './http.js';
 import { TTL } from './ttl.js';
 
 const MAX_TTL = Math.max(...Object.values(TTL));
 
 const TYPES = { tv: 'TV', movie: 'Movie', ova: 'OVA', ona: 'ONA', special: 'Special', tv_special: 'TV Special', music: 'Music', cm: 'CM', pv: 'PV' };
 const STATUSES = { finished_airing: 'Finished Airing', currently_airing: 'Currently Airing', not_yet_aired: 'Not yet aired' };
+const AIRING_STATUSES = { currently_airing: 'airing', finished_airing: 'finished', not_yet_aired: 'upcoming' };
 
 // "spring 2009" → { season: 'spring', year: 2009 }
 function parseSeason(text) {
@@ -35,6 +36,7 @@ export function toAnimeSummary(a) {
     score: a.score ?? null,
     year: year ?? (a.start_date ? Number(a.start_date.slice(0, 4)) : null),
     airing: a.status === 'currently_airing',
+    airingStatus: airingStatusFrom(AIRING_STATUSES, a.status),
   };
 }
 
