@@ -34,10 +34,10 @@ authRouter.post('/register', authLimiter, validate(registerSchema), async (req, 
   );
   const fields = {};
   for (const row of taken) {
-    if (row.username.toLowerCase() === username.toLowerCase()) fields.username = 'Ese nombre de usuario ya está en uso';
-    if (row.email.toLowerCase() === email) fields.email = 'Ese email ya está registrado';
+    if (row.username.toLowerCase() === username.toLowerCase()) fields.username = 'auth.usernameTaken';
+    if (row.email.toLowerCase() === email) fields.email = 'auth.emailTaken';
   }
-  if (Object.keys(fields).length) throw new HttpError(409, 'No se pudo crear la cuenta', fields);
+  if (Object.keys(fields).length) throw new HttpError(409, 'auth.registerFailed', fields);
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   let result;
@@ -48,7 +48,7 @@ authRouter.post('/register', authLimiter, validate(registerSchema), async (req, 
     );
   } catch (err) {
     // Dos registros simultáneos con los mismos datos
-    if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'El usuario o el email ya existen');
+    if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'auth.duplicate');
     throw err;
   }
 
@@ -66,7 +66,7 @@ authRouter.post('/login', authLimiter, validate(loginSchema), async (req, res) =
     [column === 'email' ? login.toLowerCase() : login],
   );
   const ok = await bcrypt.compare(password, user?.password_hash ?? DUMMY_HASH);
-  if (!user || !ok) throw new HttpError(401, 'Usuario, email o contraseña incorrectos');
+  if (!user || !ok) throw new HttpError(401, 'auth.badCredentials');
 
   setSessionCookie(res, user);
   res.json({ user: publicUser(user) });
@@ -83,7 +83,7 @@ authRouter.get('/me', requireAuth, async (req, res) => {
   if (!user) {
     // El usuario del token ya no existe
     clearSessionCookie(res);
-    throw new HttpError(401, 'Necesitas iniciar sesión');
+    throw new HttpError(401, 'auth.loginRequired');
   }
   res.json({ user: publicUser(user) });
 });

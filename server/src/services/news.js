@@ -126,13 +126,13 @@ export function createNewsService({
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch {
-      throw new HttpError(502, 'Las noticias no están disponibles ahora mismo. Prueba de nuevo en un momento.');
+      throw new HttpError(502, 'news.unavailable');
     }
-    if (!res.ok) throw new HttpError(502, 'Las noticias no están disponibles ahora mismo. Prueba de nuevo en un momento.');
+    if (!res.ok) throw new HttpError(502, 'news.unavailable');
     try {
       return parseAnnRss(await res.text());
     } catch {
-      throw new HttpError(502, 'No pudimos leer el feed de noticias.');
+      throw new HttpError(502, 'news.unreadable');
     }
   }
 

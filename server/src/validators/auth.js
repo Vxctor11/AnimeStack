@@ -1,24 +1,26 @@
 import { z } from 'zod';
 import { RESERVED_USERNAMES, USERNAME_RE } from './common.js';
 
+// Los mensajes son claves de i18n: se traducen al responder.
+
 // bcrypt solo usa los primeros 72 bytes de la contraseña: rechazamos las más largas.
 const password = z
-  .string({ error: 'La contraseña es obligatoria' })
-  .min(8, 'La contraseña debe tener al menos 8 caracteres')
-  .refine((v) => Buffer.byteLength(v, 'utf8') <= 72, 'La contraseña es demasiado larga (máx. 72 bytes)');
+  .string({ error: 'validation.password.required' })
+  .min(8, 'validation.password.short')
+  .refine((v) => Buffer.byteLength(v, 'utf8') <= 72, 'validation.password.long');
 
 const email = z
-  .string({ error: 'El email es obligatorio' })
+  .string({ error: 'validation.email.required' })
   .trim()
   .toLowerCase()
-  .max(255, 'El email es demasiado largo')
-  .pipe(z.email('El email no es válido'));
+  .max(255, 'validation.email.long')
+  .pipe(z.email('validation.email.invalid'));
 
 const username = z
-  .string({ error: 'El nombre de usuario es obligatorio' })
+  .string({ error: 'validation.username.required' })
   .trim()
-  .regex(USERNAME_RE, 'Usa de 3 a 30 caracteres: letras, números o guion bajo')
-  .refine((v) => !RESERVED_USERNAMES.includes(v.toLowerCase()), 'Ese nombre de usuario está reservado');
+  .regex(USERNAME_RE, 'validation.username.format')
+  .refine((v) => !RESERVED_USERNAMES.includes(v.toLowerCase()), 'validation.username.reserved');
 
 export const registerSchema = z.object({
   username,
@@ -29,15 +31,15 @@ export const registerSchema = z.object({
 // Se entra con el email o con el nombre de usuario (sin distinguir mayúsculas).
 export const loginSchema = z.object({
   login: z
-    .string({ error: 'Escribe tu email o tu nombre de usuario' })
+    .string({ error: 'validation.login.required' })
     .trim()
-    .min(1, 'Escribe tu email o tu nombre de usuario')
-    .max(255, 'Demasiado largo'),
-  password: z.string({ error: 'La contraseña es obligatoria' }).min(1, 'La contraseña es obligatoria').max(1024),
+    .min(1, 'validation.login.required')
+    .max(255, 'validation.tooLong'),
+  password: z.string({ error: 'validation.password.required' }).min(1, 'validation.password.required').max(1024),
 });
 
 // Cambiar el nombre de usuario: se confirma con la contraseña actual.
 export const changeUsernameSchema = z.strictObject({
   username,
-  password: z.string({ error: 'Escribe tu contraseña' }).min(1, 'Escribe tu contraseña').max(1024),
+  password: z.string({ error: 'validation.password.enter' }).min(1, 'validation.password.enter').max(1024),
 });

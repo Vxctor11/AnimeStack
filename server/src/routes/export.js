@@ -31,7 +31,7 @@ exportRouter.get('/', validate(exportQuery, 'query'), async (req, res) => {
   const { format, status, sep } = req.valid.query;
   // El nombre se lee de la base: el del token puede ser anterior a un cambio de nombre.
   const [[user]] = await pool.query('SELECT username FROM users WHERE id = ?', [req.user.id]);
-  if (!user) throw new HttpError(401, 'Necesitas iniciar sesión');
+  if (!user) throw new HttpError(401, 'auth.loginRequired');
 
   const items = await listEntries(req.user.id, status);
   const exportedAt = new Date().toISOString();

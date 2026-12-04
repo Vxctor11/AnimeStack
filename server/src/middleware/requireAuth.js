@@ -3,7 +3,7 @@ import { pool } from '../db.js';
 import { clearSessionCookie, verifySession } from '../services/session.js';
 import { HttpError } from '../errors.js';
 
-const LOGIN_REQUIRED = 'Necesitas iniciar sesión';
+const LOGIN_REQUIRED = 'auth.loginRequired';
 
 // Exige una sesión válida y vigente y deja el usuario en req.user = { id }.
 export async function requireAuth(req, res, next) {

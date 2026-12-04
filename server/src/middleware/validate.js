@@ -1,4 +1,5 @@
 import { HttpError } from '../errors.js';
+import { msg } from '../i18n/index.js';
 
 // Valida req[source] con un esquema zod y deja el resultado limpio en req.valid[source].
 export function validate(schema, source = 'body') {
@@ -8,11 +9,12 @@ export function validate(schema, source = 'body') {
       const fields = {};
       for (const issue of result.error.issues) {
         const key = issue.path.join('.') || '_';
-        // zod describe los campos de más en inglés: se traduce aquí para todos los esquemas.
-        const message = issue.code === 'unrecognized_keys' ? `Campo no permitido: ${issue.keys.join(', ')}` : issue.message;
+        // Los esquemas dan claves de i18n; el aviso de campos de más lo trae zod, así que se cambia aquí.
+        const message =
+          issue.code === 'unrecognized_keys' ? msg('validation.unknownField', { fields: issue.keys.join(', ') }) : issue.message;
         if (!fields[key]) fields[key] = message;
       }
-      return next(new HttpError(400, 'Revisa los datos enviados', fields));
+      return next(new HttpError(400, 'common.checkData', fields));
     }
     req.valid = { ...req.valid, [source]: result.data };
     next();

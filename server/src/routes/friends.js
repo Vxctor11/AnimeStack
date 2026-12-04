@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { pool, withTransaction } from '../db.js';
 import { HttpError } from '../errors.js';
+import { msg } from '../i18n/index.js';
 import { friendRequestLimiter } from '../middleware/rateLimits.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { validate } from '../middleware/validate.js';
@@ -48,13 +49,13 @@ friendsRouter.get('/requests', async (req, res) => {
 friendsRouter.post('/requests', friendRequestLimiter, validate(friendRequestBody), async (req, res) => {
   const me = req.user.id;
   const other = await requireUser(req.valid.body.username);
-  if (other.id === me) throw new HttpError(400, 'No puedes enviarte una solicitud a ti mismo');
+  if (other.id === me) throw new HttpError(400, 'friends.self');
 
   try {
     const friendship = await withTransaction(async (conn) => {
       const row = await findPair(conn, me, other.id, { lock: true });
-      if (row?.status === 'accepted') throw new HttpError(409, `Ya eres amigo de ${other.username}`);
-      if (row && row.requester_id === me) throw new HttpError(409, `Ya le enviaste una solicitud a ${other.username}`);
+      if (row?.status === 'accepted') throw new HttpError(409, msg('friends.already', { username: other.username }));
+      if (row && row.requester_id === me) throw new HttpError(409, msg('friends.alreadySent', { username: other.username }));
       if (row) {
         await conn.query("UPDATE friendships SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ?", [row.id]);
         return { status: 'friends', requestId: null };
@@ -65,7 +66,7 @@ friendsRouter.post('/requests', friendRequestLimiter, validate(friendRequestBody
     res.status(friendship.status === 'friends' ? 200 : 201).json({ friendship });
   } catch (err) {
     // Dos solicitudes cruzadas a la vez: la segunda choca con el UNIQUE de la pareja.
-    if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'Ya hay una solicitud entre ustedes. Recarga la página.');
+    if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'friends.pairExists');
     throw err;
   }
 });
@@ -76,7 +77,7 @@ friendsRouter.post('/requests/:id/accept', validate(requestIdParam, 'params'), a
     "UPDATE friendships SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ? AND addressee_id = ? AND status = 'pending'",
     [req.valid.params.id, req.user.id],
   );
-  if (result.affectedRows === 0) throw new HttpError(404, 'Esa solicitud no existe o ya no está pendiente');
+  if (result.affectedRows === 0) throw new HttpError(404, 'friends.requestGone');
   res.json({ friendship: { status: 'friends', requestId: null } });
 });
 
@@ -87,7 +88,7 @@ friendsRouter.delete('/requests/:id', validate(requestIdParam, 'params'), async 
     "DELETE FROM friendships WHERE id = ? AND status = 'pending' AND (requester_id = ? OR addressee_id = ?)",
     [req.valid.params.id, me, me],
   );
-  if (result.affectedRows === 0) throw new HttpError(404, 'Esa solicitud no existe o ya no está pendiente');
+  if (result.affectedRows === 0) throw new HttpError(404, 'friends.requestGone');
   res.status(204).end();
 });
 
@@ -98,7 +99,7 @@ friendsRouter.delete('/:username', validate(usernameParam, 'params'), async (req
     "DELETE FROM friendships WHERE user_low = LEAST(?, ?) AND user_high = GREATEST(?, ?) AND status = 'accepted'",
     [me, other.id, me, other.id],
   );
-  if (result.affectedRows === 0) throw new HttpError(404, `No eres amigo de ${other.username}`);
+  if (result.affectedRows === 0) throw new HttpError(404, msg('friends.notFriend', { username: other.username }));
   res.status(204).end();
 });
 
@@ -106,8 +107,8 @@ friendsRouter.delete('/:username', validate(usernameParam, 'params'), async (req
 friendsRouter.get('/:username/compare', validate(usernameParam, 'params'), async (req, res) => {
   const me = req.user.id;
   const other = await requireUser(req.valid.params.username);
-  if (other.id === me) throw new HttpError(400, 'No puedes compararte contigo mismo');
-  if (!(await areFriends(me, other.id))) throw new HttpError(403, 'Solo puedes comparar tus gustos con tus amigos');
+  if (other.id === me) throw new HttpError(400, 'friends.compareSelf');
+  if (!(await areFriends(me, other.id))) throw new HttpError(403, 'friends.compareOnlyFriends');
   const [mine, theirs] = await Promise.all([listEntries(me), listEntries(other.id)]);
   res.json({ friend: { username: other.username, avatarUrl: avatarUrl(other.username, other.avatar_updated_at) }, ...compareLists(mine, theirs) });
 });

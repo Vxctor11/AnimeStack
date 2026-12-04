@@ -57,7 +57,7 @@ usersRouter.get('/:username/list', validate(usernameParam, 'params'), validate(l
 // así que se puede guardar en caché mucho tiempo.
 usersRouter.get('/:username/avatar', validate(usernameParam, 'params'), async (req, res) => {
   const [[row]] = await pool.query('SELECT avatar, avatar_type FROM users WHERE username = ?', [req.valid.params.username]);
-  if (!row?.avatar) throw new HttpError(404, 'Este usuario no tiene avatar');
+  if (!row?.avatar) throw new HttpError(404, 'avatar.none');
   res.set({
     'Content-Type': row.avatar_type,
     'Cache-Control': 'private, max-age=604800',

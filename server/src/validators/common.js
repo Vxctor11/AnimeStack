@@ -10,11 +10,11 @@ export const RESERVED_USERNAMES = ['search', 'me', 'admin', 'api'];
 export const malIdParam = z.object({
   malId: z
     .string()
-    .regex(/^\d{1,9}$/, 'El id del anime no es válido')
+    .regex(/^\d{1,9}$/, 'validation.animeId')
     .transform(Number)
-    .refine((n) => n > 0, 'El id del anime no es válido'),
+    .refine((n) => n > 0, 'validation.animeId'),
 });
 
 export const pageQuery = z.object({
-  page: z.coerce.number('La página debe ser un número').int('La página debe ser un número entero').min(1, 'La página mínima es 1').max(1000, 'Página demasiado alta').default(1),
+  page: z.coerce.number('validation.page.number').int('validation.page.integer').min(1, 'validation.page.min').max(1000, 'validation.page.max').default(1),
 });

@@ -2,7 +2,7 @@
 // Límite de Jikan: 3 req/s y 60/min → usamos 400 ms entre llamadas y 55/min.
 import { HttpError } from '../../errors.js';
 import { createCache } from '../cache.js';
-import { NOT_FOUND, createHttpClient, dedupeById, safeUrl, youtubeIdFromUrl } from './http.js';
+import { createHttpClient, dedupeById, safeUrl, youtubeIdFromUrl } from './http.js';
 import { TTL } from './ttl.js';
 
 const PAGE_SIZE = 24; // múltiplo de 2, 3 y 4 columnas
@@ -110,7 +110,7 @@ export function createJikanProvider({ fetchImpl, sleep, now } = {}) {
     detail(malId) {
       return cache.getOrLoad(`detail:${malId}`, TTL.detail, async () => {
         const json = await request(`/anime/${malId}/full`);
-        if (!json?.data) throw new HttpError(404, NOT_FOUND);
+        if (!json?.data) throw new HttpError(404, 'catalog.notFound');
         return toAnimeDetail(json.data);
       });
     },

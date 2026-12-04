@@ -24,7 +24,7 @@ export async function withTransaction(fn, { retries = 2 } = {}) {
     } catch (err) {
       await conn.rollback();
       if (!RETRYABLE.has(err.code)) throw err;
-      if (attempt >= retries) throw new HttpError(409, 'Hubo otra operación al mismo tiempo. Inténtalo otra vez.');
+      if (attempt >= retries) throw new HttpError(409, 'common.busy');
     } finally {
       conn.release();
     }

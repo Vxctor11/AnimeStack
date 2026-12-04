@@ -9,10 +9,10 @@ import { malIdParam, pageQuery } from '../validators/common.js';
 
 const searchQuery = pageQuery.extend({
   q: z
-    .string({ error: 'Escribe qué quieres buscar' })
+    .string({ error: 'validation.search.required' })
     .trim()
-    .min(1, 'Escribe qué quieres buscar')
-    .max(100, 'La búsqueda es demasiado larga'),
+    .min(1, 'validation.search.required')
+    .max(100, 'validation.search.long'),
 });
 
 export const animeRouter = Router();

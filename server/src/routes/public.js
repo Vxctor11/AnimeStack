@@ -8,7 +8,7 @@ import { SHARE_TOKEN_RE } from '../validators/export.js';
 import { listEntries } from './list.js';
 
 // El mismo 404 para un token mal formado, inexistente o revocado.
-const NOT_FOUND = 'Este enlace no existe o ya no está disponible';
+const NOT_FOUND = 'share.publicNotFound';
 
 const toPublicItem = ({ malId, title, titleEnglish, imageUrl, status, episodesWatched, episodesTotal, score }) => ({
   malId,
