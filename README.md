@@ -1,6 +1,6 @@
 # AnimeStack
 
-Catálogo de anime por usuario: listas (Visto / Viendo / Quiero ver / Abandonado), noticias, amigos con comparación de gustos y exportación de listas.
+Catálogo de anime por usuario: listas (Visto / Viendo / Quiero ver / Abandonado), noticias, amigos con comparación de gustos y enlace público de solo lectura para compartir la lista.
 
 - **Frontend:** React 19 + Vite + React Router (`client/`)
 - **Backend:** Node 24 + Express 5 + MySQL 8 (`server/`)
@@ -99,6 +99,6 @@ Playwright levanta su propio backend (puerto 3100, `CATALOG_PROVIDER=fixture`, b
 
 El login devuelve un JWT (7 días) en una cookie `httpOnly`, `SameSite=Lax` (y `Secure` en producción). El logout borra la cookie.
 
-## Exportación
+## Compartir
 
-Desde **Mi lista**: descarga en CSV o JSON (toda la lista o la pestaña actual) y enlaces públicos de solo lectura (`/compartida/<token>`) que se pueden revocar.
+Desde **Mi lista**: enlaces públicos de solo lectura (`/compartida/<token>`) que se pueden revocar.

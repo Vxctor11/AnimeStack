@@ -1,6 +1,6 @@
 # AnimeStack
 
-Catálogo de anime por usuario: listas, noticias, amigos con comparación de gustos y exportación (CSV, JSON, enlace público). El plan completo se aprobó en la Fase 0; el alcance está cerrado: no agregar funciones fuera de él.
+Catálogo de anime por usuario: listas, noticias, amigos con comparación de gustos y enlace público de la lista (la exportación CSV/JSON se quitó en la ronda 7). El plan completo se aprobó en la Fase 0; el alcance está cerrado: no agregar funciones fuera de él.
 
 ## Stack
 
@@ -42,9 +42,10 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
 2. Catálogo y listas personales ✅ (Jikan pendiente de que vuelva el servicio)
 3. Noticias ✅ código (feed de ANN + noticias por anime)
 4. Perfiles, amigos y comparación de gustos ✅
-5. Exportación (CSV, JSON, enlace público) ✅ (ronda 1 del equipo de agentes; ver `.agents/`)
+5. Exportación (CSV, JSON, enlace público) ✅ — CSV/JSON retirados en la ronda 7 (ronda 1 del equipo de agentes; ver `.agents/`)
    - Ronda 2 del equipo ✅ (endurecimiento, revocación de sesiones, rendimiento del front, pruebas del cliente; ver `.agents/PLAN-R2.md` §5)
    - Ronda 3 del equipo ✅ (logout solo del dispositivo actual, CSV con `,` o `;` según el idioma del navegador, boundary de rutas; ver `.agents/PLAN-R3.md` §4)
    - Ronda 4 ✅ títulos en inglés: `user_anime.title_english` (NULL = sin consultar, '' = no tiene), inglés como principal y japonés en gris (`displayTitle`); relleno con `npm run db:backfill-titles` (ver `.agents/PLAN-R4.md`)
    - Ronda 5 ✅ idioma según el dispositivo (español/inglés) con selector ES/EN (ver `.agents/PLAN-R5.md`)
    - Ronda 6 ✅ estado de emisión con colores (`airingStatus`: en emisión / finalizado / próximamente) en el catálogo y la ficha (ver `.agents/PLAN-R6.md`)
+   - Ronda 7 ✅ se quitó la exportación CSV/JSON a pedido del usuario; se queda el enlace público (ver `.agents/PLAN-R7.md`)
