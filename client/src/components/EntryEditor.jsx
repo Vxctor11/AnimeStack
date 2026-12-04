@@ -1,12 +1,14 @@
 import { useId, useState } from 'react'
 import { api } from '../api/client.js'
-import { SCORES, STATUSES, countsEpisodes } from '../lib/status.js'
+import { useT } from '../context/LanguageContext.jsx'
+import { SCORES, STATUSES, countsEpisodes, statusLabel } from '../lib/status.js'
 import { displayTitle } from '../lib/titles.js'
 
 // Controles de un anime que ya está en mi lista: estado, episodios, puntuación y quitar.
 // onChange(entryActualizada) tras guardar, u onChange(null) si se quitó de la lista.
 export default function EntryEditor({ entry, onChange }) {
   const id = useId()
+  const t = useT()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [episodesDraft, setEpisodesDraft] = useState(null) // null = sin editar
@@ -40,25 +42,25 @@ export default function EntryEditor({ entry, onChange }) {
     const n = Number(draft)
     if (draft === '' || n === entry.episodesWatched) return
     if (!Number.isInteger(n) || n < 0) {
-      setError('Escribe un número de episodios válido')
+      setError('entry.invalidEpisodes') // clave: se traduce al pintar
       return
     }
     run(() => api(path, { method: 'PATCH', body: { episodesWatched: n } }))
   }
 
   function remove() {
-    if (!window.confirm(`¿Quitar "${displayTitle(entry)}" de tus listas?`)) return
+    if (!window.confirm(t('entry.confirmRemove', { title: displayTitle(entry) }))) return
     run(() => api(path, { method: 'DELETE' }))
   }
 
   return (
     <div className="entry-editor" aria-busy={busy}>
       <div className="entry-row">
-        <label htmlFor={`${id}-status`}>Estado</label>
+        <label htmlFor={`${id}-status`}>{t('entry.status')}</label>
         <select id={`${id}-status`} value={entry.status} disabled={busy} onChange={(e) => changeStatus(e.target.value)}>
           {STATUSES.map((s) => (
             <option key={s.value} value={s.value}>
-              {s.label}
+              {statusLabel(s.value, t)}
             </option>
           ))}
         </select>
@@ -66,7 +68,7 @@ export default function EntryEditor({ entry, onChange }) {
 
       {countsEpisodes(entry.status) && (
         <div className="entry-row">
-          <label htmlFor={`${id}-episodes`}>Episodios</label>
+          <label htmlFor={`${id}-episodes`}>{t('entry.episodes')}</label>
           <div className="episode-counter">
             <input
               id={`${id}-episodes`}
@@ -87,7 +89,7 @@ export default function EntryEditor({ entry, onChange }) {
                 className="btn btn-primary btn-small"
                 onClick={plusOne}
                 disabled={busy || finished}
-                aria-label="Sumar un episodio visto"
+                aria-label={t('entry.addOne')}
               >
                 +1
               </button>
@@ -98,15 +100,15 @@ export default function EntryEditor({ entry, onChange }) {
 
       {finished && (
         <button type="button" className="btn btn-secondary btn-small entry-finish" onClick={() => changeStatus('watched')} disabled={busy}>
-          ¿Terminaste? Pasar a Visto
+          {t('entry.finish')}
         </button>
       )}
 
       {entry.status !== 'plan_to_watch' && (
         <div className="entry-row">
-          <label htmlFor={`${id}-score`}>Puntuación</label>
+          <label htmlFor={`${id}-score`}>{t('entry.score')}</label>
           <select id={`${id}-score`} value={entry.score ?? ''} disabled={busy} onChange={(e) => changeScore(e.target.value)}>
-            <option value="">Sin puntuar</option>
+            <option value="">{t('entry.noScore')}</option>
             {SCORES.map((n) => (
               <option key={n} value={n}>
                 {n}
@@ -117,12 +119,12 @@ export default function EntryEditor({ entry, onChange }) {
       )}
 
       <button type="button" className="btn-link entry-remove" onClick={remove} disabled={busy}>
-        Quitar de mis listas
+        {t('entry.remove')}
       </button>
 
       {error && (
         <p className="field-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>

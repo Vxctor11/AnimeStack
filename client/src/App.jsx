@@ -12,6 +12,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { ErrorMessage, Loader } from './components/Feedback.jsx'
 import NavBar from './components/NavBar.jsx'
 import { ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards.jsx'
+import { useT } from './context/LanguageContext.jsx'
 
 // Cada página se descarga la primera vez que se visita.
 const AnimePage = lazy(() => import('./pages/AnimePage.jsx'))
@@ -28,12 +29,10 @@ const SearchPage = lazy(() => import('./pages/SearchPage.jsx'))
 const SharedListPage = lazy(() => import('./pages/SharedListPage.jsx'))
 
 // Si una página no se puede descargar o dibujar. Recargar también trae los archivos de un deploy nuevo.
-const pageError = (
-  <ErrorMessage
-    message="No se pudo mostrar la página. Revisa tu conexión y vuelve a intentarlo."
-    onRetry={() => window.location.reload()}
-  />
-)
+function PageError() {
+  const t = useT()
+  return <ErrorMessage message={t('error.page')} onRetry={() => window.location.reload()} />
+}
 
 export default function App() {
   const { pathname } = useLocation()
@@ -41,7 +40,7 @@ export default function App() {
     <>
       <NavBar />
       <main className="container">
-        <ErrorBoundary resetKey={pathname} fallback={pageError}>
+        <ErrorBoundary resetKey={pathname} fallback={<PageError />}>
           <Suspense fallback={<Loader />}>
             <Routes>
               <Route element={<PublicOnlyRoute />}>

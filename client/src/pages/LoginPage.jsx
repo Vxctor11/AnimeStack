@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useT } from '../context/LanguageContext.jsx'
 import FormField from '../components/FormField.jsx'
 
 export default function LoginPage() {
   const { login } = useAuth()
+  const t = useT()
   const navigate = useNavigate()
   const location = useLocation()
   const [form, setForm] = useState({ login: '', password: '' })
@@ -16,9 +18,10 @@ export default function LoginPage() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    // Claves: se traducen al pintar. Las del servidor ya llegan traducidas y t() no las toca.
     const nextErrors = {}
-    if (!form.login.trim()) nextErrors.login = 'Escribe tu email o tu nombre de usuario'
-    if (!form.password) nextErrors.password = 'Escribe tu contraseña'
+    if (!form.login.trim()) nextErrors.login = 'auth.loginRequired'
+    if (!form.password) nextErrors.password = 'auth.passwordRequired'
     setErrors(nextErrors)
     setFormError(null)
     if (Object.keys(nextErrors).length) return
@@ -36,7 +39,7 @@ export default function LoginPage() {
 
   return (
     <section className="auth-card">
-      <h1>Iniciar sesión</h1>
+      <h1>{t('auth.loginTitle')}</h1>
       <form onSubmit={handleSubmit} noValidate>
         {formError && (
           <p className="form-error" role="alert">
@@ -45,30 +48,30 @@ export default function LoginPage() {
         )}
         <FormField
           id="login"
-          label="Email o nombre de usuario"
+          label={t('auth.loginField')}
           type="text"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
           value={form.login}
           onChange={update}
-          error={errors.login}
+          error={errors.login && t(errors.login)}
         />
         <FormField
           id="password"
-          label="Contraseña"
+          label={t('auth.password')}
           type="password"
           autoComplete="current-password"
           value={form.password}
           onChange={update}
-          error={errors.password}
+          error={errors.password && t(errors.password)}
         />
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-          {submitting ? 'Entrando…' : 'Entrar'}
+          {t(submitting ? 'auth.loggingIn' : 'auth.loginSubmit')}
         </button>
       </form>
       <p className="auth-switch">
-        ¿No tienes cuenta? <Link to="/registro">Crea una</Link>
+        {t('auth.noAccount')} <Link to="/registro">{t('auth.createOne')}</Link>
       </p>
     </section>
   )

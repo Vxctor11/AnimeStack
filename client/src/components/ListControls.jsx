@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { api } from '../api/client.js'
+import { useT } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
-import { STATUSES } from '../lib/status.js'
+import { STATUSES, statusLabel } from '../lib/status.js'
 import EntryEditor from './EntryEditor.jsx'
 import { ErrorMessage, Loader } from './Feedback.jsx'
 
 // Bloque "Mi lista" de la ficha de un anime.
 export default function ListControls({ malId }) {
+  const t = useT()
   const { data, error, loading, reload, setData } = useApi(`/me/list/${malId}`)
   const [adding, setAdding] = useState(null)
   const [addError, setAddError] = useState(null)
@@ -26,13 +28,13 @@ export default function ListControls({ malId }) {
 
   return (
     <section className="list-controls" aria-labelledby="list-controls-title">
-      <h2 id="list-controls-title">Mi lista</h2>
-      {loading && <Loader text="Cargando tu lista…" />}
+      <h2 id="list-controls-title">{t('list.title')}</h2>
+      {loading && <Loader text={t('list.loading')} />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
       {data?.entry && <EntryEditor entry={data.entry} onChange={(entry) => setData(() => ({ entry }))} />}
       {data && !data.entry && (
         <>
-          <p className="muted">Agrégalo a una de tus listas:</p>
+          <p className="muted">{t('list.addPrompt')}</p>
           <div className="add-buttons">
             {STATUSES.map((s) => (
               <button
@@ -42,7 +44,7 @@ export default function ListControls({ malId }) {
                 onClick={() => add(s.value)}
                 disabled={adding !== null}
               >
-                {adding === s.value ? 'Agregando…' : s.label}
+                {adding === s.value ? t('list.adding') : statusLabel(s.value, t)}
               </button>
             ))}
           </div>

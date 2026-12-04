@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useT } from '../context/LanguageContext.jsx'
 
 // Vista previa para ajustar el avatar antes de subirlo: arrastrar para mover,
 // deslizador / rueda / botones para agrandar o encoger, y Cancelar o Guardar.
@@ -43,6 +44,7 @@ async function renderBlob(img, scale, offset) {
 }
 
 export default function AvatarCropper({ image, onCancel, onConfirm }) {
+  const t = useT()
   const dialogRef = useRef(null)
   const dragRef = useRef(null)
   const viewRef = useRef(null)
@@ -132,8 +134,8 @@ export default function AvatarCropper({ image, onCancel, onConfirm }) {
 
   return (
     <dialog ref={dialogRef} className="cropper-dialog" aria-labelledby="cropper-title" onCancel={handleCancelEvent}>
-      <h2 id="cropper-title">Ajusta tu foto</h2>
-      <p className="muted small">Arrastra para mover la imagen y usa el control para agrandarla o encogerla.</p>
+      <h2 id="cropper-title">{t('cropper.title')}</h2>
+      <p className="muted small">{t('cropper.help')}</p>
 
       <div
         ref={viewRef}
@@ -141,7 +143,7 @@ export default function AvatarCropper({ image, onCancel, onConfirm }) {
         style={{ width: VIEW, height: VIEW }}
         tabIndex={0}
         role="application"
-        aria-label="Vista previa del avatar. Flechas para mover, + y − para cambiar el tamaño."
+        aria-label={t('cropper.preview')}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={() => (dragRef.current = null)}
@@ -158,11 +160,11 @@ export default function AvatarCropper({ image, onCancel, onConfirm }) {
       </div>
 
       <div className="cropper-zoom">
-        <button type="button" className="btn btn-secondary btn-small" onClick={() => zoomTo(scale / ZOOM_STEP)} aria-label="Encoger">
+        <button type="button" className="btn btn-secondary btn-small" onClick={() => zoomTo(scale / ZOOM_STEP)} aria-label={t('cropper.zoomOut')}>
           −
         </button>
         <label htmlFor="cropper-zoom-range" className="visually-hidden">
-          Tamaño
+          {t('cropper.size')}
         </label>
         <input
           id="cropper-zoom-range"
@@ -171,10 +173,10 @@ export default function AvatarCropper({ image, onCancel, onConfirm }) {
           max={maxScale}
           step="any"
           value={scale}
-          aria-valuetext={`${percent} %`}
+          aria-valuetext={t('cropper.percent', { percent })}
           onChange={(e) => zoomTo(Number(e.target.value))}
         />
-        <button type="button" className="btn btn-secondary btn-small" onClick={() => zoomTo(scale * ZOOM_STEP)} aria-label="Agrandar">
+        <button type="button" className="btn btn-secondary btn-small" onClick={() => zoomTo(scale * ZOOM_STEP)} aria-label={t('cropper.zoomIn')}>
           +
         </button>
       </div>
@@ -186,7 +188,7 @@ export default function AvatarCropper({ image, onCancel, onConfirm }) {
           setOffset({ x: 0, y: 0 })
         }}
       >
-        Restablecer
+        {t('cropper.reset')}
       </button>
 
       {error && (
@@ -197,10 +199,10 @@ export default function AvatarCropper({ image, onCancel, onConfirm }) {
 
       <div className="cropper-actions">
         <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>
-          Cancelar
+          {t('common.cancel')}
         </button>
         <button type="button" className="btn btn-primary" onClick={save} disabled={busy}>
-          {busy ? 'Guardando…' : 'Guardar foto'}
+          {t(busy ? 'common.saving' : 'cropper.save')}
         </button>
       </div>
     </dialog>

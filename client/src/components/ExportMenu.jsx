@@ -1,6 +1,8 @@
 import { useId, useState } from 'react'
 import { downloadFile } from '../api/client.js'
+import { useT } from '../context/LanguageContext.jsx'
 import { csvSeparator } from '../lib/csv.js'
+import { statusLabel } from '../lib/status.js'
 
 const FORMATS = [
   { value: 'csv', label: 'CSV' },
@@ -10,6 +12,7 @@ const FORMATS = [
 // Descarga mi lista: la pestaña que estoy viendo o todo.
 export default function ExportMenu({ status }) {
   const id = useId()
+  const t = useT()
   const [scope, setScope] = useState('tab')
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
@@ -31,11 +34,11 @@ export default function ExportMenu({ status }) {
   }
 
   return (
-    <section className="export-menu" aria-label="Exportar mi lista">
-      <label htmlFor={`${id}-scope`}>Exportar</label>
+    <section className="export-menu" aria-label={t('export.section')}>
+      <label htmlFor={`${id}-scope`}>{t('export.label')}</label>
       <select id={`${id}-scope`} value={scope} onChange={(e) => setScope(e.target.value)}>
-        <option value="tab">Solo «{status.label}»</option>
-        <option value="all">Toda la lista</option>
+        <option value="tab">{t('list.only', { status: statusLabel(status.value, t) })}</option>
+        <option value="all">{t('list.all')}</option>
       </select>
       {FORMATS.map((f) => (
         <button
@@ -45,7 +48,7 @@ export default function ExportMenu({ status }) {
           onClick={() => download(f.value)}
           disabled={busy !== null}
         >
-          {busy === f.value ? 'Descargando…' : `Exportar ${f.label}`}
+          {busy === f.value ? t('export.downloading') : t('export.format', { format: f.label })}
         </button>
       ))}
       {error && (

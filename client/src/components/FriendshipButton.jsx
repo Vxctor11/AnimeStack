@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client.js'
+import { useT } from '../context/LanguageContext.jsx'
 
 // Acciones de amistad según la relación con "username":
 // none → Agregar · pending_sent → Cancelar · pending_received → Aceptar / Rechazar
 // friends → Comparar gustos / Eliminar · self → nada.
 export default function FriendshipButton({ username, friendship, onChange, compact = false }) {
+  const t = useT()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -30,7 +32,7 @@ export default function FriendshipButton({ username, friendship, onChange, compa
       return none
     })
   const unfriend = () => {
-    if (!window.confirm(`¿Eliminar a ${username} de tus amigos?`)) return
+    if (!window.confirm(t('friendship.confirmRemove', { username }))) return
     run(async () => {
       await api(`/friends/${encodeURIComponent(username)}`, { method: 'DELETE' })
       return none
@@ -43,16 +45,16 @@ export default function FriendshipButton({ username, friendship, onChange, compa
     case 'none':
       content = (
         <button type="button" className={`btn btn-primary${size}`} onClick={send} disabled={busy}>
-          {busy ? 'Enviando…' : 'Agregar amigo'}
+          {t(busy ? 'friendship.sending' : 'friendship.add')}
         </button>
       )
       break
     case 'pending_sent':
       content = (
         <>
-          <span className="friend-badge">Solicitud enviada</span>
+          <span className="friend-badge">{t('friendship.sent')}</span>
           <button type="button" className={`btn btn-secondary${size}`} onClick={removeRequest} disabled={busy}>
-            Cancelar
+            {t('common.cancel')}
           </button>
         </>
       )
@@ -61,10 +63,10 @@ export default function FriendshipButton({ username, friendship, onChange, compa
       content = (
         <>
           <button type="button" className={`btn btn-primary${size}`} onClick={accept} disabled={busy}>
-            Aceptar
+            {t('friendship.accept')}
           </button>
           <button type="button" className={`btn btn-secondary${size}`} onClick={removeRequest} disabled={busy}>
-            Rechazar
+            {t('friendship.reject')}
           </button>
         </>
       )
@@ -73,11 +75,11 @@ export default function FriendshipButton({ username, friendship, onChange, compa
       content = (
         <>
           <Link to={`/amigos/${encodeURIComponent(username)}/comparar`} className={`btn btn-primary${size}`}>
-            Comparar gustos
+            {t('friendship.compare')}
           </Link>
           {!compact && (
             <button type="button" className="btn-link" onClick={unfriend} disabled={busy}>
-              Eliminar amigo
+              {t('friendship.remove')}
             </button>
           )}
         </>

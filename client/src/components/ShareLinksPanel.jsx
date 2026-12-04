@@ -1,13 +1,15 @@
 import { useId, useState } from 'react'
 import { api } from '../api/client.js'
+import { useI18n, useT } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { formatDate } from '../lib/format.js'
 import { STATUSES, statusLabel } from '../lib/status.js'
 import { EmptyState, ErrorMessage, Loader } from './Feedback.jsx'
 
-const scopeLabel = (status) => (status ? `Solo «${statusLabel(status)}»` : 'Toda la lista')
+const scopeLabel = (status, t) => (status ? t('list.only', { status: statusLabel(status, t) }) : t('list.all'))
 
 function ShareLinkRow({ link, onRevoked, onStale }) {
+  const { t, lang } = useI18n()
   const id = useId()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -21,12 +23,12 @@ function ShareLinkRow({ link, onRevoked, onStale }) {
       await navigator.clipboard.writeText(fullUrl)
       setCopied(true)
     } catch {
-      setError('No se pudo copiar. Selecciona el enlace y cópialo a mano.')
+      setError('share.copyError') // clave: se traduce al pintar
     }
   }
 
   async function revoke() {
-    if (!window.confirm('¿Revocar este enlace? Quien lo tenga dejará de ver tu lista.')) return
+    if (!window.confirm(t('share.confirmRevoke'))) return
     setBusy(true)
     setError(null)
     try {
@@ -44,29 +46,29 @@ function ShareLinkRow({ link, onRevoked, onStale }) {
   return (
     <li className="share-link">
       <p className="share-link-meta">
-        <strong>{scopeLabel(link.statusFilter)}</strong>
+        <strong>{scopeLabel(link.statusFilter, t)}</strong>
         <span className="muted small">
-          Creado el {formatDate(link.createdAt)}
-          {revoked && ` · Revocado el ${formatDate(link.revokedAt)}`}
+          {t('share.createdOn', { date: formatDate(link.createdAt, lang) })}
+          {revoked && ` · ${t('share.revokedOn', { date: formatDate(link.revokedAt, lang) })}`}
         </span>
       </p>
       {!revoked && (
         <div className="share-link-actions">
           <label htmlFor={`${id}-url`} className="visually-hidden">
-            Enlace público
+            {t('share.url')}
           </label>
           <input id={`${id}-url`} type="text" readOnly value={fullUrl} onFocus={(e) => e.target.select()} />
           <button type="button" className="btn btn-secondary btn-small" onClick={copy}>
-            {copied ? '¡Copiado!' : 'Copiar'}
+            {t(copied ? 'share.copied' : 'share.copy')}
           </button>
           <button type="button" className="btn-link" onClick={revoke} disabled={busy}>
-            {busy ? 'Revocando…' : 'Revocar'}
+            {t(busy ? 'share.revoking' : 'share.revoke')}
           </button>
         </div>
       )}
       {error && (
         <p className="field-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
     </li>
@@ -76,6 +78,7 @@ function ShareLinkRow({ link, onRevoked, onStale }) {
 // Crear, copiar y revocar enlaces de solo lectura a mi lista.
 export default function ShareLinksPanel() {
   const id = useId()
+  const t = useT()
   const [open, setOpen] = useState(false)
   // La lista de enlaces solo se pide cuando se abre el panel.
   const { data, error, loading, reload, setData } = useApi(open ? '/me/share-links' : null)
@@ -104,25 +107,25 @@ export default function ShareLinksPanel() {
 
   return (
     <details className="share-panel" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Enlaces públicos</summary>
-      <p className="muted small">Cualquiera con el enlace puede ver tu lista, sin cuenta. No muestra tu correo.</p>
+      <summary>{t('share.title')}</summary>
+      <p className="muted small">{t('share.help')}</p>
 
-      {loading && <Loader text="Cargando tus enlaces…" />}
+      {loading && <Loader text={t('share.loading')} />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
       {data && (
         <>
           <form className="share-create" onSubmit={create}>
-            <label htmlFor={`${id}-status`}>Compartir</label>
+            <label htmlFor={`${id}-status`}>{t('share.label')}</label>
             <select id={`${id}-status`} value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">Toda la lista</option>
+              <option value="">{t('list.all')}</option>
               {STATUSES.map((s) => (
                 <option key={s.value} value={s.value}>
-                  Solo «{s.label}»
+                  {scopeLabel(s.value, t)}
                 </option>
               ))}
             </select>
             <button type="submit" className="btn btn-primary btn-small" disabled={creating}>
-              {creating ? 'Creando…' : 'Crear enlace'}
+              {t(creating ? 'share.creating' : 'share.create')}
             </button>
           </form>
           {createError && (
@@ -131,7 +134,7 @@ export default function ShareLinksPanel() {
             </p>
           )}
           {data.items.length === 0 ? (
-            <EmptyState title="Aún no has creado ningún enlace" />
+            <EmptyState title={t('share.empty')} />
           ) : (
             <ul className="share-list">
               {data.items.map((link) => (

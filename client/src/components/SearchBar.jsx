@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api/client.js'
+import { useI18n } from '../context/LanguageContext.jsx'
 import { useDebouncedQuery } from '../hooks/useDebouncedQuery.js'
 import { formatScore, formatType } from '../lib/format.js'
 import { displayTitle } from '../lib/titles.js'
@@ -9,7 +10,6 @@ import OriginalTitle from './OriginalTitle.jsx'
 const MIN_CHARS = 3
 const DEBOUNCE_MS = 500
 const MAX_SUGGESTIONS = 6
-export const SEARCH_TIP = 'Prueba separando las palabras (p. ej. «solo leveling») o con el título en japonés.'
 
 // Resultados ya pedidos en esta sesión: escribir lo mismo otra vez no gasta cuota.
 // Usa la misma búsqueda que la página de resultados (misma caché en el backend).
@@ -23,6 +23,7 @@ function fetchSuggestions(q, signal) {
 
 export default function SearchBar({ initialQuery = '' }) {
   const navigate = useNavigate()
+  const { t, lang } = useI18n()
   const id = useId()
   const listId = `${id}-suggestions`
   const wrapperRef = useRef(null)
@@ -58,7 +59,7 @@ export default function SearchBar({ initialQuery = '' }) {
 
   function goToResults() {
     if (!trimmed) {
-      setError('Escribe el nombre de un anime')
+      setError('search.required') // clave: se traduce al pintar
       return
     }
     setError(null)
@@ -105,14 +106,14 @@ export default function SearchBar({ initialQuery = '' }) {
     <form className="search-bar" role="search" onSubmit={handleSubmit} ref={wrapperRef}>
       <div className="search-combobox">
         <label htmlFor={`${id}-input`} className="visually-hidden">
-          Buscar anime
+          {t('search.label')}
         </label>
         <input
           id={`${id}-input`}
           type="search"
           role="combobox"
           autoComplete="off"
-          placeholder="Buscar anime…"
+          placeholder={t('search.placeholder')}
           value={query}
           maxLength={100}
           aria-expanded={Boolean(showPanel && optionCount)}
@@ -131,14 +132,14 @@ export default function SearchBar({ initialQuery = '' }) {
           onKeyDown={handleKeyDown}
         />
         <span id={`${id}-hint`} className="visually-hidden">
-          Escribe al menos {MIN_CHARS} letras para ver sugerencias. Usa las flechas para elegir.
+          {t('search.hint', { count: MIN_CHARS })}
         </span>
 
         {showPanel && (
           <div className="search-panel">
             {suggestions.status === 'loading' && (
               <p className="search-panel-status" role="status">
-                <span className="spinner spinner-small" aria-hidden="true" /> Buscando…
+                <span className="spinner spinner-small" aria-hidden="true" /> {t('common.searching')}
               </p>
             )}
             {suggestions.status === 'error' && (
@@ -148,11 +149,11 @@ export default function SearchBar({ initialQuery = '' }) {
             )}
             {suggestions.status === 'done' && items.length === 0 && (
               <p className="search-panel-status search-panel-empty" role="status">
-                <span>Sin resultados para «{trimmed}».</span>
-                <span className="search-panel-tip">{SEARCH_TIP}</span>
+                <span>{t('search.noResultsFor', { query: trimmed })}</span>
+                <span className="search-panel-tip">{t('search.tip')}</span>
               </p>
             )}
-            <ul id={listId} role="listbox" aria-label="Sugerencias" hidden={items.length === 0}>
+            <ul id={listId} role="listbox" aria-label={t('search.suggestions')} hidden={items.length === 0}>
               {items.map((anime, i) => (
                 <li
                   key={anime.malId}
@@ -173,7 +174,7 @@ export default function SearchBar({ initialQuery = '' }) {
                     <span className="search-option-title">{displayTitle(anime)}</span>
                     <OriginalTitle anime={anime} />
                     <span className="search-option-meta">
-                      {[formatType(anime.type), anime.year, anime.score != null && `★ ${formatScore(anime.score)}`]
+                      {[formatType(anime.type, lang), anime.year, anime.score != null && `★ ${formatScore(anime.score, lang)}`]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
@@ -190,7 +191,7 @@ export default function SearchBar({ initialQuery = '' }) {
                   onClick={goToResults}
                   onPointerEnter={() => setActive(items.length)}
                 >
-                  Ver todos los resultados de «{trimmed}» →
+                  {t('search.seeAll', { query: trimmed })}
                 </li>
               )}
             </ul>
@@ -198,11 +199,11 @@ export default function SearchBar({ initialQuery = '' }) {
         )}
       </div>
       <button type="submit" className="btn btn-primary">
-        Buscar
+        {t('search.submit')}
       </button>
       {error && (
         <p id={`${id}-error`} className="field-error search-error">
-          {error}
+          {t(error)}
         </p>
       )}
     </form>

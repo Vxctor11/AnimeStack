@@ -1,5 +1,11 @@
 // Wrapper de fetch para hablar con el backend (/api, mismo origen).
+import { getLanguage } from '../i18n/language.js'
+import { translate } from '../i18n/translate.js'
+
 export const SESSION_EXPIRED_EVENT = 'animestack:session-expired'
+
+// Mensajes propios del front (los del servidor ya llegan traducidos).
+const message = (key, vars) => translate(getLanguage(), key, vars)
 
 class ApiError extends Error {
   constructor(status, message, fields) {
@@ -20,12 +26,14 @@ async function readJson(res) {
 
 // fetch contra /api que convierte los fallos de red y de estado en ApiError.
 async function request(path, init) {
+  // El backend traduce sus mensajes según el idioma activo (C-5).
+  const headers = { ...init?.headers, 'Accept-Language': getLanguage() }
   let res
   try {
-    res = await fetch(`/api${path}`, { ...init, credentials: 'include' })
+    res = await fetch(`/api${path}`, { ...init, headers, credentials: 'include' })
   } catch (err) {
     if (err.name === 'AbortError') throw err
-    throw new ApiError(0, 'No se pudo conectar con el servidor. Revisa tu conexión.')
+    throw new ApiError(0, message('error.network'))
   }
 
   if (!res.ok) {
@@ -34,7 +42,7 @@ async function request(path, init) {
     if (res.status === 401 && !path.startsWith('/auth/')) {
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
     }
-    throw new ApiError(res.status, data?.error ?? `Error del servidor (${res.status})`, data?.fields)
+    throw new ApiError(res.status, data?.error ?? message('error.server', { status: res.status }), data?.fields)
   }
   return res
 }
@@ -63,7 +71,7 @@ export async function downloadFile(path) {
   try {
     blob = await res.blob()
   } catch {
-    throw new ApiError(0, 'La descarga se interrumpió. Inténtalo de nuevo.')
+    throw new ApiError(0, message('error.download'))
   }
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useT } from '../context/LanguageContext.jsx'
 import { THEME_STORAGE_KEY } from '../lib/theme.js'
 
 // El tema inicial lo pone el script de index.html antes de pintar (sin destello).
@@ -7,6 +8,7 @@ function currentTheme() {
 }
 
 export default function ThemeToggle() {
+  const t = useT()
   const [theme, setTheme] = useState(currentTheme)
   const isDark = theme === 'dark'
 
@@ -26,8 +28,8 @@ export default function ThemeToggle() {
       type="button"
       className="theme-toggle"
       onClick={toggle}
-      aria-label={isDark ? 'Activar modo claro' : 'Activar modo oscuro'}
-      title={isDark ? 'Modo claro' : 'Modo oscuro'}
+      aria-label={t(isDark ? 'theme.toLight' : 'theme.toDark')}
+      title={t(isDark ? 'theme.light' : 'theme.dark')}
     >
       <span aria-hidden="true">{isDark ? '☀️' : '🌙'}</span>
     </button>

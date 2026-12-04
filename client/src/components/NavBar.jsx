@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useT } from '../context/LanguageContext.jsx'
+import LanguageSelector from './LanguageSelector.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import UserAvatar from './UserAvatar.jsx'
 
 export default function NavBar() {
   const { user, logout } = useAuth()
+  const t = useT()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -35,6 +38,13 @@ export default function NavBar() {
   }, [menuOpen])
 
   const menuClass = menuOpen ? 'nav-links nav-menu open' : 'nav-links nav-menu'
+  // Idioma y tema, juntos en los dos menús.
+  const preferences = (
+    <div className="nav-prefs">
+      <LanguageSelector />
+      <ThemeToggle />
+    </div>
+  )
 
   // Publica el alto real de la barra (--navbar-height) para que lo fijo debajo
   // (la columna de noticias) se coloque justo bajo ella, aunque cambie de tamaño.
@@ -73,7 +83,7 @@ export default function NavBar() {
   return (
     <header ref={headerRef} className={scrolled ? 'navbar navbar-scrolled' : 'navbar'}>
       <div className="navbar-inner">
-        <Link to="/" className="brand" aria-label="AnimeStack, ir al inicio">
+        <Link to="/" className="brand" aria-label={t('nav.home')}>
           <img src="/logo-emblem.png" alt="" width="40" height="40" className="brand-logo" />
           <span className="brand-name" aria-hidden="true">
             Anime<span className="brand-accent">Stack</span>
@@ -87,36 +97,36 @@ export default function NavBar() {
           aria-controls="nav-menu"
           onClick={() => setMenuOpen((open) => !open)}
         >
-          Menú
+          {t('nav.menu')}
         </button>
         {user ? (
-          <nav id="nav-menu" className={menuClass} aria-label="Principal">
+          <nav id="nav-menu" className={menuClass} aria-label={t('nav.main')}>
             <NavLink to="/" end>
-              Explorar
+              {t('nav.explore')}
             </NavLink>
-            <NavLink to="/mi-lista">Mi lista</NavLink>
-            <NavLink to="/noticias">Noticias</NavLink>
-            <NavLink to="/amigos">Amigos</NavLink>
-            <ThemeToggle />
-            <NavLink to={`/u/${encodeURIComponent(user.username)}`} className="nav-user" title="Mi perfil">
+            <NavLink to="/mi-lista">{t('nav.myList')}</NavLink>
+            <NavLink to="/noticias">{t('nav.news')}</NavLink>
+            <NavLink to="/amigos">{t('nav.friends')}</NavLink>
+            {preferences}
+            <NavLink to={`/u/${encodeURIComponent(user.username)}`} className="nav-user" title={t('nav.profile')}>
               <UserAvatar username={user.username} src={user.avatarUrl} size={28} />
               <span>@{user.username}</span>
             </NavLink>
             <button type="button" className="btn btn-secondary btn-small" onClick={handleLogout} disabled={busy}>
-              {busy ? 'Saliendo…' : 'Cerrar sesión'}
+              {t(busy ? 'nav.loggingOut' : 'nav.logout')}
             </button>
           </nav>
         ) : (
-          <nav id="nav-menu" className={menuClass} aria-label="Cuenta">
-            <NavLink to="/login">Iniciar sesión</NavLink>
-            <NavLink to="/registro">Crear cuenta</NavLink>
-            <ThemeToggle />
+          <nav id="nav-menu" className={menuClass} aria-label={t('nav.account')}>
+            <NavLink to="/login">{t('nav.login')}</NavLink>
+            <NavLink to="/registro">{t('nav.register')}</NavLink>
+            {preferences}
           </nav>
         )}
       </div>
       {error && (
         <p className="navbar-error" role="alert">
-          No se pudo cerrar la sesión: {error}
+          {t('nav.logoutError', { error })}
         </p>
       )}
     </header>

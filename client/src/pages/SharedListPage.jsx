@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
+import { useT } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { countsEpisodes, statusLabel } from '../lib/status.js'
 import { displayTitle } from '../lib/titles.js'
@@ -8,16 +9,17 @@ import OriginalTitle from '../components/OriginalTitle.jsx'
 // Lista compartida por enlace público: solo lectura y sin sesión. Las fichas de anime
 // exigen sesión, por eso las tarjetas no son enlaces.
 export default function SharedListPage() {
+  const t = useT()
   const { token } = useParams()
   const { data, error, loading, reload } = useApi(`/public/share/${encodeURIComponent(token)}`)
 
-  if (loading) return <Loader text="Cargando la lista…" />
+  if (loading) return <Loader text={t('shared.loading')} />
   if (error?.status === 404) {
     return (
       <section className="page">
-        <EmptyState title="Este enlace no existe o fue revocado">
-          <p>Pide un enlace nuevo a quien te lo compartió.</p>
-          <Link to="/">Ir a AnimeStack</Link>
+        <EmptyState title={t('shared.gone')}>
+          <p>{t('shared.askNew')}</p>
+          <Link to="/">{t('shared.goHome')}</Link>
         </EmptyState>
       </section>
     )
@@ -26,10 +28,12 @@ export default function SharedListPage() {
 
   return (
     <section className="page">
-      <h1>La lista de @{data.owner.username}</h1>
-      <p className="muted">{data.statusFilter ? `Solo «${statusLabel(data.statusFilter)}»` : 'Lista completa'}</p>
+      <h1>{t('shared.title', { username: data.owner.username })}</h1>
+      <p className="muted">
+        {data.statusFilter ? t('list.only', { status: statusLabel(data.statusFilter, t) }) : t('shared.complete')}
+      </p>
       {data.items.length === 0 ? (
-        <EmptyState title="No hay animes en esta lista" />
+        <EmptyState title={t('shared.empty')} />
       ) : (
         <ul className="anime-grid">
           {data.items.map((item) => (
@@ -38,10 +42,10 @@ export default function SharedListPage() {
                 {item.imageUrl ? (
                   <img src={item.imageUrl} alt="" loading="lazy" width="225" height="320" />
                 ) : (
-                  <span className="cover-placeholder" aria-hidden="true">Sin imagen</span>
+                  <span className="cover-placeholder" aria-hidden="true">{t('common.noImage')}</span>
                 )}
                 {item.score != null && (
-                  <span className="anime-card-score" role="img" aria-label={`Su nota: ${item.score}`}>
+                  <span className="anime-card-score" role="img" aria-label={t('shared.theirScore', { score: item.score })}>
                     ★ {item.score}
                   </span>
                 )}
@@ -49,8 +53,9 @@ export default function SharedListPage() {
               <p className="anime-card-title">{displayTitle(item)}</p>
               <OriginalTitle anime={item} />
               <p className="anime-card-meta">
-                {statusLabel(item.status)}
-                {countsEpisodes(item.status) && ` · ${item.episodesWatched} / ${item.episodesTotal ?? '?'} eps`}
+                {statusLabel(item.status, t)}
+                {countsEpisodes(item.status) &&
+                  ` · ${t('episodes.progress', { watched: item.episodesWatched, total: item.episodesTotal ?? '?' })}`}
               </p>
             </li>
           ))}
