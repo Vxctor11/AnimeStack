@@ -210,24 +210,46 @@ describe('errores traducidos', () => {
     });
   });
 
-  // .max(1024) sin clave propia: en zod v4 el { error } de z.string() vale para todos sus fallos,
-  // así que no sale el texto de zod en inglés (el texto, «obligatoria», es R5-B1, menor).
-  it('contraseña de más de 1024 caracteres en el login: el field sale del diccionario, no de zod', async () => {
+  // R5-B1 (corregido en f7ea399): .max(1024) con clave propia, validation.password.max.
+  // Antes el { error } general de z.string() lo tapaba y salía «La contraseña es obligatoria».
+  const TOO_LONG = { es: 'La contraseña es demasiado larga', en: 'Password is too long' };
+
+  it('[R5-B1] login: 1025 caracteres → «demasiado larga»; 1024 pasa la validación (401)', async () => {
     for (const lang of ['es', 'en']) {
-      const res = await request(app)
-        .post('/api/auth/login')
-        .set('Accept-Language', lang)
-        .send({ login: 'alguien', password: 'x'.repeat(1025) });
-      expect(res.status).toBe(400);
-      expect(matchesDictionary(lang, res.body.fields.password), res.body.fields.password).toBe(true);
+      const login = (password) => request(app).post('/api/auth/login').set('Accept-Language', lang).send({ login: 'alguien', password });
+      const long = await login('x'.repeat(1025));
+      expect(long.status).toBe(400);
+      expect(long.body.fields).toEqual({ password: TOO_LONG[lang] });
+      const limit = await login('x'.repeat(1024));
+      expect(limit.status).toBe(401);
+      expect(limit.body).toEqual({ error: lang === 'es' ? 'Usuario, email o contraseña incorrectos' : 'Wrong username, email or password' });
     }
+  });
+
+  it('[R5-B1] cambio de nombre: 1025 → «demasiado larga»; 1024 llega a comprobar la contraseña', async () => {
+    const agent = await newUser(app, 'renombrar');
+    for (const lang of ['es', 'en']) {
+      const rename = (password) => agent.patch('/api/me/account/username').set('Accept-Language', lang).send({ username: 'nuevo_nombre', password });
+      const long = await rename('x'.repeat(1025));
+      expect(long.status).toBe(400);
+      expect(long.body.fields).toEqual({ password: TOO_LONG[lang] });
+      const limit = await rename('x'.repeat(1024));
+      expect(limit.status).toBe(400);
+      expect(limit.body.fields).toEqual({ password: lang === 'es' ? 'La contraseña no es correcta' : 'The password is not correct' });
+    }
+  });
+
+  it('[R5-B1] contraseña vacía o que falta: sigue el mensaje de siempre', async () => {
+    const res = await request(app).post('/api/auth/login').set('Accept-Language', 'en').send({ login: 'alguien', password: '' });
+    expect(res.body.fields).toEqual({ password: 'Password is required' });
+    expect(matchesDictionary('en', res.body.fields.password)).toBe(true);
   });
 });
 
 describe('diccionarios', () => {
   it('es y en tienen exactamente las mismas claves', () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(es).sort());
-    expect(Object.keys(es).length).toBeGreaterThanOrEqual(96);
+    expect(Object.keys(es).length).toBeGreaterThanOrEqual(97);
   });
 
   it('cada clave tiene los mismos {marcadores} en los dos idiomas', () => {
