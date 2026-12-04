@@ -248,3 +248,9 @@ La opción tiene efecto: `mysql2` no la ignora.
 npm test
 DB_SSL_CA="$(cat ca.pem)" npm run db:migrate    # ca.pem y los datos de conexión: del servicio de Aiven
 ```
+
+---
+
+# BACK-14: compatibilidad con TiDB
+
+`891ad4b`: lectura con lock en `list.js` (500 en PUT simultáneos) y al contar enlaces en `shareLinks.js` (con snapshot al inicio se llegaba a 17 activos de 10); `npm test` 342/342 en MySQL, ambos fallos reproducidos con `START TRANSACTION WITH CONSISTENT SNAPSHOT` y corregidos, TiDB sin probar; coste solo en MySQL: con 10 usuarios distintos creando enlaces a la vez, un 5–9 % recibe 409 por gap locks (con 2 o 3, ninguno).
