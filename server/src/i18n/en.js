@@ -4,6 +4,7 @@ import { MAX_EPISODES } from '../validators/common.js';
 export const en = {
   'common.routeNotFound': 'Route not found',
   'common.invalidJson': 'The request body is not valid JSON',
+  'common.invalidBody': 'The request body is not valid',
   'common.tooLarge': 'The request is too large',
   'common.badUrl': 'The address is not valid',
   'common.unsupportedFormat': 'Unsupported request format',

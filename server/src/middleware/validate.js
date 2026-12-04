@@ -6,6 +6,10 @@ export function validate(schema, source = 'body') {
   return (req, res, next) => {
     const result = schema.safeParse(req[source] ?? {});
     if (!result.success) {
+      // Un cuerpo que no es un objeto (p. ej. un array) no tiene campos que señalar.
+      if (result.error.issues.some((issue) => issue.code === 'invalid_type' && issue.path.length === 0)) {
+        return next(new HttpError(400, 'common.invalidBody'));
+      }
       const fields = {};
       for (const issue of result.error.issues) {
         const key = issue.path.join('.') || '_';
