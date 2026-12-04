@@ -164,6 +164,9 @@ export default {
   'entry.finish': '¿Terminaste? Pasar a Visto',
   'entry.score': 'Puntuación',
   'entry.noScore': 'Sin puntuar',
+  'entry.oneStar': '1 estrella',
+  'entry.stars': '{count} estrellas',
+  'entry.clearScore': 'Quitar nota',
   'entry.remove': 'Quitar de mis listas',
   'entry.confirmRemove': '¿Quitar "{title}" de tus listas?',
 

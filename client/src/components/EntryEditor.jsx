@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
 import { api } from '../api/client.js'
 import { useT } from '../context/LanguageContext.jsx'
-import { SCORES, STATUSES, countsEpisodes, statusLabel } from '../lib/status.js'
+import { STATUSES, countsEpisodes, statusLabel } from '../lib/status.js'
 import { displayTitle } from '../lib/titles.js'
+import StarRating from './StarRating.jsx'
 
 // Controles de un anime que ya está en mi lista: estado, episodios, puntuación y quitar.
 // onChange(entryActualizada) tras guardar, u onChange(null) si se quitó de la lista.
@@ -32,8 +33,7 @@ export default function EntryEditor({ entry, onChange }) {
 
   const changeStatus = (status) => run(() => api(path, { method: 'PUT', body: { status } }))
   const plusOne = () => run(() => api(path, { method: 'PATCH', body: { delta: 1 } }))
-  const changeScore = (value) =>
-    run(() => api(path, { method: 'PATCH', body: { score: value === '' ? null : Number(value) } }))
+  const changeScore = (score) => run(() => api(path, { method: 'PATCH', body: { score } }))
 
   function saveEpisodes() {
     if (episodesDraft === null) return
@@ -104,19 +104,7 @@ export default function EntryEditor({ entry, onChange }) {
         </button>
       )}
 
-      {entry.status !== 'plan_to_watch' && (
-        <div className="entry-row">
-          <label htmlFor={`${id}-score`}>{t('entry.score')}</label>
-          <select id={`${id}-score`} value={entry.score ?? ''} disabled={busy} onChange={(e) => changeScore(e.target.value)}>
-            <option value="">{t('entry.noScore')}</option>
-            {SCORES.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+      {entry.status !== 'plan_to_watch' && <StarRating value={entry.score} disabled={busy} onRate={changeScore} />}
 
       <button type="button" className="btn-link entry-remove" onClick={remove} disabled={busy}>
         {t('entry.remove')}

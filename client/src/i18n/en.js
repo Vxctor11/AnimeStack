@@ -162,8 +162,11 @@ export default {
   'entry.addOne': 'Add one watched episode',
   'entry.invalidEpisodes': 'Enter a valid number of episodes',
   'entry.finish': 'Finished? Move to Watched',
-  'entry.score': 'Score',
+  'entry.score': 'Rating',
   'entry.noScore': 'Not rated',
+  'entry.oneStar': '1 star',
+  'entry.stars': '{count} stars',
+  'entry.clearScore': 'Clear rating',
   'entry.remove': 'Remove from my lists',
   'entry.confirmRemove': 'Remove "{title}" from your lists?',
 

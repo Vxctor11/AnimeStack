@@ -338,6 +338,121 @@
   align-self: flex-start;
 }
 
+/* ---------- Puntuación con estrellas ---------- */
+.star-rating {
+  --star: #b45309;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+:root[data-theme='dark'] .star-rating {
+  --star: #fbbf24;
+}
+
+.star-rating legend {
+  padding: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.star-rating-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+/* 40 px por estrella; en pantallas muy estrechas se encogen a lo ancho para caber las 5 */
+.star-rating-stars {
+  display: flex;
+  width: 200px;
+  max-width: 100%;
+}
+
+.star {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+}
+
+.star > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Vacía: solo contorno. Llena: relleno y contorno de color. */
+.star-outline {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.star[data-fill='full'] .star-outline,
+.star[data-fill='half'] .star-outline {
+  stroke: var(--star);
+}
+
+.star-fill {
+  fill: var(--star);
+}
+
+/* Los radios no se ven, pero siguen ahí para el teclado y los lectores de pantalla */
+.star input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+/* Cada mitad de la estrella es la zona de clic de su radio */
+.star label {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.star-half-left {
+  left: 0;
+}
+
+.star-half-right {
+  right: 0;
+}
+
+.star input:focus-visible + label {
+  outline: 3px solid var(--primary-text);
+  outline-offset: -1px;
+}
+
+.star-rating:disabled .star-rating-stars {
+  opacity: 0.6;
+}
+
+.star-rating:disabled label {
+  cursor: default;
+}
+
+.star-rating-value {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.btn-link.star-rating-clear {
+  color: var(--primary-text);
+  font-size: 0.85rem;
+}
+
 /* ---------- Mi lista ---------- */
 .my-list {
   list-style: none;
