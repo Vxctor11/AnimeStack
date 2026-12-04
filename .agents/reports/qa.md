@@ -547,3 +547,98 @@ Commit de código `b715588`. Leí el diff completo; lint y build pasan en la int
 | R4-F2 | INFO | `ComparePage.jsx` | `Array.prototype.toSorted` (ES2023) necesita Chrome 110+, Safari 16+ o Firefox 115+, y el orden repite el del servidor. Ya lo había anotado FRONT. | Ninguno. |
 
 **Sin verificar por QA:** la base de producción (TiDB) con el relleno real, y el catálogo rapidapi real con títulos en inglés.
+
+## Ronda 5 — idioma según el dispositivo (contrato C-5)
+
+Todo se verificó sobre la integración local de `feat/backend` @ `f7ea399`, `feat/frontend` @ `3fb5d97` y `feat/qa-tests`, armada en un worktree temporal que ya se borró. La base es `animestack_qa_test`; el E2E corre en `animestack_test`, con los puertos 3100 y 5180.
+
+### QA-20 · Pruebas (commits `a987e9b`, `5953783`, `bf3f7ba`, `b2e6301`, `5dd4b9b`)
+
+| Suite | Resultado | Nuevas |
+|---|---|---|
+| Servidor (Vitest + Supertest) | **441/441** | 38 en `server/tests/i18n.test.js` |
+| Cliente (Vitest + jsdom) | **109/109** | 29 en `client/tests/language.test.jsx` y 11 en `client/tests/english.test.jsx` |
+| E2E (Playwright, 375 y 1280 px) | **16/16** | 8 en `e2e/tests/language.spec.js`; además, el describe en-US de `export-flow.spec.js` ahora busca los textos en inglés |
+
+**Servidor:**
+- **Idioma elegido:**
+  - responden en español: sin cabecera, `''`, `es`, `ES`, `es-MX`, `'  es-AR'` y `es-ES,es;q=0.9,…`;
+  - responden en inglés: `en`, `en-US`, `fr`, `*`, `pt-BR,es;q=0.9` (cuenta solo el primero) y valores sin sentido.
+- **Cabeceras:** `Content-Language` y `Vary: Accept-Language` en las respuestas 2xx y 4xx; `Vary` conserva `Origin`.
+- **Mensajes traducidos en los dos idiomas:**
+  - 401, JSON mal formado, cuerpo que no es objeto (`common.invalidBody`, sin `fields`) y 413;
+  - los `fields` de zod: con formato incorrecto, ausentes y del tipo equivocado;
+  - un campo no permitido, con `{fields}`;
+  - las reglas de la lista, con `{total}` y `{max}`;
+  - la amistad, con `{username}`;
+  - un error del catálogo;
+  - el 404 público, con el token corto, inexistente o con `%XX` roto;
+  - el 429.
+- **R5-B1:** una contraseña de 1025 caracteres da «demasiado larga» en es y en, en el login y en el cambio de nombre; con 1024 caracteres pasa la validación.
+- **Diccionarios:** 97 claves con los mismos `{marcadores}` en es y en. Ningún texto está vacío, repite su clave, contiene `undefined` ni es igual en los dos idiomas. Al inglés no le quedan tildes, ñ, ¿ ni ¡.
+- **Escaneo de `server/src`:** toda cadena con forma de clave existe en el diccionario, y ningún `HttpError` ni `{ error: … }` lleva un texto fuera de él.
+
+**Cliente:**
+- **Detección:**
+  - el valor guardado en localStorage gana; un valor no válido se ignora;
+  - si no hay valor guardado, cuenta `navigator.languages[0]` y, si falta, `navigator.language`; si tampoco hay, inglés;
+  - con localStorage bloqueado no falla, y la elección dura en memoria.
+- **Selector:**
+  - marca el botón activo con `aria-pressed` y cada idioma lleva su propio `lang=`;
+  - la elección persiste al volver a montar y cambia `<html lang>`;
+  - un cambio en otra pestaña (evento `storage`) se aplica en esta.
+- **`Accept-Language`:** sale en `api()` (JSON y archivo, sin perder `Content-Type` ni `credentials`) y en `downloadFile`.
+- **Vistas en inglés sin restos en español:** login, registro, 404, Mi lista con y sin entradas (con el panel de enlaces) y la lista compartida con su 404. El detector se probó contra la versión en español y sí marca frases.
+- **Estados:** Watched, Watching, Plan to watch y Dropped (Visto, Viendo, Quiero ver y Abandonado en español) coinciden con las comillas de los mensajes de BACK-18.
+
+**E2E:**
+- **en-US:** la UI sale en inglés y `<html lang="en">`; el error real de login es «Wrong username, email or password»; Mi lista y sus pestañas salen en inglés; todas las peticiones a `/api` llevan `Accept-Language: en`.
+- **es-ES:** lo mismo en español.
+- **Selector:** en móvil está dentro del menú. Cambiar a Español en un dispositivo en inglés cambia la página al momento, se guarda, dura al recargar y las peticiones salen con `es`; después vuelve a inglés.
+- **Diseño:** no hay scroll horizontal en inglés.
+
+### QA-13 · Revisión de `feat/backend` @ `f7ea399` (BACK-18) — **APROBADO**
+
+Commits `bc220f3`, `3af3841` y `f7ea399`. Leí el diff completo.
+- **`language.js`:**
+  - va montado antes de `express.json`, así que los errores de parseo también salen traducidos;
+  - `res.vary` suma `Accept-Language` sin borrar `Origin`.
+- **`HttpError`:** guarda la clave; `.message` y `.fields` quedan en español (para los logs y las pruebas anteriores), y `body(lang)` traduce.
+- **zod:** los esquemas usan claves.
+  - `unrecognized_keys` se cambia por `validation.unknownField`.
+  - Un cuerpo que no es objeto da `common.invalidBody` (3af3841).
+  - Desde f7ea399, `.max(1024)` tiene clave propia.
+  - En zod v4, el `{ error }` de `z.string()` vale para todos sus fallos, así que ningún mensaje de zod sale en inglés.
+- **Límites de peticiones:** `message` es una función por petición, así que el 429 sale en el idioma de cada una.
+- **Catálogo:** `http.js` compara con `es[...]` para las constantes que usan otras pruebas.
+- Las 403 pruebas anteriores pasan sin cambios: los textos en español son idénticos.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R5-B1 | BAJA (ya existía) | `validators/auth.js` | `.max(1024)` sin clave, tapado por el `{ error }` general: una contraseña larga respondía «La contraseña es obligatoria». **Corregido en `f7ea399`** y cubierto con pruebas de 1024 y 1025 caracteres en es y en. | — |
+| R5-B2 | INFO | `i18n/index.js` (`translate`) | Si un `msg()` no trae un marcador que la clave pide, el texto sale con «undefined». Hoy todas las llamadas pasan los suyos (revisé las 7), y el front en ese caso deja `{x}`. | Opcional: dejar `{x}` como el front, o fallar en desarrollo. |
+| R5-B3 | INFO | `language.js` | Solo cuenta el primer idioma de la cabecera (`pt-BR,es;q=0.9` → en). Es lo que pide C-5 y coincide con el front (`navigator.languages[0]`). | Ninguno. |
+
+### QA-13 · Revisión de `feat/frontend` @ `3fb5d97` (FRONT-13 `37f2770` y FRONT-14 `cbcb103`) — **APROBADO**
+
+Leí el diff completo.
+- **`i18n/language.js`:** sigue el orden de C-5; tolera un localStorage bloqueado y no guarda nada hasta que se toca el selector.
+- **`LanguageProvider`:**
+  - envuelve también al `ErrorBoundary`, que lee el idioma por `contextType`;
+  - pone `<html lang>` y el `<title>`;
+  - escucha el evento `storage` de otras pestañas.
+- **`api/client.js`:** pone `Accept-Language` en todas las peticiones y descargas, y sus tres mensajes propios (conexión, servidor y descarga) usan el diccionario.
+- **`lib/format.js` y `lib/news.js`:** Intl por idioma y con caché; todas las llamadas a `format*` pasan `lang` (lo revisé con grep).
+- **Textos:** no queda ningún texto en español fuera de `es.js`. Lo revisé con grep de tildes y de palabras en JSX y atributos, y con las vistas renderizadas.
+- 290 claves con paridad es/en.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R5-F1 | INFO | `lib/status.js`, rutas | Las URL siguen en español (`/mi-lista?estado=visto`, `/compartida/…`, `/registro`) también con la UI en inglés. No rompe nada y mantiene los enlaces ya compartidos. | Ninguno en esta ronda. |
+| R5-F2 | INFO | aceptado por el Lead | Un mensaje del servidor que ya está en pantalla no se retraduce al cambiar de idioma; la notas en es salen con coma («8,50»); el separador del CSV sigue la región del navegador y no el selector. | Ninguno. |
+
+**Sin verificar por QA:** producción (Netlify, Render y TiDB) con navegadores reales en los dos idiomas; un lector de pantalla real con el selector.
