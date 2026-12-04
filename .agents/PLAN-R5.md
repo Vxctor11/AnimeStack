@@ -48,3 +48,12 @@ El front pone `<html lang>`, traduce el `<title>` y formatea fechas y números c
 BACK-18 ───────────────┐
 FRONT-13 ─► FRONT-14 ──┼─► QA-20 ─► Lead integra, E2E, push (producción) y prueba en los dos idiomas
 ```
+
+## 4. Cierre de la ronda 5 (Lead, 2026-12-04)
+
+Integrada en `main` y en producción: feat/backend (`8cadebc`, BACK-18 + R5-B1), feat/frontend (`0198ab1`, FRONT-13/14) y feat/qa-tests (`a5152f5`, QA-20). QA-13 dio APROBADO a las dos ramas de código.
+
+Verificación en `main`: server 441/441, client 109/109, lint y build OK (JS principal 271 → 225 kB), E2E 16/16 (es-ES y en-US, 375 y 1280 px). En producción: el login sin datos responde en español con `es`, en inglés con `en` y en inglés con `fr`; `Content-Language` y `Vary: Accept-Language` presentes; el bundle publicado trae los dos diccionarios. La regla de idioma de `CLAUDE.md` quedó actualizada.
+
+Abiertos (INFO, aceptados): R5-B2 (`translate()` del back muestra «undefined» si falta un marcador; hoy no ocurre), R5-B3 (solo cuenta el primer idioma de la cabecera, como pide C-5), R5-F1 (las URL siguen en español: `/mi-lista`, `/registro`, `/compartida`) y las notas de FRONT (notas con coma en español, `<title>` fijo, separador del CSV según el navegador, un mensaje ya mostrado no se retraduce).
+

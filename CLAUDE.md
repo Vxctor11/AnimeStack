@@ -13,7 +13,7 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 
 ## Reglas
 
-- UI y mensajes al usuario en español; código, tablas y columnas en inglés.
+- UI y mensajes al usuario en español e inglés (C-5, ronda 5): el front elige el idioma con `localStorage['animestack_lang']` (selector ES/EN en la barra) → `navigator.languages` (`es*` → es) → en, y lo manda en `Accept-Language`; el back traduce con `server/src/i18n` (sin cabecera → es). Todo texto nuevo va en los diccionarios es/en de los dos lados, con las mismas claves. Código, tablas y columnas en inglés.
 - Catálogo con dos proveedores intercambiables (`CATALOG_PROVIDER` en `.env`): `jikan` (por defecto: `/anime?q=`, `/seasons/now`, `/top/anime`, `/anime/{id}/full`, `/anime/{id}/news`) o `rapidapi` (myanimelist5, ~250 peticiones/mes gratis; sin noticias por anime → se filtran del RSS de ANN). Ambos en `server/src/services/catalog/`, normalizados al mismo modelo. Toda llamada sale del backend: cola con límite, caché en memoria de 10–30 min, reintento con backoff ante 429/503.
 - api.jikan.moe está caído (rechaza conexiones desde cualquier red, comprobado el 2026-12-02): el `.env` local usa `CATALOG_PROVIDER=rapidapi`. Volver a `jikan` cuando https://api.jikan.moe/v4/anime/1 responda.
 - Noticias generales: RSS de Anime News Network, parseado en el backend, caché de 30 min.
@@ -46,3 +46,4 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
    - Ronda 2 del equipo ✅ (endurecimiento, revocación de sesiones, rendimiento del front, pruebas del cliente; ver `.agents/PLAN-R2.md` §5)
    - Ronda 3 del equipo ✅ (logout solo del dispositivo actual, CSV con `,` o `;` según el idioma del navegador, boundary de rutas; ver `.agents/PLAN-R3.md` §4)
    - Ronda 4 ✅ títulos en inglés: `user_anime.title_english` (NULL = sin consultar, '' = no tiene), inglés como principal y japonés en gris (`displayTitle`); relleno con `npm run db:backfill-titles` (ver `.agents/PLAN-R4.md`)
+   - Ronda 5 ✅ idioma según el dispositivo (español/inglés) con selector ES/EN (ver `.agents/PLAN-R5.md`)
