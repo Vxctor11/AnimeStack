@@ -59,13 +59,17 @@ test('lista: registro → buscar → Viendo → +1 ×2 → Visto 9 → Mi lista 
     await expect(episodes).toHaveValue('2')
   })
 
+  // Ronda 8 (C-7): la nota se elige con estrellas; 9 = la mitad izquierda de la 5.ª («4,5 estrellas»).
   await test.step('pasar a Visto con nota 9', async () => {
     await status.selectOption({ label: 'Visto' })
     await expect(status).toHaveValue('watched')
-    const score = controls.getByLabel('Puntuación')
-    await score.selectOption('9')
-    await expect(score).toHaveValue('9')
-    await expect(score).toBeEnabled()
+    const rating = controls.getByRole('group', { name: 'Puntuación' })
+    const nine = rating.getByRole('radio', { name: '4,5 estrellas' })
+    const id = await nine.getAttribute('id')
+    await (id ? rating.locator(`label[for="${id}"]`) : nine).click()
+    await expect(nine).toBeChecked()
+    await expect(nine).toBeEnabled()
+    await expect(controls).toContainText('4,5 / 5')
   })
 
   await test.step('aparece en /mi-lista?estado=visto (y persiste tras recargar)', async () => {

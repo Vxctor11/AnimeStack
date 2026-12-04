@@ -784,3 +784,51 @@ Leí el diff completo.
 | R7-D1 | INFO (docs, del Lead) | `README.md:104`, `CLAUDE.md:3` y `:45` | Siguen describiendo la exportación: el README dice «descarga en CSV o JSON» y CLAUDE.md, «exportación (CSV, JSON, enlace público)». | Actualizarlos al cerrar la ronda. Las menciones históricas de las rondas pueden quedarse. |
 
 **Sin verificar por QA:** producción tras el despliegue.
+
+## Ronda 8 — puntuar con 5 estrellas con medias (contrato C-7)
+
+Todo se verificó sobre la integración local de `feat/frontend` @ `3de25a7` (código en `29b8f08`) y `feat/qa-tests`, armada en un worktree temporal que ya se borró. FRONT-17 no toca el servidor. La base es `animestack_qa_test`; el E2E corre con los puertos 3100 y 5180.
+
+### QA-23 · Pruebas
+
+| Suite | Resultado | Cambios |
+|---|---|---|
+| Servidor | **474/474** | Ninguno (se corrió igual, como control). |
+| Cliente | **149/149** | Nuevo `starRating.test.jsx`, con 35 pruebas. Sobre main, con el `<select>`, fallan 34 de 35: solo pasa «con Quiero ver no hay control». |
+| E2E (375 y 1280 px) | **26/26** | Nuevo `rating.spec.js` (4 pruebas × 2 proyectos). En `list-flow.spec.js`, el paso «Visto con nota 9» ahora hace clic en la mitad «4,5 estrellas» en lugar de `selectOption('9')`. Los demás specs ponen la nota por API y no cambian. |
+
+**`starRating.test.jsx`** renderiza `EntryEditor` con estado, como en las páginas, y simula el fetch.
+- **Estructura:** un `fieldset` «Puntuación» / «Rating» con 10 radios del mismo grupo, con valores 1–10 y nombres de «0,5 estrellas» a «5 estrellas» («0.5 stars»… «5 stars»; 1 estrella en singular). No queda `<select>` y `SCORES` ya no existe en `lib/status.js`. Con «Quiero ver» no hay control; con Viendo y Abandonado, sí.
+- **Mapeo:** cada score de 1 a 10 marca su radio y muestra «x / 5» con Intl («3,5 / 5» y «3.5 / 5»; 1 → «0.5 / 5»). Con null no hay ningún radio marcado, sale «Sin puntuar» / «Not rated» y no hay «Quitar nota».
+- **Mitades:** en las estrellas 1, 4 y 5, la mitad izquierda manda 2n−1 y la derecha 2n (PATCH a `/api/me/list/1`). Tocar el valor actual no manda nada y no lo borra. Pasar el ratón no guarda.
+- **«Quitar nota» / «Clear rating»:** manda `{ score: null }`, deja «Sin puntuar» y el botón desaparece.
+- **Teclado:** la flecha derecha pasa de 7 a 8 y la izquierda vuelve a 7, cada una con su PATCH. Sin nota, el grupo se alcanza con Tab.
+- **Mientras guarda** (nota 2 del Lead): el fieldset y «Quitar nota» quedan deshabilitados y ya se ve el valor nuevo (9 → «4,5 / 5»). Si el servidor da 400, vuelve a 7 y se ve el error del servidor. Si «Quitar nota» falla por red, la nota sigue.
+
+**`rating.spec.js`**, en Mi lista (`/mi-lista?estado=visto`) y en la ficha (`/anime/1`):
+- **Flujo:** al principio se ve «Sin puntuar». Clic en «3,5 estrellas»: el PATCH lleva `{ score: 7 }` y GET `/api/me/list/1` devuelve 7. Tras recargar sigue marcada y se ve «3,5 / 5». Volver a tocarla no la borra. «Quitar nota» deja null, también tras recargar.
+- **Teclado en la ficha:** con las flechas, 7 → 8 → 7, confirmado contra la API.
+- **Inglés:** «Rating», «3.5 stars», «Clear rating» y «Not rated».
+- **Tamaño (nota 1 del Lead):** a 375 y a 1280 px no hay scroll horizontal. Cada estrella mide ≥ 39,5 px de ancho (40 en la práctica). Cada mitad mide ≥ 19,5 × 24 px y queda dentro de la pantalla.
+
+### QA-13 · Revisión de `feat/frontend` @ `3de25a7` (FRONT-17, código en `29b8f08`) — **APROBADO**
+
+Leí el diff completo.
+- **`StarRating.jsx`:** 10 radios nativos ocultos con `opacity`, cada uno con su `label` como mitad izquierda o derecha. Se ve en pantalla `pending ?? value` y se vuelve a `value` cuando `onRate` termina. Como `EntryEditor.run` no lanza, si falla queda el valor anterior. El hover solo cuenta con ratón (`pointerType === 'mouse'`) y no se aplica mientras está deshabilitado. El foco vuelve al radio marcado al terminar de guardar.
+- **`EntryEditor`:** `changeScore(score)` manda el entero o null tal cual. Se borró `SCORES`.
+- **Diccionarios:** `entry.oneStar`, `entry.stars` y `entry.clearScore` están en es y en. `entry.score` pasa a «Rating» en inglés (nota 3 del Lead).
+- **`formatStars`** usa Intl con un decimal como máximo.
+- **CSS:**
+  - el foco visible es un contorno de 3 px en la mitad enfocada;
+  - el color no es la única señal: una estrella vacía es solo contorno, una llena va rellena y el texto dice «x / 5»;
+  - con el fieldset deshabilitado, las etiquetas no responden.
+- El resto de la app (★ 7/10, nota de MAL, API) no cambia.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R8-Q1 | INFO | `StarRating.jsx`, radios nativos | Cada pulsación de flecha guarda (un PATCH por media estrella). Por el comportamiento nativo de los radios, la flecha derecha en «5 estrellas» salta a «0,5 estrellas» y guarda 1. **[sin verificar en el navegador]** | Aceptarlo, porque es el patrón de un grupo de radios, o documentarlo. No bloquea. |
+| R8-Q2 | INFO (aceptado por el Lead) | `catalog.css`, Mi lista a 320 px | Según FRONT, a 320 px las estrellas bajan a 36 px y las mitades a 18. **[sin verificar: el E2E no corre a 320]** | Ninguno: el mínimo es 375, donde miden 40 (verificado). |
+
+**Sin verificar por QA:** no medí el contraste de las estrellas (`#b45309` en claro, `#fbbf24` en oscuro); el E2E de contraste de la ronda 6 no las cubre. Tampoco verifiqué producción tras el despliegue.
