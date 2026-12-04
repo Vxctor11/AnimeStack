@@ -2,6 +2,8 @@ import { Link, useParams } from 'react-router'
 import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { countsEpisodes, statusLabel } from '../lib/status.js'
+import { displayTitle } from '../lib/titles.js'
+import OriginalTitle from '../components/OriginalTitle.jsx'
 
 // Lista compartida por enlace público: solo lectura y sin sesión. Las fichas de anime
 // exigen sesión, por eso las tarjetas no son enlaces.
@@ -44,7 +46,8 @@ export default function SharedListPage() {
                   </span>
                 )}
               </div>
-              <p className="anime-card-title">{item.title}</p>
+              <p className="anime-card-title">{displayTitle(item)}</p>
+              <OriginalTitle anime={item} />
               <p className="anime-card-meta">
                 {statusLabel(item.status)}
                 {countsEpisodes(item.status) && ` · ${item.episodesWatched} / ${item.episodesTotal ?? '?'} eps`}

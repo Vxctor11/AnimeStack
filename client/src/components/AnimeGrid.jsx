@@ -1,5 +1,7 @@
 import { Link } from 'react-router'
 import { formatEpisodes, formatScore, formatType } from '../lib/format.js'
+import { displayTitle } from '../lib/titles.js'
+import OriginalTitle from './OriginalTitle.jsx'
 
 function AnimeCard({ anime }) {
   const meta = [formatType(anime.type), formatEpisodes(anime.episodes)].filter(Boolean).join(' · ')
@@ -17,7 +19,8 @@ function AnimeCard({ anime }) {
           </span>
         )}
       </div>
-      <p className="anime-card-title">{anime.title}</p>
+      <p className="anime-card-title">{displayTitle(anime)}</p>
+      <OriginalTitle anime={anime} />
       <p className="anime-card-meta">{meta}</p>
     </Link>
   )

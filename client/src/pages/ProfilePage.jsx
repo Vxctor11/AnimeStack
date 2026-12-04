@@ -8,6 +8,8 @@ import UserAvatar from '../components/UserAvatar.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { formatDate } from '../lib/format.js'
 import { STATUSES, countsEpisodes, statusFromSlug } from '../lib/status.js'
+import { displayTitle } from '../lib/titles.js'
+import OriginalTitle from '../components/OriginalTitle.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 
 function progress(entry) {
@@ -44,7 +46,8 @@ function ProfileList({ username }) {
                   <span className="cover-placeholder profile-entry-noimg" aria-hidden="true" />
                 )}
                 <span className="profile-entry-text">
-                  <span className="profile-entry-title">{entry.title}</span>
+                  <span className="profile-entry-title">{displayTitle(entry)}</span>
+                  <OriginalTitle anime={entry} />
                   <span className="profile-entry-meta">
                     {[progress(entry), entry.score != null && `★ ${entry.score}/10`].filter(Boolean).join(' · ') || 'Sin puntuar'}
                   </span>

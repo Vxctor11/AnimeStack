@@ -4,6 +4,8 @@ import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { statusLabel } from '../lib/status.js'
+import { compareByTitle, displayTitle } from '../lib/titles.js'
+import OriginalTitle from '../components/OriginalTitle.jsx'
 
 const PARTS = [
   { key: 'scores', label: 'Puntuaciones', hint: 'Qué tan parecidas son sus notas a los animes que ambos puntuaron' },
@@ -131,7 +133,8 @@ export default function ComparePage() {
               <EmptyState title="Nada que recomendarte por ahora" />
             ) : (
               <ul className="rec-grid">
-                {data.recommendations.map((r) => (
+                {/* Por nota y, a igualdad, por el nombre que se ve */}
+                {data.recommendations.toSorted((a, b) => b.friendScore - a.friendScore || compareByTitle(a, b)).map((r) => (
                   <li key={r.malId}>
                     <Link to={`/anime/${r.malId}`} className="rec-card">
                       {r.imageUrl ? (
@@ -141,7 +144,8 @@ export default function ComparePage() {
                       )}
                       <span className="rec-score">★ {r.friendScore}</span>
                       {r.inMyPlanToWatch && <span className="rec-flag">En tu «Quiero ver»</span>}
-                      <span className="rec-title">{r.title}</span>
+                      <span className="rec-title">{displayTitle(r)}</span>
+                      <OriginalTitle anime={r} />
                     </Link>
                   </li>
                 ))}
@@ -166,10 +170,11 @@ export default function ComparePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {data.common.map((c) => (
+                    {data.common.toSorted(compareByTitle).map((c) => (
                       <tr key={c.malId}>
                         <th scope="row">
-                          <Link to={`/anime/${c.malId}`}>{c.title}</Link>
+                          <Link to={`/anime/${c.malId}`}>{displayTitle(c)}</Link>
+                          <OriginalTitle anime={c} />
                         </th>
                         <td>
                           <span className="common-status">{statusLabel(c.mine.status)}</span> {scoreText(c.mine.score)}

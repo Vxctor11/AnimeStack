@@ -4,6 +4,7 @@ import ListControls from '../components/ListControls.jsx'
 import { useApi } from '../hooks/useApi.js'
 import AnimeNews from '../components/AnimeNews.jsx'
 import { formatAiring, formatDuration, formatEpisodes, formatScore, formatSeason, formatType } from '../lib/format.js'
+import { displayTitle, originalTitle } from '../lib/titles.js'
 
 export default function AnimePage() {
   const { malId } = useParams()
@@ -36,15 +37,15 @@ export default function AnimePage() {
     <article className="page anime-detail">
       <div className="anime-detail-cover">
         {anime.imageUrl ? (
-          <img src={anime.imageUrl} alt={`Portada de ${anime.title}`} width="225" height="320" />
+          <img src={anime.imageUrl} alt={`Portada de ${displayTitle(anime)}`} width="225" height="320" />
         ) : (
           <span className="cover-placeholder">Sin imagen</span>
         )}
       </div>
 
       <div className="anime-detail-main">
-        <h1>{anime.title}</h1>
-        {anime.titleEnglish && anime.titleEnglish !== anime.title && <p className="muted">{anime.titleEnglish}</p>}
+        <h1>{displayTitle(anime)}</h1>
+        {originalTitle(anime) && <p className="muted">{originalTitle(anime)}</p>}
 
         <p className="anime-detail-score">
           {anime.score != null ? (
@@ -97,7 +98,7 @@ export default function AnimePage() {
             <div className="trailer">
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${anime.trailerYoutubeId}`}
-                title={`Tráiler de ${anime.title}`}
+                title={`Tráiler de ${displayTitle(anime)}`}
                 loading="lazy"
                 allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen

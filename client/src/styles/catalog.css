@@ -65,6 +65,11 @@
   gap: 1rem 0.75rem;
 }
 
+/* Sin esto, un subtítulo en una línea ensancharía la columna */
+.anime-grid > li {
+  min-width: 0;
+}
+
 .anime-card {
   display: block;
   color: var(--text);
@@ -303,6 +308,7 @@
 
 .my-list-item {
   display: flex;
+  min-width: 0;
   gap: 0.75rem;
   background: var(--surface);
   border: 1px solid var(--border);
