@@ -6,7 +6,7 @@ import { HttpError } from '../errors.js';
 import { msg } from '../i18n/index.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { validate } from '../middleware/validate.js';
-import { SHARE_ID_RE, shareLinkBody } from '../validators/export.js';
+import { SHARE_ID_RE, shareLinkBody } from '../validators/shareLinks.js';
 
 const MAX_ACTIVE_LINKS = 10;
 const COLUMNS = 'id, token, status_filter, created_at, revoked_at';
