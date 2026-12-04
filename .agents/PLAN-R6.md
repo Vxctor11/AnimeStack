@@ -35,3 +35,11 @@ Etiqueta de color con el estado de emisión, **solo en el catálogo** (tarjetas 
 BACK-19 ──┐
 FRONT-15 ─┼─► QA-21 ─► Lead integra, E2E, push (producción) y verifica
 ```
+
+## 4. Cierre de la ronda 6 (Lead, 2026-12-04)
+
+Integrada en `main` y en producción: feat/backend (`6163e5c`, BACK-19), feat/frontend (`e12f7c2`, FRONT-15) y feat/qa-tests (`50aa3af`, QA-21 + R6-Q1). QA-13 dio APROBADO a las dos ramas de código. El Lead corrigió R6-F2 (espacio en un import de `AnimePage.jsx`) al integrar.
+
+Verificación en `main`: server 494/494, client 133/133, lint (client y server) y build OK, E2E 20/20 (es-ES y en-US, 375 y 1280 px; contraste AA en claro y oscuro). Las pruebas del cliente ya no dependen de `server/node_modules`.
+
+Abiertos (INFO, aceptados): R6-B1 (el 5114 del fixture sale «Próximamente» con año y nota, a propósito), R6-B2 (la caché previa al deploy no trae `airingStatus`; Render la vacía al reiniciar y el front tolera la clave ausente) y R6-F1 (las sugerencias del buscador de la barra no llevan etiqueta; la página de resultados sí).

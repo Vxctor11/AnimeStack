@@ -47,3 +47,4 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
    - Ronda 3 del equipo ✅ (logout solo del dispositivo actual, CSV con `,` o `;` según el idioma del navegador, boundary de rutas; ver `.agents/PLAN-R3.md` §4)
    - Ronda 4 ✅ títulos en inglés: `user_anime.title_english` (NULL = sin consultar, '' = no tiene), inglés como principal y japonés en gris (`displayTitle`); relleno con `npm run db:backfill-titles` (ver `.agents/PLAN-R4.md`)
    - Ronda 5 ✅ idioma según el dispositivo (español/inglés) con selector ES/EN (ver `.agents/PLAN-R5.md`)
+   - Ronda 6 ✅ estado de emisión con colores (`airingStatus`: en emisión / finalizado / próximamente) en el catálogo y la ficha (ver `.agents/PLAN-R6.md`)

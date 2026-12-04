@@ -5,7 +5,7 @@ import ListControls from '../components/ListControls.jsx'
 import { useI18n } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import AnimeNews from '../components/AnimeNews.jsx'
-import { formatDuration,formatEpisodes, formatScore, formatSeason, formatType } from '../lib/format.js'
+import { formatDuration, formatEpisodes, formatScore, formatSeason, formatType } from '../lib/format.js'
 import { displayTitle, originalTitle } from '../lib/titles.js'
 
 export default function AnimePage() {
