@@ -277,3 +277,40 @@ Resultado: la suite completa en un worktree temporal y separado de `f7fe806`, co
 | R4-B2 | INFO | `dbSsl.js` + mysql2 | Si `DB_HOST` es una IP, mysql2 no comprueba el nombre aunque `verifyIdentity` sea `true` (solo valida la cadena). Ya está documentado en `.env.example`. | Ninguno: Aiven da un nombre de host. |
 
 **Sin verificar por QA:** una conexión TLS real contra Aiven, tanto el pool como `npm run db:migrate`, y que el certificado de Aiven incluya el nombre del host del servicio.
+
+### QA-16 · Concurrencia en el límite de enlaces públicos (commit de QA-16)
+
+En `server/tests/concurrency.test.js` hay 3 pruebas nuevas, contra `animestack_qa_test`:
+- 9 enlaces activos y 8 `POST` simultáneos → ningún 500; exactamente un 201 y siete 409 con el mensaje del límite; quedan **10** activos, en la base y en `GET /api/me/share-links`. No hay ningún 400: el contrato solo da 409 al pasar el límite.
+- Desde cero, 15 `POST` simultáneos → exactamente 10 creados (201), 5 con 409 y 10 activos.
+- Dos usuarios con 9 cada uno y 4 + 4 `POST` intercalados en paralelo → un 201 por usuario y 10 activos cada uno: el límite es por usuario.
+
+Resultados:
+- `main` @ `a4a956a`: 6/6 en `concurrency.test.js`, tres veces seguidas. En MySQL ya pasaba antes de BACK-14, porque el bloqueo de `users` ya ponía en fila las creaciones. El caso que arregla BACK-14 solo aparece con el snapshot de TiDB.
+- `feat/backend` @ `a9e77ba`: la suite completa dio **345/345** (342 + 3) y `concurrency.test.js` quedó estable en 5 corridas.
+- Contra TiDB lo corre el Lead **[sin verificar por QA]**.
+
+### QA-13 · Revisión de BACK-14 en `feat/backend` @ `a9e77ba` — **APROBADO**
+
+Base `main` @ `a4a956a`. Commits: `891ad4b` (BACK-14) y `a9e77ba` (informe). Leí el diff completo y todas las consultas que corren dentro de `withTransaction`.
+
+- **`shareLinks.js`:**
+  - El conteo pasa de `COUNT(*)` a `SELECT id … FOR UPDATE`, y se compara `active.length >= 10`.
+  - Una lectura con lock es una lectura actual: en TiDB (modo pesimista) y en MySQL ve lo confirmado por otras transacciones, no el snapshot del inicio.
+  - Se mantiene el `FOR UPDATE` sobre `users`, que es el que pone en fila las creaciones, así que no aparecen deadlocks nuevos: ningún 500 en las pruebas.
+- **`list.js`:**
+  - La lectura final de `updateEntry` usa `findEntry(…, { lock: true })`. La firma ya aceptaba `{ lock }` (línea 35), así que no cambia nada más.
+  - La fila ya está bloqueada por el `INSERT` o el `UPDATE` de la misma transacción, por lo que el lock no añade esperas.
+- **Resto de lecturas dentro de transacciones:**
+  - `friends.js` ya lee la pareja con `findPair(…, { lock: true })`.
+  - El `SELECT … WHERE id = insertId` final de `shareLinks.js` lee la propia inserción, y una transacción siempre ve sus propias escrituras.
+  - Las demás lecturas usan `pool.query`, fuera de transacción.
+  - No encontré otra lectura sin lock que decida algo dentro de una transacción.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R4-B3 | INFO | `db.js` (`RETRYABLE`) | En TiDB, el choque entre transacciones puede llegar como «Write conflict» (error 9007) en vez de `ER_LOCK_DEADLOCK`, sobre todo en modo optimista. No se reintentaría y daría 500 **[sin verificar: depende del modo de transacción de TiDB Cloud Starter, pesimista por defecto]**. | Si aparece al correr contra TiDB, añadir ese código a `RETRYABLE`. |
+
+**Sin verificar por QA:** la ejecución contra TiDB Cloud Starter (la hace el Lead).
