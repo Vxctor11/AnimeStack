@@ -1,6 +1,7 @@
 // QA-20: idioma del front (contrato C-5, PLAN-R5 §1; FRONT-13).
 // localStorage['animestack_lang'] (es|en) > navigator.languages[0] (es… → es) > en.
-// Toda petición de api/client.js, descargas incluidas, manda Accept-Language con el idioma activo.
+// Toda petición de api/client.js manda Accept-Language con el idioma activo.
+// (Las descargas se fueron con la exportación en la ronda 7, C-1 v4.)
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,7 +9,8 @@ import { response, stubFetch } from './helpers.js'
 import { LANGUAGE_STORAGE_KEY } from '../src/i18n/language.js'
 import { LanguageProvider } from '../src/context/LanguageContext.jsx'
 import LanguageSelector from '../src/components/LanguageSelector.jsx'
-import { api, downloadFile } from '../src/api/client.js'
+import * as client from '../src/api/client.js'
+const { api } = client
 import { translate } from '../src/i18n/translate.js'
 import es from '../src/i18n/es.js'
 import en from '../src/i18n/en.js'
@@ -182,16 +184,15 @@ describe('Accept-Language en las peticiones', () => {
     expect(new Headers(init.headers).get('Accept-Language')).toBe('es')
   })
 
-  it('las descargas (downloadFile) también la mandan', async () => {
+  it('una petición GET sin cuerpo también la manda (en-GB → en)', async () => {
     device(['en-GB'])
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x')
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    const fetchMock = stubFetch(() =>
-      response('a,b\r\n', { headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="x.csv"' } }),
-    )
-    await downloadFile('/me/export?format=csv')
+    const fetchMock = stubFetch(() => response({ items: [] }))
+    await api('/me/share-links')
     expect(sentLanguage(fetchMock)).toBe('en')
+  })
+
+  it('api/client.js ya no exporta downloadFile (C-1 v4: sin descargas)', () => {
+    expect(client).not.toHaveProperty('downloadFile')
   })
 
   it('el mensaje de error que llega del backend se muestra tal cual (ya viene traducido)', async () => {

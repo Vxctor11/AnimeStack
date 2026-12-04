@@ -1,22 +1,13 @@
-// QA-07: exportación y enlaces públicos de punta a punta (contratos C-1 y C-2), a 375 y 1280 px.
-// /mi-lista → descargar CSV (nombre, BOM, cabecera) y JSON → crear enlace → abrirlo sin sesión
-// → revocarlo → el enlace muestra el 404 amigable.
-import { readFile } from 'node:fs/promises'
+// Enlace público de la lista de punta a punta (C-2), a 375 y 1280 px.
+// Ronda 7 (C-1 v4): la exportación CSV/JSON ya no existe; Mi lista no tiene la región «Exportar mi lista».
+// /mi-lista → crear enlace → abrirlo sin sesión → revocarlo → el enlace muestra el 404 amigable.
 import { test, expect } from '@playwright/test'
 
 const PASSWORD = 'contraseña123'
-// C-1 v3: title_english justo después de title.
-const COLUMNS = ['mal_id', 'title', 'title_english', 'status', 'episodes_watched', 'episodes_total', 'score', 'genres', 'updated_at']
 
 function uniqueUser(testInfo) {
   const suffix = `${Date.now().toString(36)}${testInfo.project.name.length}${testInfo.repeatEachIndex}`
   return `e2x_${suffix}`.slice(0, 30)
-}
-
-const todayCandidates = () => {
-  const d = new Date()
-  const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  return [d.toISOString().slice(0, 10), local]
 }
 
 // Registro y lista de partida por API (comparten la cookie con la página).
@@ -28,54 +19,19 @@ async function seedUser(page, username) {
   expect((await api.put('/api/me/list/21', { data: { status: 'watching', episodesWatched: 3 } })).ok()).toBe(true)
 }
 
-async function download(page, buttonName) {
-  const [file, request] = await Promise.all([
-    page.waitForEvent('download'),
-    page.waitForRequest((req) => req.url().includes('/api/me/export?')),
-    page.getByRole('button', { name: buttonName }).click(),
-  ])
-  const query = Object.fromEntries(new URL(request.url()).searchParams)
-  return { name: file.suggestedFilename(), bytes: await readFile(await file.path()), query }
-}
-
-// Comprueba el BOM y parte el resto en líneas por \r\n.
-function csvLines(bytes) {
-  expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
-  return bytes.subarray(3).toString('utf8').split('\r\n').filter(Boolean)
-}
-
-test('exportación: CSV y JSON → enlace público sin sesión → revocar → 404 amigable', async ({ page, browser }, testInfo) => {
+test('enlace público: Mi lista sin exportar → crear enlace → abrir sin sesión → revocar → 404 amigable', async ({ page, browser }, testInfo) => {
   const username = uniqueUser(testInfo)
   await seedUser(page, username)
   await page.goto('/mi-lista?estado=visto')
   await expect(page.getByRole('link', { name: 'Cowboy Bebop' })).toBeVisible()
 
-  const exportMenu = page.getByRole('region', { name: 'Exportar mi lista' })
-
-  await test.step('CSV de la pestaña «Visto» con es-ES: sep=semicolon, nombre, BOM, cabecera con ; y solo ese estado', async () => {
-    const { name, bytes, query } = await download(page, 'Exportar CSV')
-    expect(query).toEqual({ format: 'csv', status: 'watched', sep: 'semicolon' })
-    const m = /^animestack-(.+)-(\d{4}-\d{2}-\d{2})\.csv$/.exec(name)
-    expect(m, name).not.toBeNull()
-    expect(m[1]).toBe(username)
-    expect(todayCandidates()).toContain(m[2])
-
-    const lines = csvLines(bytes)
-    expect(lines[0]).toBe(COLUMNS.join(';'))
-    expect(lines).toHaveLength(2)
-    expect(lines[1]).toMatch(/^1;Cowboy Bebop;Cowboy Bebop;watched;26;26;9;/)
-  })
-
-  await test.step('JSON de toda la lista', async () => {
-    await exportMenu.getByLabel('Exportar').selectOption('all')
-    const { name, bytes, query } = await download(page, 'Exportar JSON')
-    expect(query).toEqual({ format: 'json' })
-    expect(name.startsWith(`animestack-${username}-`)).toBe(true)
-    expect(name).toMatch(/-\d{4}-\d{2}-\d{2}\.json$/)
-    const doc = JSON.parse(bytes.toString('utf8'))
-    expect(doc.user).toEqual({ username })
-    expect(doc.statusFilter).toBeNull()
-    expect(doc.items.map((i) => i.malId).sort((a, b) => a - b)).toEqual([1, 21])
+  await test.step('Mi lista ya no tiene la exportación (C-1 v4)', async () => {
+    await expect(page.getByRole('region', { name: 'Exportar mi lista' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Exportar (CSV|JSON)$/ })).toHaveCount(0)
+    await expect(page.getByLabel('Exportar', { exact: true })).toHaveCount(0)
+    // El endpoint tampoco: con sesión, 404 como cualquier ruta desconocida bajo /api/me.
+    const res = await page.context().request.get('/api/me/export?format=csv')
+    expect(res.status()).toBe(404)
   })
 
   let shareUrl
@@ -95,6 +51,8 @@ test('exportación: CSV y JSON → enlace público sin sesión → revocar → 4
 
   await test.step('el enlace abre sin sesión, en solo lectura y sin email', async () => {
     expect(await anon.cookies()).toEqual([])
+    // C-1 v4 (enmienda): sin sesión, /api/me/export da 401 como el resto de /api/me.
+    expect((await anon.request.get('/api/me/export?format=csv')).status()).toBe(401)
     await anonPage.goto(shareUrl)
     await expect(anonPage.getByRole('heading', { name: `La lista de @${username}` })).toBeVisible()
     await expect(anonPage.getByText('Cowboy Bebop')).toBeVisible()
@@ -129,28 +87,4 @@ test('exportación: CSV y JSON → enlace público sin sesión → revocar → 4
   })
 
   await anon.close()
-})
-
-// Con un navegador en inglés (decimal «.»), el front no manda sep y el CSV sale con comas (C-1 v2).
-// Desde la ronda 5 (C-5) ese navegador ve además la UI en inglés.
-test.describe('exportación con locale en-US', () => {
-  test.use({ locale: 'en-US' })
-
-  test('el CSV no manda sep y sale con comas', async ({ page }, testInfo) => {
-    const username = uniqueUser(testInfo).replace(/^e2x_/, 'e2u_')
-    await seedUser(page, username)
-    await page.goto('/mi-lista?estado=visto')
-    await expect(page.getByRole('heading', { name: 'My list' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Cowboy Bebop' })).toBeVisible()
-    expect(await page.evaluate(() => navigator.language)).toBe('en-US')
-    await expect(page.getByRole('region', { name: 'Export my list' })).toBeVisible()
-
-    const { name, bytes, query } = await download(page, 'Export CSV')
-    expect(query).toEqual({ format: 'csv', status: 'watched' })
-    expect(name.startsWith(`animestack-${username}-`)).toBe(true)
-    const lines = csvLines(bytes)
-    expect(lines[0]).toBe(COLUMNS.join(','))
-    expect(lines).toHaveLength(2)
-    expect(lines[1]).toMatch(/^1,Cowboy Bebop,Cowboy Bebop,watched,26,26,9,/)
-  })
 })
