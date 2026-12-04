@@ -70,3 +70,5 @@ Abiertos (aceptados, sin tarea):
 | R3-F1 | BAJO | El separador sale del idioma del navegador; Excel usa la región de Windows. Si no coinciden, el CSV puede abrirse en una sola columna. |
 | R3-F2 | INFO | El boundary se reinicia por `pathname`; un cambio solo de query no lo limpia. |
 | R3-B1 | INFO | Tras el logout, una copia del token sigue valiendo hasta que caduque (7 días) o hasta un rename. Es la consecuencia de §0. |
+
+Siguiente: `.agents/PLAN-R4.md` (ronda 4: títulos en inglés).
