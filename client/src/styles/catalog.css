@@ -124,6 +124,47 @@
   color: var(--text-muted);
 }
 
+/* ---------- Estado de emisión (tarjetas y ficha) ---------- */
+.airing-badge {
+  display: block;
+  width: fit-content;
+  margin-top: 0.3rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.airing-airing {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.airing-finished {
+  background: #e4e6ee;
+  color: #3f4658;
+}
+
+.airing-upcoming {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+:root[data-theme='dark'] .airing-airing {
+  background: #143522;
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .airing-finished {
+  background: #2c3250;
+  color: #d3d7e6;
+}
+
+:root[data-theme='dark'] .airing-upcoming {
+  background: #3d2c0a;
+  color: #fcd34d;
+}
+
 .pagination {
   display: flex;
   align-items: center;

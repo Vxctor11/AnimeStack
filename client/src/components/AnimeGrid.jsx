@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { useI18n } from '../context/LanguageContext.jsx'
 import { formatEpisodes, formatScore, formatType } from '../lib/format.js'
 import { displayTitle } from '../lib/titles.js'
+import AiringBadge from './AiringBadge.jsx'
 import OriginalTitle from './OriginalTitle.jsx'
 
 function AnimeCard({ anime }) {
@@ -25,6 +26,7 @@ function AnimeCard({ anime }) {
       <p className="anime-card-title">{displayTitle(anime)}</p>
       <OriginalTitle anime={anime} />
       <p className="anime-card-meta">{meta}</p>
+      <AiringBadge status={anime.airingStatus} />
     </Link>
   )
 }
