@@ -199,3 +199,51 @@ Fecha: 2026-12-04 · Rama: `feat/frontend` (`git merge --ff-only main` desde `d9
 **No verificado:** contra el backend de BACK-17. El catálogo `fixture` usa el mismo nombre en inglés y japonés, así que con él no aparece ningún subtítulo.
 
 **Cómo probar a mano:** con un catálogo real y BACK-17, abrir `/` y `/mi-lista`: nombre en inglés y debajo, en gris, el japonés. Los animes sin inglés muestran solo el japonés.
+
+---
+
+# Ronda 5
+
+Fecha: 2026-12-04 · Rama: `feat/frontend` (`git merge --ff-only main` desde `24a8ab7`). Plan: `.agents/PLAN-R5.md`.
+
+| Tarea | Estado | Commit |
+|---|---|---|
+| FRONT-13 infraestructura de idioma | ✅ | `37f2770` |
+| FRONT-14 traducción de vistas y componentes | ✅ | `cbcb103` |
+
+Sin dependencias nuevas. Pendientes y bloqueos del front: ninguno.
+
+## FRONT-13
+
+- `i18n/language.js` (detección C-5 y guardado), `i18n/translate.js` (interpolación `{nombre}`), `context/LanguageContext.jsx` (`useI18n`, `useT`, `<html lang>`, `<title>`), `components/LanguageSelector.jsx` junto al botón de tema.
+- `api/client.js` manda `Accept-Language` en todas las peticiones, descargas incluidas.
+- Fechas, números y tiempos relativos con `Intl` en el idioma activo.
+- Si el idioma se cambia en otra pestaña, las demás lo toman.
+
+## FRONT-14
+
+- `i18n/es.js` e `i18n/en.js`: 290 claves cada uno, mismas claves y variables. Los estados en inglés son «Watched», «Watching», «Plan to watch» y «Dropped», igual que en los mensajes de BACK-18 (`bc220f3`).
+- Los textos en español no cambian; el único nuevo es la etiqueta del selector («Idioma»).
+
+**Verificado:** lint, build y `npm test` 69/69; ninguna prueba de QA falló. Paridad de diccionarios sin claves que falten ni sobren. Sobre el build, con la API simulada, Chrome y Firefox, es y en, 375 y 1280 px, 16 vistas: sin scroll horizontal, sin textos del otro idioma, sin claves sin traducir y sin botones cortados. También el recortador de avatar a 375 px y el cambio de idioma con errores de formulario a la vista.
+
+**No verificado:** contra el backend de BACK-18. No corrí el E2E.
+
+## Para QA y el Lead
+
+- Sin `LanguageProvider` la interfaz sale en español (por eso las pruebas actuales siguen en verde). Para probar componentes en inglés: envolver en `LanguageProvider` y poner `localStorage.animestack_lang = 'en'` o simular `navigator.languages`. `Accept-Language` usa el idioma detectado aunque no haya proveedor.
+- En español las notas del catálogo salen con coma («8,50»), por `Intl`.
+- `STATUSES` ya no tiene `label` (usar `statusLabel(valor, t)`); `formatRelative(iso, lang, now)`; `SearchBar` ya no exporta `SEARCH_TIP`.
+- El E2E usa `es-ES` por defecto.
+- El `<title>` es «AnimeStack» en los dos idiomas. No añadí títulos por página.
+- El separador del CSV sigue saliendo del idioma del navegador, no del selector.
+- Los mensajes del servidor ya visibles quedan en el idioma anterior hasta la siguiente petición.
+- Sin traducir (externo): nombres de anime, géneros, sinopsis y noticias.
+- Por debajo de 900 px el selector está dentro del menú, como el botón de tema.
+
+## Cómo probar a mano
+
+1. Navegador en español → la app sale en español; en cualquier otro idioma (sin `animestack_lang` guardado) → en inglés.
+2. Pulsar «EN» / «ES» junto al botón de tema y recargar → se conserva.
+3. DevTools → Network: las peticiones a `/api/*` llevan `Accept-Language`, también al exportar CSV o JSON.
+4. A 375 px, recorrer las vistas en los dos idiomas.
