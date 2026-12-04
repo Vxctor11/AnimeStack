@@ -49,3 +49,4 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
    - Ronda 5 ✅ idioma según el dispositivo (español/inglés) con selector ES/EN (ver `.agents/PLAN-R5.md`)
    - Ronda 6 ✅ estado de emisión con colores (`airingStatus`: en emisión / finalizado / próximamente) en el catálogo y la ficha (ver `.agents/PLAN-R6.md`)
    - Ronda 7 ✅ se quitó la exportación CSV/JSON a pedido del usuario; se queda el enlace público (ver `.agents/PLAN-R7.md`)
+   - Ronda 8 ✅ puntuación con 5 estrellas con medias (cada media = 1 punto; se sigue guardando 1–10) en Mi lista y la ficha (ver `.agents/PLAN-R8.md`)
