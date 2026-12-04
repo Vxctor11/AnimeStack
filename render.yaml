@@ -28,7 +28,8 @@ services:
         value: myanimelist5.p.rapidapi.com
       - key: RAPIDAPI_KEY
         sync: false
-      # Aiven MySQL: datos de "Connection information" del servicio.
+      # TiDB Cloud Starter (compatible con MySQL): datos de Connect > Public.
+      # DB_PORT es 4000 y DB_USER tiene la forma <prefijo>.root.
       - key: DB_HOST
         sync: false
       - key: DB_PORT
@@ -39,6 +40,6 @@ services:
         sync: false
       - key: DB_NAME
         value: animestack
-      # Contenido de ca.pem de Aiven (BACK-13).
+      # CA de TiDB Cloud: ISRG Root X1 (Let's Encrypt), en PEM. Es pública (BACK-13).
       - key: DB_SSL_CA
         sync: false
