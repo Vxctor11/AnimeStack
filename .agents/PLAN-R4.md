@@ -38,3 +38,5 @@ Verificación: server 403/403, client 69/69, lint y build OK, E2E 8/8 (incluye `
 
 Abiertos (INFO, aceptados): R4-B6 (una fila con NULL gasta una consulta en su primer PUT; en producción ya no queda ninguna), R4-F1 (el nombre accesible del enlace lleva los dos títulos) y R4-F2 (el orden del front repite el del servidor).
 
+
+Siguiente: `.agents/PLAN-R5.md` (ronda 5: idioma según el dispositivo).
