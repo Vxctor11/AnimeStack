@@ -446,3 +446,104 @@ Base `main` @ `c417a55`. Cambia `dbSsl.js`, `index.js`, `scripts/migrate.js` y `
 **Hallazgos:** ninguno nuevo. R4-B4 y R4-B5 quedan resueltos.
 
 **Sin verificar por QA:** el arranque en Render con un valor real roto.
+
+## Ronda 4 — títulos en inglés (contrato C-4)
+
+Plan: `.agents/PLAN-R4.md`. Rama `feat/qa-tests` (`git merge --ff-only main` desde `d9920ca`). Base de pruebas: `animestack_qa_test`, migrada con `scripts/migrate.js --test` de `feat/backend` (2 pasadas: la segunda no agrega nada).
+
+### QA-19 · Pruebas (commit `a1b68d3`)
+
+**Servidor**
+- `englishTitles.test.js`, 26 pruebas nuevas:
+  - **Esquema:** `title_english` es `varchar(255)` NULL y va justo después de `title`. Dentro de la suite hay además una migración `--test` lanzada dos veces, cuya segunda pasada no agrega columnas.
+  - **Guardar:**
+    - al agregar se guarda el inglés, o `''` si no lo hay (la API devuelve `null`), recortado a 255;
+    - con `NULL`, el `PUT` consulta el catálogo **una vez** y los siguientes ninguna;
+    - con `''` no consulta;
+    - `PATCH` nunca consulta;
+    - si el catálogo falla y solo faltaba el inglés → **200** sin inglés, y se vuelve a pedir después (decisión 1);
+    - si también falta `episodes_total`, el error se propaga (503);
+    - un `episodes_total` ya conocido no se pisa (decisión 2).
+  - **Endpoints:** `titleEnglish` en `GET /me/list`, `GET /me/list/:id`, `PUT` y `PATCH`, `GET /users/:u/list`, `GET /public/share/:token`, y en `common[]` y `recommendations[]` de `GET /friends/:u/compare`. Un `''` en la base sale como `null`.
+  - **Orden de compare por el título visible (decisión 5):** `common` sale Alpha / Alpha-jp / Zulu (por el original saldría Alpha-jp, Beta, Zeta), y `recommendations` desempata igual.
+  - **`backfillTitles` (decisiones 3 y 4):**
+    - cada `mal_id` se consulta una vez aunque lo tengan dos usuarios;
+    - es idempotente (la 2.ª pasada da `pending: 0` y 0 consultas);
+    - si otra fila ya tiene el dato, lo copia sin consultar;
+    - conserva `updated_at`;
+    - un 404 deja NULL y no corta;
+    - un 503 corta en la 1.ª consulta;
+    - 3 fallos seguidos cortan, y los 404 no cuentan como seguidos.
+  - **Script `db:backfill-titles`:** proceso hijo con `CATALOG_PROVIDER=fixture`, sin red.
+    - sin fallos → código 0, y una 2.ª corrida con 0 pendientes;
+    - con un 404 → código 1, y guarda los demás.
+- **Pruebas del contrato viejo, actualizadas:**
+  - `export.test.js` indexa las columnas por nombre (`C.title`, `C.status`…), así que ya no depende de las posiciones. Añade 3 pruebas de C-1 v3:
+    - `title_english` justo después de `title`, vacío si no hay inglés;
+    - con `sep=semicolon`, un inglés con `;`, `,` y `"` vuelve intacto;
+    - el JSON trae `titleEnglish`.
+  - Se añadió `titleEnglish` a las claves exactas de `list.crud.test.js` y de `shareLinks.test.js`.
+- `feat/backend` @ `38d3458`: **403/403**. Sobre `main` fallan solo las pruebas que dependen de BACK-17.
+
+**Cliente**
+
+`client/tests/titles.test.jsx`, 14 pruebas:
+- `displayTitle`: inglés, o el original con `null`, `''` o sin la clave;
+- `originalTitle`: solo con inglés distinto;
+- `compareByTitle`;
+- `OriginalTitle`: `span.original-title` con `title=`, o nada;
+- `AnimeGrid`: inglés como principal y el subtítulo solo en la tarjeta con inglés distinto, justo después del título.
+
+Sobre la integración de las dos ramas: **69/69**, `lint` sin avisos y `build` OK.
+
+**E2E** (sobre la integración local de `38d3458` + `4a8972c`, puertos 3100 y 5180, `animestack_qa_test`): **8/8** a 375 y 1280 px.
+- `export-flow.spec.js`: la cabecera C-1 v3 en es-ES (`;`) y en en-US (`,`), y la fila `1;Cowboy Bebop;Cowboy Bebop;watched;…`.
+- `titles.spec.js`, nuevo, con el 5114:
+  - En Explorar, la ficha y Mi lista, el principal es «The Alchemist of Steel: Brotherhood» y debajo va «Fullmetal Alchemist: Brotherhood».
+  - El subtítulo tiene el **color calculado de `--text-muted`** y es distinto del título.
+  - Va en una línea (`nowrap` + `ellipsis`), y no hay scroll horizontal.
+  - Cowboy Bebop, con el mismo nombre en los dos idiomas, sale sin subtítulo.
+
+Verifiqué todo en un worktree temporal y separado. Allí hice un merge local de las dos ramas, sin mover ninguna, y luego lo borré.
+
+### QA-13 · Revisión de `feat/backend` @ `38d3458` (BACK-17) — **APROBADO**
+
+Commits `dfee486` y `38d3458` (fixture). Leí el diff completo.
+- **Esquema y migración:** la columna está en `schema.sql` y en `ADDED_COLUMNS` (`AFTER title`). Migración idempotente, comprobado.
+- **`list.js`:**
+  - `toEntry` convierte `''` en `null`.
+  - El `PUT` refresca cuando falta el total o `title_english IS NULL`.
+  - El `try/catch` solo traga el error cuando no hacía falta la ficha, y `episodes_total ?? anime.episodes` no pisa lo conocido.
+  - Al refrescar también actualiza el título, la imagen y los géneros, lo cual es inofensivo.
+- **`englishTitles.js`:**
+  - `MAX(title_english)` por `mal_id` como dato «conocido» es correcto: `''` también cuenta como consultado.
+  - El `UPDATE … WHERE title_english IS NULL` no pisa lo que ya estaba.
+  - `updated_at = updated_at` se cumple.
+  - El script sale con 1 si hubo fallos y siempre cierra el pool.
+- **`public.js` y `compatibility.js`:** exponen `titleEnglish` y ordenan por el título visible.
+- Las 5 decisiones de BACK quedan cubiertas con pruebas.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R4-B6 | INFO | `routes/list.js` (`PUT`) | Hasta que corra el relleno, cada fila con `NULL` gasta **una** consulta del catálogo en su primer `PUT`, por usuario y no por `mal_id`. Con rapidapi (~250 al mes) conviene correr `db:backfill-titles` en cuanto se despliegue, como ya prevé el plan. | Ninguno: orden de despliegue. |
+
+### QA-13 · Revisión de `feat/frontend` @ `4a8972c` (FRONT-12) — **APROBADO**
+
+Commit de código `b715588`. Leí el diff completo; lint y build pasan en la integración.
+- `lib/titles.js` cumple C-4 (`displayTitle`, subtítulo solo con inglés distinto, orden por el título visible).
+- Se aplica en AnimeGrid, SearchBar, AnimePage (`h1` y `p.muted`, más `alt` y tráiler), MyListPage, EntryEditor (`confirm`), ProfilePage, SharedListPage y ComparePage.
+- CSS:
+  - `.original-title` va en gris (`--text-muted`), en una línea y con `…`;
+  - `min-width: 0` en las rejillas evita que una línea larga ensanche la columna;
+  - en el E2E no hay scroll horizontal a 375 px.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R4-F1 | INFO | `MyListPage.jsx`, `AnimeGrid.jsx` | El subtítulo va dentro del enlace, así que el nombre accesible del enlace incluye los dos títulos («The Alchemist… Fullmetal Alchemist…»). Para un lector de pantalla es aceptable, incluso útil. | Ninguno, o `aria-hidden` en el subtítulo si molesta. |
+| R4-F2 | INFO | `ComparePage.jsx` | `Array.prototype.toSorted` (ES2023) necesita Chrome 110+, Safari 16+ o Firefox 115+, y el orden repite el del servidor. Ya lo había anotado FRONT. | Ninguno. |
+
+**Sin verificar por QA:** la base de producción (TiDB) con el relleno real, y el catálogo rapidapi real con títulos en inglés.
