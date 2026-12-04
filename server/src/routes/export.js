@@ -8,13 +8,14 @@ import { toCsv } from '../services/csv.js';
 import { exportQuery } from '../validators/export.js';
 import { listEntries } from './list.js';
 
-const CSV_HEADER = ['mal_id', 'title', 'status', 'episodes_watched', 'episodes_total', 'score', 'genres', 'updated_at'];
+const CSV_HEADER = ['mal_id', 'title', 'title_english', 'status', 'episodes_watched', 'episodes_total', 'score', 'genres', 'updated_at'];
 
 const SEPARATORS = { comma: ',', semicolon: ';' };
 
 const toCsvRow = (e) => [
   e.malId,
   e.title,
+  e.titleEnglish,
   e.status,
   e.episodesWatched,
   e.episodesTotal,

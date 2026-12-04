@@ -33,6 +33,7 @@ const ADDED_COLUMNS = [
   ['users', 'avatar_type', 'VARCHAR(20) NULL AFTER avatar'],
   ['users', 'avatar_updated_at', 'TIMESTAMP NULL AFTER avatar_type'],
   ['users', 'token_version', 'INT UNSIGNED NOT NULL DEFAULT 0 AFTER password_hash'],
+  ['user_anime', 'title_english', 'VARCHAR(255) NULL AFTER title'],
 ];
 
 // Igual para índices y para columnas cuya collation cambió.

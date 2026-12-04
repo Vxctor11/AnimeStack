@@ -10,9 +10,10 @@ import { listEntries } from './list.js';
 // El mismo 404 para un token mal formado, inexistente o revocado.
 const NOT_FOUND = 'Este enlace no existe o ya no está disponible';
 
-const toPublicItem = ({ malId, title, imageUrl, status, episodesWatched, episodesTotal, score }) => ({
+const toPublicItem = ({ malId, title, titleEnglish, imageUrl, status, episodesWatched, episodesTotal, score }) => ({
   malId,
   title,
+  titleEnglish,
   imageUrl,
   status,
   episodesWatched,
