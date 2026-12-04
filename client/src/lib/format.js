@@ -25,6 +25,9 @@ function perLanguage(Formatter, options) {
 const scoreFormatter = perLanguage(Intl.NumberFormat, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 export const formatScore = (score, lang) => (score == null ? null : scoreFormatter(lang).format(score))
 
+// Nota propia (1–10) en estrellas: 7 → «3,5» / "3.5".
+export const formatStars = (score, lang) => new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(score / 2)
+
 export function formatDuration(minutes, lang) {
   if (!minutes) return null
   const hours = Math.floor(minutes / 60)

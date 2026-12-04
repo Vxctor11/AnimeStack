@@ -11,5 +11,3 @@ export const statusFromSlug = (slug) => STATUSES.find((s) => s.slug === slug) ??
 
 // Los episodios solo se cuentan en estos estados (igual que en el backend).
 export const countsEpisodes = (status) => status === 'watching' || status === 'dropped'
-
-export const SCORES = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
