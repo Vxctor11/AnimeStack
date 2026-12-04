@@ -57,3 +57,5 @@ Verificación en `main`: server 441/441, client 109/109, lint y build OK (JS pri
 
 Abiertos (INFO, aceptados): R5-B2 (`translate()` del back muestra «undefined» si falta un marcador; hoy no ocurre), R5-B3 (solo cuenta el primer idioma de la cabecera, como pide C-5), R5-F1 (las URL siguen en español: `/mi-lista`, `/registro`, `/compartida`) y las notas de FRONT (notas con coma en español, `<title>` fijo, separador del CSV según el navegador, un mensaje ya mostrado no se retraduce).
 
+
+Siguiente: `.agents/PLAN-R6.md` (ronda 6: estado de emisión con colores).
