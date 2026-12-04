@@ -247,3 +247,25 @@ Sin dependencias nuevas. Pendientes y bloqueos del front: ninguno.
 2. Pulsar «EN» / «ES» junto al botón de tema y recargar → se conserva.
 3. DevTools → Network: las peticiones a `/api/*` llevan `Accept-Language`, también al exportar CSV o JSON.
 4. A 375 px, recorrer las vistas en los dos idiomas.
+
+---
+
+# Ronda 6
+
+Fecha: 2026-12-04 · Rama: `feat/frontend` (`git merge --ff-only main` desde `d7b47e3`). Plan: `.agents/PLAN-R6.md`.
+
+## FRONT-15: etiqueta de estado de emisión (`dd5aa4d`)
+
+- `components/AiringBadge.jsx`: lee `airingStatus` (C-6). Con `null`, ausente o un valor desconocido no pinta nada. Clases `airing-badge` y `airing-airing | airing-finished | airing-upcoming`.
+- En las tarjetas del catálogo (`AnimeGrid`, debajo de tipo y episodios) y en la ficha (debajo del título). Mi lista y los perfiles no cambian.
+- Textos: las claves `airing.*` que ya existían en es/en. Colores en `catalog.css`, claro y oscuro.
+
+**Verificado:** lint, build y client tests 109/109. Sobre el build, con la API simulada, Chrome y Firefox, es y en, claro y oscuro, 320, 375 y 1280 px: 0 fallos. Contraste en claro 6,49 / 7,56 / 6,37 y en oscuro 9,57 / 8,71 / 9,32 (verde / gris / ámbar). La etiqueta no tapa imagen, título ni meta, y no hay scroll horizontal.
+
+**No verificado:** contra el backend de BACK-19. No corrí el E2E.
+
+**Avisos:**
+- En este worktree no está instalado `server/node_modules`, y `client/tests/english.test.jsx` importa validadores del servidor (`zod`): con `npm test` esa suite no carga. La corrí con una config temporal fuera del repo que apunta a la copia de `zod` del checkout principal; no instalé nada.
+- La ficha ya mostraba el estado como texto en «Información»; se mantiene, así que ahí aparece dos veces.
+
+**Cómo probar a mano:** con BACK-19, abrir `/`, buscar un anime y entrar en su ficha → etiqueta verde, gris o ámbar con su texto; cambiar de tema y de idioma.
