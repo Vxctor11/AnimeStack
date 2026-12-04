@@ -1,8 +1,24 @@
-// SSL de MySQL a partir de DB_SSL_CA: el PEM de la CA (Aiven lo exige), con saltos de línea
-// reales o escritos como "\n". Sin valor no se agrega nada. Lo usan config.js y
-// scripts/migrate.js, que no carga config.js.
+// SSL de MySQL a partir de DB_SSL_CA: el PEM de la CA de la base (TiDB, Aiven…). Sin valor no se
+// agrega nada. Lo usan config.js y scripts/migrate.js, que no carga config.js.
+const CERTIFICATE = /-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/g;
+const BASE64 = /^[A-Za-z0-9+/=]+$/;
+
+// Según cómo se pegue, los saltos llegan como CRLF, como "\n" escritos o como espacios (Render),
+// y Node no lee un PEM así. Se rearma cada certificado; devuelve '' si no hay ninguno.
+function normalizePem(text) {
+  return [...text.matchAll(CERTIFICATE)]
+    .map(([, body]) => body.replace(/\s/g, ''))
+    .filter((body) => BASE64.test(body))
+    .map((body) => `-----BEGIN CERTIFICATE-----\n${body.match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----`)
+    .join('\n');
+}
+
 export function dbSslOptions(value) {
-  const ca = value?.replaceAll('\\n', '\n').trim();
+  const text = value?.replace(/\\[rn]/g, '\n').trim();
+  if (!text) return {};
+  const ca = normalizePem(text);
+  // Mejor no arrancar que intentar conectar sin la CA.
+  if (!ca) throw new Error('DB_SSL_CA no tiene un certificado PEM válido');
   // verifyIdentity: sin él mysql2 valida la cadena del certificado, pero no el nombre del host.
-  return ca ? { ssl: { ca, rejectUnauthorized: true, verifyIdentity: true } } : {};
+  return { ssl: { ca, rejectUnauthorized: true, verifyIdentity: true } };
 }
