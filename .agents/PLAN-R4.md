@@ -29,3 +29,12 @@ Base: `main` @ `9ce5f21` (en producción: Netlify + Render + TiDB). Siguen valie
 BACK-17 ─┐
 FRONT-12 ┼─► QA-19 ─► Lead integra, migra producción (Render lo hace en el build), corre el relleno y verifica en producción
 ```
+
+## 4. Cierre de la ronda 4 (Lead, 2026-12-04)
+
+Integrada en `main` y en producción: feat/backend (`c3fc16f`, BACK-17), feat/frontend (`bce95da`, FRONT-12) y feat/qa-tests (`c423679`, QA-19). QA-13 dio APROBADO a las dos ramas de código.
+
+Verificación: server 403/403, client 69/69, lint y build OK, E2E 8/8 (incluye `titles.spec.js` con el fixture 5114). La columna `title_english` está en producción (la agregó el build de Render). El relleno se corrió en producción: 1 anime y 1 consulta a RapidAPI, sin fallos. Prueba de humo en producción con un usuario temporal, ya borrado: «Shingeki no Kyojin» → `titleEnglish` «Attack on Titan»; el CSV trae `title_english`.
+
+Abiertos (INFO, aceptados): R4-B6 (una fila con NULL gasta una consulta en su primer PUT; en producción ya no queda ninguna), R4-F1 (el nombre accesible del enlace lleva los dos títulos) y R4-F2 (el orden del front repite el del servidor).
+
