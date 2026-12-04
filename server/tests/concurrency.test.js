@@ -71,3 +71,56 @@ describe('concurrencia: listas (QA-03)', () => {
     expect(ok).toBe(10);
   });
 });
+
+describe('concurrencia: límite de 10 enlaces públicos (QA-16, BACK-14)', () => {
+  const create = (agent) => agent.post('/api/me/share-links').send({ status: null });
+  const activeLinks = async () => {
+    const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM share_links WHERE revoked_at IS NULL');
+    return Number(n);
+  };
+  const expectNoServerErrors = (statuses) => {
+    expect(statuses.filter((s) => s >= 500), `estados: ${statuses.join(',')}`).toEqual([]);
+    for (const s of statuses) expect([201, 409]).toContain(s);
+  };
+
+  it('con 9 activos, 8 POST simultáneos: ningún 500, un solo 201, el resto 409 y quedan 10 activos', async () => {
+    const agent = await newUser(app, 'ana');
+    for (let i = 0; i < 9; i++) expect((await create(agent)).status).toBe(201);
+    expect(await activeLinks()).toBe(9);
+
+    const results = await Promise.all(Array.from({ length: 8 }, () => create(agent)));
+    const statuses = results.map((r) => r.status);
+    expectNoServerErrors(statuses);
+    expect(statuses.filter((s) => s === 201)).toHaveLength(1);
+    expect(statuses.filter((s) => s === 409)).toHaveLength(7);
+    for (const r of results.filter((r) => r.status === 409)) expect(r.body.error).toMatch(/10 enlaces activos/);
+
+    expect(await activeLinks()).toBe(10);
+    expect((await agent.get('/api/me/share-links')).body.items.filter((l) => !l.revokedAt)).toHaveLength(10);
+  });
+
+  it('desde cero, 15 POST simultáneos: exactamente 10 creados y 5 rechazados con 409', async () => {
+    const agent = await newUser(app, 'ana');
+    const results = await Promise.all(Array.from({ length: 15 }, () => create(agent)));
+    const statuses = results.map((r) => r.status);
+    expectNoServerErrors(statuses);
+    expect(statuses.filter((s) => s === 201)).toHaveLength(10);
+    expect(statuses.filter((s) => s === 409)).toHaveLength(5);
+    expect(await activeLinks()).toBe(10);
+  });
+
+  it('el límite es por usuario: dos usuarios con 9 activos crean uno cada uno en paralelo', async () => {
+    const ana = await newUser(app, 'ana');
+    const beto = await newUser(app, 'beto');
+    for (let i = 0; i < 9; i++) {
+      await create(ana);
+      await create(beto);
+    }
+    const results = await Promise.all([...Array(4)].flatMap(() => [create(ana), create(beto)]));
+    const statuses = results.map((r) => r.status);
+    expectNoServerErrors(statuses);
+    expect(statuses.filter((s) => s === 201)).toHaveLength(2);
+    const [rows] = await pool.query('SELECT user_id, COUNT(*) AS n FROM share_links WHERE revoked_at IS NULL GROUP BY user_id');
+    expect(rows.map((r) => Number(r.n))).toEqual([10, 10]);
+  });
+});
