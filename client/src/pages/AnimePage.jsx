@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router'
+import AiringBadge from '../components/AiringBadge.jsx'
 import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
 import ListControls from '../components/ListControls.jsx'
 import { useI18n } from '../context/LanguageContext.jsx'
@@ -48,6 +49,7 @@ export default function AnimePage() {
       <div className="anime-detail-main">
         <h1>{displayTitle(anime)}</h1>
         {originalTitle(anime) && <p className="muted">{originalTitle(anime)}</p>}
+        <AiringBadge status={anime.airingStatus} />
 
         <p className="anime-detail-score">
           {anime.score != null ? (
