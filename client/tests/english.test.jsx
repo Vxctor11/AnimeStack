@@ -10,8 +10,9 @@ import { LanguageProvider } from '../src/context/LanguageContext.jsx'
 import { LANGUAGE_STORAGE_KEY } from '../src/i18n/language.js'
 import { STATUSES, statusLabel } from '../src/lib/status.js'
 import { translate } from '../src/i18n/translate.js'
-import { en as serverEn } from '../../server/src/i18n/en.js'
-import { es as serverEs } from '../../server/src/i18n/es.js'
+import { readdirSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { response, stubFetch } from './helpers.js'
 
 const USER = { id: 1, username: 'otaku', email: 'otaku@example.com', hasAvatar: false }
@@ -28,6 +29,7 @@ const ENTRY = {
   updatedAt: '2026-12-01T10:00:00.000Z',
 }
 const TOKEN = 'A'.repeat(43)
+// Las páginas cargan con lazy(): en una máquina cargada 1 s (lo de findBy por defecto) no siempre basta.
 // Datos que vienen de la API (no son textos de la UI).
 const DATA = [ENTRY.title, ENTRY.titleEnglish, USER.username, USER.email, 'Action']
 
@@ -101,7 +103,7 @@ describe('vistas en inglés sin restos en español', () => {
   it('/login', async () => {
     backend({ loggedIn: false })
     renderAt('/login')
-    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1 }, { timeout: 5000 })).toBeTruthy()
     expect(document.documentElement.lang).toBe('en')
     expect(spanishLeftovers()).toEqual([])
   })
@@ -109,22 +111,22 @@ describe('vistas en inglés sin restos en español', () => {
   it('/registro', async () => {
     backend({ loggedIn: false })
     renderAt('/registro')
-    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1 }, { timeout: 5000 })).toBeTruthy()
     expect(spanishLeftovers()).toEqual([])
   })
 
   it('una ruta que no existe (404)', async () => {
     backend({ loggedIn: false })
     renderAt('/no-existe-esta-ruta')
-    expect(await screen.findByText('This page does not exist')).toBeTruthy()
+    expect(await screen.findByText('This page does not exist', {}, { timeout: 5000 })).toBeTruthy()
     expect(spanishLeftovers()).toEqual([])
   })
 
   it('/mi-lista con una entrada: pestañas, editor, exportar y enlaces', async () => {
     backend({ loggedIn: true })
     renderAt('/mi-lista?estado=viendo')
-    expect(await screen.findByRole('heading', { name: 'My list' })).toBeTruthy()
-    expect(await screen.findByText(ENTRY.titleEnglish)).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'My list' }, { timeout: 5000 })).toBeTruthy()
+    expect(await screen.findByText(ENTRY.titleEnglish, {}, { timeout: 5000 })).toBeTruthy()
     expect(spanishLeftovers()).toEqual([])
     // Las pestañas usan los mismos nombres que el backend.
     for (const name of ['Watching', 'Plan to watch', 'Watched', 'Dropped']) {
@@ -136,7 +138,7 @@ describe('vistas en inglés sin restos en español', () => {
     backend({ loggedIn: true, list: [] })
     const user = userEvent.setup()
     renderAt('/mi-lista')
-    expect(await screen.findByRole('heading', { name: 'My list' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'My list' }, { timeout: 5000 })).toBeTruthy()
     const summary = document.querySelector('details summary')
     if (summary) await user.click(summary)
     await screen.findAllByRole('button')
@@ -146,12 +148,12 @@ describe('vistas en inglés sin restos en español', () => {
   it('/compartida/:token sin sesión y el 404 amigable', async () => {
     backend({ loggedIn: false })
     const { unmount } = renderAt(`/compartida/${TOKEN}`)
-    expect(await screen.findByRole('heading', { name: '@otaku’s list' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: '@otaku’s list' }, { timeout: 5000 })).toBeTruthy()
     expect(spanishLeftovers()).toEqual([])
     unmount()
 
     renderAt(`/compartida/${'B'.repeat(43)}`)
-    expect(await screen.findByText('This link does not exist or was revoked')).toBeTruthy()
+    expect(await screen.findByText('This link does not exist or was revoked', {}, { timeout: 5000 })).toBeTruthy()
     expect(spanishLeftovers()).toEqual([])
   })
 
@@ -162,7 +164,7 @@ describe('vistas en inglés sin restos en español', () => {
     await screen.findByText('This page does not exist')
     const group = screen.getAllByRole('group', { name: 'Language' })[0]
     await user.click(within(group).getByRole('button', { name: 'Español' }))
-    expect(await screen.findByText('Esta página no existe')).toBeTruthy()
+    expect(await screen.findByText('Esta página no existe', {}, { timeout: 5000 })).toBeTruthy()
     expect(document.documentElement.lang).toBe('es')
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('es')
   })
@@ -189,10 +191,30 @@ describe('estados: mismos nombres en el front y en los mensajes del backend', ()
     })
   })
 
+  // R6-Q1: el diccionario del servidor se lee como texto. Importarlo arrastraría zod (vía
+  // server/src/validators) y la suite del cliente dependería de server/node_modules.
+  // Rutas con path y no con new URL(…, import.meta.url): Vite convierte eso en un import ?url.
+  const TESTS_DIR = dirname(fileURLToPath(import.meta.url))
+  const serverMessage = (lang, key) => {
+    const source = readFileSync(join(TESTS_DIR, '..', '..', 'server', 'src', 'i18n', `${lang}.js`), 'utf8')
+    const match = new RegExp(String.raw`'${key.replaceAll('.', '\\.')}':\s*(['"\`])(.*?)\1\s*,`).exec(source)
+    if (!match) throw new Error(`No encontré ${key} en server/src/i18n/${lang}.js`)
+    return match[2]
+  }
+
   it('los mensajes del backend citan los estados con el nombre que muestra el front', () => {
-    for (const [lang, dict] of [['en', serverEn], ['es', serverEs]]) {
-      expect(dict['list.episodesNeedWatching']).toContain(`"${statusLabel('watching', t(lang))}"`)
-      expect(dict['list.scoreNotAvailable']).toContain(`"${statusLabel('plan_to_watch', t(lang))}"`)
+    for (const lang of ['en', 'es']) {
+      expect(serverMessage(lang, 'list.episodesNeedWatching')).toContain(`"${statusLabel('watching', t(lang))}"`)
+      expect(serverMessage(lang, 'list.scoreNotAvailable')).toContain(`"${statusLabel('plan_to_watch', t(lang))}"`)
+    }
+  })
+
+  it('la suite del cliente no importa nada de server/ (R6-Q1)', () => {
+    const files = readdirSync(TESTS_DIR).filter((f) => /\.(js|jsx)$/.test(f))
+    expect(files.length).toBeGreaterThan(5)
+    for (const file of files) {
+      const source = readFileSync(join(TESTS_DIR, file), 'utf8')
+      expect(source, file).not.toMatch(/(?:from|import\()\s*['"][./]*\/server\//)
     }
   })
 
