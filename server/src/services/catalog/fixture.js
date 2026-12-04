@@ -43,7 +43,8 @@ const ANIME = [
     ...base,
     malId: 5114,
     title: 'Fullmetal Alchemist: Brotherhood',
-    titleEnglish: 'Fullmetal Alchemist: Brotherhood',
+    // Distinto de title a propósito: así el E2E ve el subtítulo.
+    titleEnglish: 'The Alchemist of Steel: Brotherhood',
     episodes: 64,
     score: 9.1,
     year: 2009,
