@@ -180,3 +180,22 @@ Ninguno.
 
 1. **FRONT-10:** con el navegador en español de España y BACK-11 integrado, exportar CSV en `/mi-lista` → en la pestaña Red, `sep=semicolon`; abrir en Excel → columnas separadas. Con inglés (EE. UU.), sin `sep`.
 2. **FRONT-11:** `npm run build && npm run preview`, entrar, DevTools → Network → Offline, pulsar «Noticias» → aviso con la barra visible. Volver a Online, pulsar «Amigos» → carga.
+
+---
+
+# Ronda 4
+
+Fecha: 2026-12-04 · Rama: `feat/frontend` (`git merge --ff-only main` desde `d9920ca`). Plan: `.agents/PLAN-R4.md`.
+
+## FRONT-12: títulos en inglés
+
+- `lib/titles.js`: `displayTitle`, `originalTitle` (japonés, solo si hay inglés y es distinto) y `compareByTitle`. `components/OriginalTitle.jsx` pinta el subtítulo.
+- Aplicado en: tarjetas de catálogo y búsqueda, sugerencias del buscador, ficha (título, `alt` y tráiler), Mi lista y su confirmación de «Quitar», perfiles, lista compartida y comparación (recomendaciones y en común).
+- En la ficha el japonés se ve completo (puede ocupar varias líneas); en las demás vistas va en una línea con «…».
+- La comparación se reordena en el front por el nombre visible. BACK-17 (`dfee486`) ya ordena igual, así que es redundante.
+
+**Verificado:** lint, build y `npm test` 55/55. Sobre el build, con la API simulada (nombres largos, sin inglés e idénticos), Chrome y Firefox a 375 y 1280 px: sin scroll horizontal, subtítulos dentro de su caja, columnas iguales; 0 fallos.
+
+**No verificado:** contra el backend de BACK-17. El catálogo `fixture` usa el mismo nombre en inglés y japonés, así que con él no aparece ningún subtítulo.
+
+**Cómo probar a mano:** con un catálogo real y BACK-17, abrir `/` y `/mi-lista`: nombre en inglés y debajo, en gris, el japonés. Los animes sin inglés muestran solo el japonés.

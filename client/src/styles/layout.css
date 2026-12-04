@@ -308,6 +308,17 @@
   font-size: 0.85rem;
 }
 
+/* Nombre japonés bajo el principal: gris, en una línea y cortado con «…» */
+.original-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
 .btn-link {
   background: none;
   border: none;

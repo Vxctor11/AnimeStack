@@ -6,6 +6,8 @@ import ShareLinksPanel from '../components/ShareLinksPanel.jsx'
 import Tabs from '../components/Tabs.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { STATUSES, statusFromSlug } from '../lib/status.js'
+import { displayTitle } from '../lib/titles.js'
+import OriginalTitle from '../components/OriginalTitle.jsx'
 
 const EMPTY_TEXT = {
   watching: 'No estás viendo ningún anime ahora mismo.',
@@ -67,7 +69,8 @@ export default function MyListPage() {
               </Link>
               <div className="my-list-body">
                 <Link to={`/anime/${entry.malId}`} className="my-list-title">
-                  {entry.title}
+                  {displayTitle(entry)}
+                  <OriginalTitle anime={entry} />
                 </Link>
                 <EntryEditor entry={entry} onChange={(after) => handleChange(entry, after)} />
               </div>

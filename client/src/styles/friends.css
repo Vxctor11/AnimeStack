@@ -157,6 +157,10 @@
   gap: 0.5rem;
 }
 
+.profile-list > li {
+  min-width: 0;
+}
+
 .profile-entry {
   display: flex;
   align-items: center;
@@ -361,9 +365,14 @@
   gap: 0.75rem;
 }
 
+.rec-grid > li {
+  min-width: 0;
+}
+
 .rec-card {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
   color: var(--text);
   text-decoration: none;
@@ -443,6 +452,11 @@
 
 .common-status {
   color: var(--text-muted);
+}
+
+/* En una celda no hay ancho fijo contra el que cortar: se le pone un tope */
+.common-table .original-title {
+  max-width: min(18rem, 32vw);
 }
 
 @media (min-width: 640px) {

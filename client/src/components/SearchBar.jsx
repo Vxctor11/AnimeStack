@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router'
 import { api } from '../api/client.js'
 import { useDebouncedQuery } from '../hooks/useDebouncedQuery.js'
 import { formatScore, formatType } from '../lib/format.js'
+import { displayTitle } from '../lib/titles.js'
+import OriginalTitle from './OriginalTitle.jsx'
 
 const MIN_CHARS = 3
 const DEBOUNCE_MS = 500
@@ -168,7 +170,8 @@ export default function SearchBar({ initialQuery = '' }) {
                     <span className="search-option-noimg" aria-hidden="true" />
                   )}
                   <span className="search-option-text">
-                    <span className="search-option-title">{anime.title}</span>
+                    <span className="search-option-title">{displayTitle(anime)}</span>
+                    <OriginalTitle anime={anime} />
                     <span className="search-option-meta">
                       {[formatType(anime.type), anime.year, anime.score != null && `★ ${formatScore(anime.score)}`]
                         .filter(Boolean)

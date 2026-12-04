@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { api } from '../api/client.js'
 import { SCORES, STATUSES, countsEpisodes } from '../lib/status.js'
+import { displayTitle } from '../lib/titles.js'
 
 // Controles de un anime que ya está en mi lista: estado, episodios, puntuación y quitar.
 // onChange(entryActualizada) tras guardar, u onChange(null) si se quitó de la lista.
@@ -46,7 +47,7 @@ export default function EntryEditor({ entry, onChange }) {
   }
 
   function remove() {
-    if (!window.confirm(`¿Quitar "${entry.title}" de tus listas?`)) return
+    if (!window.confirm(`¿Quitar "${displayTitle(entry)}" de tus listas?`)) return
     run(() => api(path, { method: 'DELETE' }))
   }
 
