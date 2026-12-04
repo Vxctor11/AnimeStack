@@ -86,7 +86,7 @@ describe('CRUD: crear en cada lista (vistos / viendo / por ver / abandonados)', 
     await agent.put('/api/me/list/5114').send({ status: 'watching', episodesWatched: 3, score: 8 });
     const [item] = (await agent.get('/api/me/list')).body.items;
     expect(Object.keys(item).sort()).toEqual(
-      ['episodesTotal', 'episodesWatched', 'genres', 'imageUrl', 'malId', 'score', 'status', 'title', 'updatedAt'].sort(),
+      ['episodesTotal', 'episodesWatched', 'genres', 'imageUrl', 'malId', 'score', 'status', 'title', 'titleEnglish', 'updatedAt'].sort(),
     );
     expect(new Date(item.updatedAt).toString()).not.toBe('Invalid Date');
   });

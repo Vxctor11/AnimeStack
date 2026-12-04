@@ -31,7 +31,7 @@ beforeEach(() => {
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
-const PUBLIC_ITEM_KEYS = ['episodesTotal', 'episodesWatched', 'imageUrl', 'malId', 'score', 'status', 'title'];
+const PUBLIC_ITEM_KEYS = ['episodesTotal', 'episodesWatched', 'imageUrl', 'malId', 'score', 'status', 'title', 'titleEnglish'];
 
 const create = (agent, status = null) => agent.post('/api/me/share-links').send({ status });
 const publicGet = (token) => request(app).get(`/api/public/share/${token}`);
