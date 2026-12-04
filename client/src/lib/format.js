@@ -2,14 +2,12 @@
 import { translate } from '../i18n/translate.js'
 
 const TYPES = { Movie: 'type.movie', Special: 'type.special', Music: 'type.music' }
-const AIRING = { 'Finished Airing': 'airing.finished', 'Currently Airing': 'airing.current', 'Not yet aired': 'airing.upcoming' }
 const SEASONS = { winter: 'season.winter', spring: 'season.spring', summer: 'season.summer', fall: 'season.fall' }
 
 // El valor sin traducción propia (p. ej. "TV", "OVA") se muestra tal cual.
 const fromTable = (table, value, lang) => (table[value] ? translate(lang, table[value]) : value)
 
 export const formatType = (type, lang) => (type ? fromTable(TYPES, type, lang) : null)
-export const formatAiring = (status, lang) => (status ? fromTable(AIRING, status, lang) : null)
 export const formatSeason = (season, year, lang) =>
   [SEASONS[season] && translate(lang, SEASONS[season]), year].filter(Boolean).join(' ') || null
 

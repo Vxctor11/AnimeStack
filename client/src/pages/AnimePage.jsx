@@ -5,7 +5,7 @@ import ListControls from '../components/ListControls.jsx'
 import { useI18n } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import AnimeNews from '../components/AnimeNews.jsx'
-import { formatAiring, formatDuration, formatEpisodes, formatScore, formatSeason, formatType } from '../lib/format.js'
+import { formatDuration,formatEpisodes, formatScore, formatSeason, formatType } from '../lib/format.js'
 import { displayTitle, originalTitle } from '../lib/titles.js'
 
 export default function AnimePage() {
@@ -30,7 +30,6 @@ export default function AnimePage() {
   const facts = [
     [t('detail.type'), formatType(anime.type, lang)],
     [t('detail.episodes'), anime.episodes ?? t('detail.unknown')],
-    [t('detail.status'), formatAiring(anime.status, lang)],
     [t('detail.season'), formatSeason(anime.season, anime.year, lang)],
     [t('detail.duration'), formatDuration(anime.durationMinutes, lang)],
     [t('detail.rank'), anime.rank ? `#${anime.rank}` : null],

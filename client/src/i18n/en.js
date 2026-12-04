@@ -137,7 +137,6 @@ export default {
   'detail.facts': 'Details',
   'detail.type': 'Type',
   'detail.episodes': 'Episodes',
-  'detail.status': 'Status',
   'detail.season': 'Season',
   'detail.duration': 'Duration',
   'detail.rank': 'Rank',

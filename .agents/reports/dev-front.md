@@ -266,6 +266,6 @@ Fecha: 2026-12-04 · Rama: `feat/frontend` (`git merge --ff-only main` desde `d7
 
 **Avisos:**
 - En este worktree no está instalado `server/node_modules`, y `client/tests/english.test.jsx` importa validadores del servidor (`zod`): con `npm test` esa suite no carga. La corrí con una config temporal fuera del repo que apunta a la copia de `zod` del checkout principal; no instalé nada.
-- La ficha ya mostraba el estado como texto en «Información»; se mantiene, así que ahí aparece dos veces.
+- Por decisión del Lead, la ficha ya no muestra «Estado» en «Información»: lo reemplaza la etiqueta. Se quitan `formatAiring` y la clave `detail.status`. Hasta que entre BACK-19 (`airingStatus`), la ficha no muestra el estado de emisión.
 
 **Cómo probar a mano:** con BACK-19, abrir `/`, buscar un anime y entrar en su ficha → etiqueta verde, gris o ámbar con su texto; cambiar de tema y de idioma.
