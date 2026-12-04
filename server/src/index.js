@@ -1,6 +1,11 @@
-import { app } from './app.js';
-import { config } from './config.js';
-import { checkConnection } from './db.js';
+// La configuración se carga aparte para que un error en ella (p. ej. DB_SSL_CA) salga en una
+// línea, sin traza. app.js y db.js la importan, así que van después.
+const { config } = await import('./config.js').catch((err) => {
+  console.error(err.message);
+  process.exit(1);
+});
+const { app } = await import('./app.js');
+const { checkConnection } = await import('./db.js');
 
 try {
   await checkConnection();

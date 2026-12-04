@@ -4,13 +4,15 @@ const CERTIFICATE = /-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE--
 const BASE64 = /^[A-Za-z0-9+/=]+$/;
 
 // Según cómo se pegue, los saltos llegan como CRLF, como "\n" escritos o como espacios (Render),
-// y Node no lee un PEM así. Se rearma cada certificado; devuelve '' si no hay ninguno.
+// y Node no lee un PEM así. Se rearma cada certificado; devuelve '' si no hay ninguno o si
+// alguno está roto: suele ser un pegado incompleto, y podría faltar justo la CA necesaria.
 function normalizePem(text) {
-  return [...text.matchAll(CERTIFICATE)]
+  const blocks = [...text.matchAll(CERTIFICATE)]
     .map(([, body]) => body.replace(/\s/g, ''))
     .filter((body) => BASE64.test(body))
-    .map((body) => `-----BEGIN CERTIFICATE-----\n${body.match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----`)
-    .join('\n');
+    .map((body) => `-----BEGIN CERTIFICATE-----\n${body.match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----`);
+  const started = text.split('-----BEGIN CERTIFICATE-----').length - 1;
+  return blocks.length === started ? blocks.join('\n') : '';
 }
 
 export function dbSslOptions(value) {
