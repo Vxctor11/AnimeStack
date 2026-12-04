@@ -2,10 +2,11 @@
 // Límite de Jikan: 3 req/s y 60/min → usamos 400 ms entre llamadas y 55/min.
 import { HttpError } from '../../errors.js';
 import { createCache } from '../cache.js';
-import { createHttpClient, dedupeById, safeUrl, youtubeIdFromUrl } from './http.js';
+import { airingStatusFrom, createHttpClient, dedupeById, safeUrl, youtubeIdFromUrl } from './http.js';
 import { TTL } from './ttl.js';
 
 const PAGE_SIZE = 24; // múltiplo de 2, 3 y 4 columnas
+const AIRING_STATUSES = { 'Currently Airing': 'airing', 'Finished Airing': 'finished', 'Not yet aired': 'upcoming' };
 
 // ---------- Normalización: solo lo que usa la app ----------
 
@@ -32,6 +33,7 @@ export function toAnimeSummary(a) {
     score: a.score ?? null,
     year: a.year ?? a.aired?.prop?.from?.year ?? null,
     airing: Boolean(a.airing),
+    airingStatus: airingStatusFrom(AIRING_STATUSES, a.status),
   };
 }
 
