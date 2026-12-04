@@ -5,19 +5,19 @@ import { displayTitle } from '../lib/titles.js'
 import OriginalTitle from './OriginalTitle.jsx'
 
 function AnimeCard({ anime }) {
-  const { lang } = useI18n()
+  const { t, lang } = useI18n()
   const score = formatScore(anime.score, lang)
-  const meta = [formatType(anime.type), formatEpisodes(anime.episodes)].filter(Boolean).join(' · ')
+  const meta = [formatType(anime.type, lang), formatEpisodes(anime.episodes, lang)].filter(Boolean).join(' · ')
   return (
     <Link to={`/anime/${anime.malId}`} className="anime-card">
       <div className="anime-card-cover">
         {anime.imageUrl ? (
           <img src={anime.imageUrl} alt="" loading="lazy" width="225" height="320" />
         ) : (
-          <span className="cover-placeholder" aria-hidden="true">Sin imagen</span>
+          <span className="cover-placeholder" aria-hidden="true">{t('common.noImage')}</span>
         )}
         {anime.score != null && (
-          <span className="anime-card-score" role="img" aria-label={`Puntuación ${score}`}>
+          <span className="anime-card-score" role="img" aria-label={t('anime.score', { score })}>
             ★ {score}
           </span>
         )}

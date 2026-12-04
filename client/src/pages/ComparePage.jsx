@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useT } from '../context/LanguageContext.jsx'
 import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useApi } from '../hooks/useApi.js'
@@ -7,35 +8,34 @@ import { statusLabel } from '../lib/status.js'
 import { compareByTitle, displayTitle } from '../lib/titles.js'
 import OriginalTitle from '../components/OriginalTitle.jsx'
 
-const PARTS = [
-  { key: 'scores', label: 'Puntuaciones', hint: 'Qué tan parecidas son sus notas a los animes que ambos puntuaron' },
-  { key: 'overlap', label: 'Animes en común', hint: 'Cuántos de los animes vistos coinciden' },
-  { key: 'genres', label: 'Géneros', hint: 'Qué tan parecidos son los géneros que ven' },
-]
+const PARTS = ['scores', 'overlap', 'genres']
 
+// Clave del texto según el porcentaje.
 function verdict(percent) {
-  if (percent >= 80) return '¡Almas gemelas del anime!'
-  if (percent >= 60) return 'Gustos muy parecidos'
-  if (percent >= 40) return 'Tienen bastante en común'
-  if (percent >= 20) return 'Algunos gustos en común'
-  return 'Gustos muy distintos'
+  if (percent >= 80) return 'compare.verdict.soulmates'
+  if (percent >= 60) return 'compare.verdict.verySimilar'
+  if (percent >= 40) return 'compare.verdict.quiteSimilar'
+  if (percent >= 20) return 'compare.verdict.someInCommon'
+  return 'compare.verdict.different'
 }
 
 function Meter({ percent }) {
+  const t = useT()
   return (
-    <div className="compat-meter" style={{ '--pct': `${percent}%` }} role="img" aria-label={`${percent} % de compatibilidad`}>
+    <div className="compat-meter" style={{ '--pct': `${percent}%` }} role="img" aria-label={t('compare.meter', { percent })}>
       <span className="compat-meter-value">{percent}%</span>
     </div>
   )
 }
 
 function GenreList({ title, genres }) {
+  const t = useT()
   const max = genres[0]?.count ?? 1
   return (
     <div className="genre-column">
       <h3>{title}</h3>
       {genres.length === 0 ? (
-        <p className="muted small">Sin animes vistos todavía.</p>
+        <p className="muted small">{t('compare.noWatched')}</p>
       ) : (
         <ol className="genre-bars">
           {genres.map((g) => (
@@ -56,6 +56,7 @@ const scoreText = (score) => (score == null ? '—' : `★ ${score}`)
 export default function ComparePage() {
   const { username } = useParams()
   const { user } = useAuth()
+  const t = useT()
   const { data, error, loading, reload } = useApi(`/friends/${encodeURIComponent(username)}/compare`)
   const profile = `/u/${encodeURIComponent(username)}`
 
@@ -63,7 +64,7 @@ export default function ComparePage() {
     return (
       <section className="page">
         <EmptyState title={error.message}>
-          <Link to={profile}>Ver el perfil de @{username}</Link>
+          <Link to={profile}>{t('compare.viewProfile', { username })}</Link>
         </EmptyState>
       </section>
     )
@@ -72,10 +73,10 @@ export default function ComparePage() {
   return (
     <section className="page">
       <p className="breadcrumb">
-        <Link to="/amigos">Amigos</Link> / <Link to={profile}>@{username}</Link>
+        <Link to="/amigos">{t('friends.title')}</Link> / <Link to={profile}>@{username}</Link>
       </p>
-      <h1>Comparar gustos</h1>
-      {loading && <Loader text="Comparando listas…" />}
+      <h1>{t('compare.title')}</h1>
+      {loading && <Loader text={t('compare.loading')} />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
       {data && (
         <>
@@ -83,7 +84,7 @@ export default function ComparePage() {
             <div className="compat-people">
               <span className="compat-person">
                 <UserAvatar username={user.username} src={user.avatarUrl} size={48} />
-                <span>Tú</span>
+                <span>{t('compare.you')}</span>
               </span>
               <span className="compat-amp" aria-hidden="true">
                 ×
@@ -94,21 +95,21 @@ export default function ComparePage() {
               </span>
             </div>
             {data.compatibility.percent == null ? (
-              <EmptyState title="Aún no hay datos suficientes para compararlos">
-                <p className="muted small">Marquen algunos animes como «Visto» o «Viendo» y pónganles nota.</p>
+              <EmptyState title={t('compare.notEnough')}>
+                <p className="muted small">{t('compare.notEnoughHint')}</p>
               </EmptyState>
             ) : (
               <>
                 <Meter percent={data.compatibility.percent} />
-                <p className="compat-verdict">{verdict(data.compatibility.percent)}</p>
+                <p className="compat-verdict">{t(verdict(data.compatibility.percent))}</p>
                 <ul className="compat-parts">
-                  {PARTS.map((p) => (
-                    <li key={p.key} title={p.hint}>
-                      <span className="compat-part-label">{p.label}</span>
+                  {PARTS.map((key) => (
+                    <li key={key} title={t(`compare.${key}Hint`)}>
+                      <span className="compat-part-label">{t(`compare.${key}`)}</span>
                       <span className="compat-part-value">
-                        {data.compatibility.parts[p.key] == null ? 'Sin datos' : `${data.compatibility.parts[p.key]}%`}
+                        {data.compatibility.parts[key] == null ? t('compare.noData') : `${data.compatibility.parts[key]}%`}
                       </span>
-                      <span className="compat-part-hint">{p.hint}</span>
+                      <span className="compat-part-hint">{t(`compare.${key}Hint`)}</span>
                     </li>
                   ))}
                 </ul>
@@ -117,20 +118,20 @@ export default function ComparePage() {
           </section>
 
           <section className="compare-section">
-            <h2>Géneros favoritos</h2>
+            <h2>{t('compare.favoriteGenres')}</h2>
             <div className="genre-columns">
-              <GenreList title="Tú" genres={data.favoriteGenres.mine} />
+              <GenreList title={t('compare.you')} genres={data.favoriteGenres.mine} />
               <GenreList title={`@${data.friend.username}`} genres={data.favoriteGenres.friend} />
             </div>
           </section>
 
           <section className="compare-section">
             <h2>
-              Te recomienda <span className="tab-count">{data.recommendations.length}</span>
+              {t('compare.recommends')} <span className="tab-count">{data.recommendations.length}</span>
             </h2>
-            <p className="muted small">Lo que @{data.friend.username} vio y puntuó con 7 o más, y tú aún no has visto.</p>
+            <p className="muted small">{t('compare.recommendsHint', { username: data.friend.username })}</p>
             {data.recommendations.length === 0 ? (
-              <EmptyState title="Nada que recomendarte por ahora" />
+              <EmptyState title={t('compare.noRecommendations')} />
             ) : (
               <ul className="rec-grid">
                 {/* Por nota y, a igualdad, por el nombre que se ve */}
@@ -140,10 +141,10 @@ export default function ComparePage() {
                       {r.imageUrl ? (
                         <img src={r.imageUrl} alt="" loading="lazy" width="225" height="320" />
                       ) : (
-                        <span className="cover-placeholder">Sin imagen</span>
+                        <span className="cover-placeholder">{t('common.noImage')}</span>
                       )}
                       <span className="rec-score">★ {r.friendScore}</span>
-                      {r.inMyPlanToWatch && <span className="rec-flag">En tu «Quiero ver»</span>}
+                      {r.inMyPlanToWatch && <span className="rec-flag">{t('compare.inPlan')}</span>}
                       <span className="rec-title">{displayTitle(r)}</span>
                       <OriginalTitle anime={r} />
                     </Link>
@@ -155,17 +156,17 @@ export default function ComparePage() {
 
           <section className="compare-section">
             <h2>
-              Animes en común <span className="tab-count">{data.common.length}</span>
+              {t('compare.common')} <span className="tab-count">{data.common.length}</span>
             </h2>
             {data.common.length === 0 ? (
-              <EmptyState title="Todavía no tienen animes en común" />
+              <EmptyState title={t('compare.noCommon')} />
             ) : (
               <div className="common-table-wrap">
                 <table className="common-table">
                   <thead>
                     <tr>
-                      <th scope="col">Anime</th>
-                      <th scope="col">Tú</th>
+                      <th scope="col">{t('compare.anime')}</th>
+                      <th scope="col">{t('compare.you')}</th>
                       <th scope="col">@{data.friend.username}</th>
                     </tr>
                   </thead>
@@ -177,10 +178,10 @@ export default function ComparePage() {
                           <OriginalTitle anime={c} />
                         </th>
                         <td>
-                          <span className="common-status">{statusLabel(c.mine.status)}</span> {scoreText(c.mine.score)}
+                          <span className="common-status">{statusLabel(c.mine.status, t)}</span> {scoreText(c.mine.score)}
                         </td>
                         <td>
-                          <span className="common-status">{statusLabel(c.friend.status)}</span> {scoreText(c.friend.score)}
+                          <span className="common-status">{statusLabel(c.friend.status, t)}</span> {scoreText(c.friend.score)}
                         </td>
                       </tr>
                     ))}

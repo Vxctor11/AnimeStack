@@ -2,9 +2,11 @@ import { FirstPageLink } from '../components/CatalogResults.jsx'
 import { EmptyState, ErrorMessage } from '../components/Feedback.jsx'
 import NewsList, { NewsCard, NewsSkeleton } from '../components/NewsList.jsx'
 import Pagination, { usePageParam } from '../components/Pagination.jsx'
+import { useT } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 
 export default function NewsPage() {
+  const t = useT()
   const [page, goTo] = usePageParam()
   const { data, error, loading, reload } = useApi(`/news?page=${page}`)
 
@@ -16,17 +18,15 @@ export default function NewsPage() {
     <section className="page">
       <header className="news-hero">
         <p className="news-hero-kicker">Anime News Network</p>
-        <h1>Noticias</h1>
-        <p>Estrenos, anuncios, reseñas y todo lo que pasa en el mundo del anime. Se actualiza cada 30 minutos.</p>
+        <h1>{t('news.title')}</h1>
+        <p>{t('news.intro')}</p>
       </header>
 
       {loading && <NewsSkeleton />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
       {error?.status === 400 && page > 1 && <FirstPageLink />}
       {data && data.items.length === 0 && (
-        <EmptyState title={page > 1 ? 'No hay noticias en esta página' : 'No hay noticias por ahora'}>
-          {page > 1 && <FirstPageLink />}
-        </EmptyState>
+        <EmptyState title={t(page > 1 ? 'news.emptyPage' : 'news.empty')}>{page > 1 && <FirstPageLink />}</EmptyState>
       )}
       {data && data.items.length > 0 && (
         <>

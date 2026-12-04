@@ -9,39 +9,39 @@ import { displayTitle, originalTitle } from '../lib/titles.js'
 
 export default function AnimePage() {
   const { malId } = useParams()
-  const { lang } = useI18n()
+  const { t, lang } = useI18n()
   const validId = /^\d{1,9}$/.test(malId)
   const { data, error, loading, reload } = useApi(validId ? `/anime/${malId}` : null)
 
   if (!validId || error?.status === 404) {
     return (
       <section className="page">
-        <EmptyState title="No encontramos ese anime">
-          <Link to="/">Volver a Explorar</Link>
+        <EmptyState title={t('detail.notFound')}>
+          <Link to="/">{t('detail.back')}</Link>
         </EmptyState>
       </section>
     )
   }
-  if (loading) return <Loader text="Cargando ficha…" />
+  if (loading) return <Loader text={t('detail.loading')} />
   if (error) return <ErrorMessage message={error.message} onRetry={reload} />
 
   const { anime } = data
   const facts = [
-    ['Tipo', formatType(anime.type)],
-    ['Episodios', anime.episodes ?? 'Desconocido'],
-    ['Estado', formatAiring(anime.status)],
-    ['Temporada', formatSeason(anime.season, anime.year)],
-    ['Duración', formatDuration(anime.durationMinutes)],
-    ['Ranking', anime.rank ? `#${anime.rank}` : null],
+    [t('detail.type'), formatType(anime.type, lang)],
+    [t('detail.episodes'), anime.episodes ?? t('detail.unknown')],
+    [t('detail.status'), formatAiring(anime.status, lang)],
+    [t('detail.season'), formatSeason(anime.season, anime.year, lang)],
+    [t('detail.duration'), formatDuration(anime.durationMinutes, lang)],
+    [t('detail.rank'), anime.rank ? `#${anime.rank}` : null],
   ].filter(([, value]) => value != null && value !== '')
 
   return (
     <article className="page anime-detail">
       <div className="anime-detail-cover">
         {anime.imageUrl ? (
-          <img src={anime.imageUrl} alt={`Portada de ${displayTitle(anime)}`} width="225" height="320" />
+          <img src={anime.imageUrl} alt={t('detail.cover', { title: displayTitle(anime) })} width="225" height="320" />
         ) : (
-          <span className="cover-placeholder">Sin imagen</span>
+          <span className="cover-placeholder">{t('common.noImage')}</span>
         )}
       </div>
 
@@ -53,15 +53,20 @@ export default function AnimePage() {
           {anime.score != null ? (
             <>
               <strong>★ {formatScore(anime.score, lang)}</strong>
-              <span className="muted"> en MyAnimeList · {formatEpisodes(anime.episodes)}</span>
+              <span className="muted">
+                {' '}
+                {t('detail.onMal')} · {formatEpisodes(anime.episodes, lang)}
+              </span>
             </>
           ) : (
-            <span className="muted">Sin puntuación todavía · {formatEpisodes(anime.episodes)}</span>
+            <span className="muted">
+              {t('detail.noScore')} · {formatEpisodes(anime.episodes, lang)}
+            </span>
           )}
         </p>
 
         {anime.genres.length > 0 && (
-          <ul className="genre-list" aria-label="Géneros">
+          <ul className="genre-list" aria-label={t('detail.genres')}>
             {anime.genres.map((g) => (
               <li key={g}>{g}</li>
             ))}
@@ -71,18 +76,18 @@ export default function AnimePage() {
         <ListControls malId={anime.malId} />
 
         <section>
-          <h2>Sinopsis</h2>
+          <h2>{t('detail.synopsis')}</h2>
           {anime.synopsis ? (
             <p className="synopsis">{anime.synopsis}</p>
           ) : (
-            <p className="muted">Este anime todavía no tiene sinopsis.</p>
+            <p className="muted">{t('detail.noSynopsis')}</p>
           )}
-          <p className="muted small">Sinopsis original de MyAnimeList (en inglés).</p>
+          <p className="muted small">{t('detail.synopsisSource')}</p>
         </section>
 
         {facts.length > 0 && (
           <section>
-            <h2>Datos</h2>
+            <h2>{t('detail.facts')}</h2>
             <dl className="facts">
               {facts.map(([label, value]) => (
                 <div key={label}>
@@ -95,19 +100,19 @@ export default function AnimePage() {
         )}
 
         <section>
-          <h2>Tráiler</h2>
+          <h2>{t('detail.trailer')}</h2>
           {anime.trailerYoutubeId ? (
             <div className="trailer">
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${anime.trailerYoutubeId}`}
-                title={`Tráiler de ${displayTitle(anime)}`}
+                title={t('detail.trailerOf', { title: displayTitle(anime) })}
                 loading="lazy"
                 allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
             </div>
           ) : (
-            <p className="muted">Este anime no tiene tráiler disponible.</p>
+            <p className="muted">{t('detail.noTrailer')}</p>
           )}
         </section>
 

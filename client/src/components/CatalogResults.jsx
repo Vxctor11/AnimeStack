@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router'
+import { useT } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import AnimeGrid from './AnimeGrid.jsx'
 import { EmptyState, ErrorMessage, Loader } from './Feedback.jsx'
@@ -7,18 +8,20 @@ import Pagination, { usePageParam } from './Pagination.jsx'
 // Para salir de un ?pagina= que ya no tiene contenido, conservando el resto de la URL.
 export function FirstPageLink() {
   const [params] = useSearchParams()
+  const t = useT()
   const next = new URLSearchParams(params)
   next.delete('pagina')
-  return <Link to={{ search: next.toString() }}>Ir a la primera página</Link>
+  return <Link to={{ search: next.toString() }}>{t('pagination.first')}</Link>
 }
 
 // Lista paginada de animes del catálogo. La página va en la URL (?pagina=2).
 export default function CatalogResults({ endpoint, emptyTitle, emptyText }) {
   const [page, goTo] = usePageParam()
+  const t = useT()
   const separator = endpoint.includes('?') ? '&' : '?'
   const { data, error, loading, reload } = useApi(`${endpoint}${separator}page=${page}`)
 
-  if (loading) return <Loader text="Cargando animes…" />
+  if (loading) return <Loader text={t('catalog.loading')} />
   if (error) {
     return (
       <>
@@ -30,7 +33,7 @@ export default function CatalogResults({ endpoint, emptyTitle, emptyText }) {
   }
   if (!data.items.length) {
     return page > 1 ? (
-      <EmptyState title="No hay resultados en esta página">
+      <EmptyState title={t('catalog.emptyPage')}>
         <FirstPageLink />
       </EmptyState>
     ) : (

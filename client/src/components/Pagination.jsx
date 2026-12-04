@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router'
+import { useT } from '../context/LanguageContext.jsx'
 
 // Página actual desde la URL (?pagina=2).
 // oxlint-disable-next-line react/only-export-components
@@ -18,15 +19,16 @@ export function usePageParam() {
 }
 
 export default function Pagination({ page, lastPage, hasNextPage, onChange }) {
+  const t = useT()
   if (page <= 1 && !hasNextPage) return null
   return (
-    <nav className="pagination" aria-label="Paginación">
+    <nav className="pagination" aria-label={t('pagination.label')}>
       <button type="button" className="btn btn-secondary" onClick={() => onChange(page - 1)} disabled={page <= 1}>
-        ← Anterior
+        {t('pagination.previous')}
       </button>
-      <span>{lastPage ? `Página ${page} de ${Math.max(lastPage, page)}` : `Página ${page}`}</span>
+      <span>{lastPage ? t('pagination.pageOf', { page, last: Math.max(lastPage, page) }) : t('pagination.page', { page })}</span>
       <button type="button" className="btn btn-secondary" onClick={() => onChange(page + 1)} disabled={!hasNextPage}>
-        Siguiente →
+        {t('pagination.next')}
       </button>
     </nav>
   )

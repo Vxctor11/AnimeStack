@@ -1,23 +1,24 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useT } from '../context/LanguageContext.jsx'
 import FormField from '../components/FormField.jsx'
 import { USERNAME_RE } from '../lib/validation.js'
 
 // Validación rápida en el navegador; la definitiva la hace el backend.
+// Devuelve claves: se traducen al pintar.
 function validateForm({ username, email, password, confirm }) {
   const errors = {}
-  if (!USERNAME_RE.test(username.trim())) {
-    errors.username = 'Usa de 3 a 30 caracteres: letras, números o guion bajo'
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = 'El email no es válido'
-  if (password.length < 8) errors.password = 'La contraseña debe tener al menos 8 caracteres'
-  if (confirm !== password) errors.confirm = 'Las contraseñas no coinciden'
+  if (!USERNAME_RE.test(username.trim())) errors.username = 'auth.usernameInvalid'
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = 'auth.emailInvalid'
+  if (password.length < 8) errors.password = 'auth.passwordShort'
+  if (confirm !== password) errors.confirm = 'auth.confirmMismatch'
   return errors
 }
 
 export default function RegisterPage() {
   const { register } = useAuth()
+  const t = useT()
   const navigate = useNavigate()
   const [form, setForm] = useState({ username: '', email: '', password: '', confirm: '' })
   const [errors, setErrors] = useState({})
@@ -25,6 +26,8 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false)
 
   const update = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
+  // Los errores de campo del servidor ya llegan traducidos y t() no los toca.
+  const fieldError = (name) => errors[name] && t(errors[name])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -46,7 +49,7 @@ export default function RegisterPage() {
 
   return (
     <section className="auth-card">
-      <h1>Crear cuenta</h1>
+      <h1>{t('auth.registerTitle')}</h1>
       <form onSubmit={handleSubmit} noValidate>
         {formError && (
           <p className="form-error" role="alert">
@@ -55,47 +58,47 @@ export default function RegisterPage() {
         )}
         <FormField
           id="username"
-          label="Nombre de usuario"
+          label={t('auth.username')}
           autoComplete="username"
           value={form.username}
           onChange={update}
-          error={errors.username}
-          hint="Así te encontrarán tus amigos. Letras, números o guion bajo."
+          error={fieldError('username')}
+          hint={t('auth.usernameHint')}
         />
         <FormField
           id="email"
-          label="Email"
+          label={t('auth.email')}
           type="email"
           autoComplete="email"
           value={form.email}
           onChange={update}
-          error={errors.email}
+          error={fieldError('email')}
         />
         <FormField
           id="password"
-          label="Contraseña"
+          label={t('auth.password')}
           type="password"
           autoComplete="new-password"
           value={form.password}
           onChange={update}
-          error={errors.password}
-          hint="Mínimo 8 caracteres."
+          error={fieldError('password')}
+          hint={t('auth.passwordHint')}
         />
         <FormField
           id="confirm"
-          label="Repite la contraseña"
+          label={t('auth.confirm')}
           type="password"
           autoComplete="new-password"
           value={form.confirm}
           onChange={update}
-          error={errors.confirm}
+          error={fieldError('confirm')}
         />
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-          {submitting ? 'Creando cuenta…' : 'Crear cuenta'}
+          {t(submitting ? 'auth.registering' : 'auth.registerSubmit')}
         </button>
       </form>
       <p className="auth-switch">
-        ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
+        {t('auth.haveAccount')} <Link to="/login">{t('auth.signIn')}</Link>
       </p>
     </section>
   )

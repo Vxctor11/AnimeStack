@@ -7,20 +7,23 @@ import ProfileSettings from '../components/ProfileSettings.jsx'
 import Tabs from '../components/Tabs.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useApi } from '../hooks/useApi.js'
-import { formatDate } from '../lib/format.js'
-import { STATUSES, countsEpisodes, statusFromSlug } from '../lib/status.js'
+import { formatDate, formatEpisodes } from '../lib/format.js'
+import { STATUSES, countsEpisodes, statusFromSlug, statusLabel } from '../lib/status.js'
 import { displayTitle } from '../lib/titles.js'
 import OriginalTitle from '../components/OriginalTitle.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 
-function progress(entry) {
-  if (countsEpisodes(entry.status)) return `${entry.episodesWatched} / ${entry.episodesTotal ?? '?'} eps`
-  if (entry.status === 'watched' && entry.episodesTotal) return `${entry.episodesTotal} eps`
+function progress(entry, t, lang) {
+  if (countsEpisodes(entry.status)) {
+    return t('episodes.progress', { watched: entry.episodesWatched, total: entry.episodesTotal ?? '?' })
+  }
+  if (entry.status === 'watched' && entry.episodesTotal) return formatEpisodes(entry.episodesTotal, lang)
   return null
 }
 
 // Lista de otro usuario, solo lectura.
 function ProfileList({ username }) {
+  const { t, lang } = useI18n()
   const [params] = useSearchParams()
   const current = statusFromSlug(params.get('estado'))
   const base = `/u/${encodeURIComponent(username)}`
@@ -29,13 +32,18 @@ function ProfileList({ username }) {
   return (
     <>
       <Tabs
-        label="Estados de la lista"
+        label={t('list.states')}
         current={current.value}
-        tabs={STATUSES.map((s) => ({ id: s.value, label: s.label, to: `${base}?estado=${s.slug}`, count: data?.counts[s.value] }))}
+        tabs={STATUSES.map((s) => ({
+          id: s.value,
+          label: statusLabel(s.value, t),
+          to: `${base}?estado=${s.slug}`,
+          count: data?.counts[s.value],
+        }))}
       />
-      {loading && <Loader text="Cargando la lista…" />}
+      {loading && <Loader text={t('profile.listLoading')} />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
-      {data?.items.length === 0 && <EmptyState title={`No hay animes en «${current.label}».`} />}
+      {data?.items.length === 0 && <EmptyState title={t('profile.emptyStatus', { status: statusLabel(current.value, t) })} />}
       {data?.items.length > 0 && (
         <ul className="profile-list">
           {data.items.map((entry) => (
@@ -50,7 +58,8 @@ function ProfileList({ username }) {
                   <span className="profile-entry-title">{displayTitle(entry)}</span>
                   <OriginalTitle anime={entry} />
                   <span className="profile-entry-meta">
-                    {[progress(entry), entry.score != null && `★ ${entry.score}/10`].filter(Boolean).join(' · ') || 'Sin puntuar'}
+                    {[progress(entry, t, lang), entry.score != null && `★ ${entry.score}/10`].filter(Boolean).join(' · ') ||
+                      t('entry.noScore')}
                   </span>
                 </span>
               </Link>
@@ -66,14 +75,14 @@ export default function ProfilePage() {
   const { username } = useParams()
   const navigate = useNavigate()
   const { user: me } = useAuth()
-  const { lang } = useI18n()
+  const { t, lang } = useI18n()
   const { data, error, loading, reload, setData } = useApi(`/users/${encodeURIComponent(username)}`)
 
   if (error?.status === 404 || error?.status === 400) return <NotFoundPage />
 
   return (
     <section className="page">
-      {loading && <Loader text="Cargando perfil…" />}
+      {loading && <Loader text={t('profile.loading')} />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
       {data && (
         <>
@@ -85,18 +94,18 @@ export default function ProfilePage() {
             />
             <div className="profile-header-text">
               <h1>@{data.user.username}</h1>
-              <p className="muted small">En AnimeStack desde el {formatDate(data.user.createdAt, lang)}</p>
+              <p className="muted small">{t('profile.since', { date: formatDate(data.user.createdAt, lang) })}</p>
               <p className="profile-stats">
                 {STATUSES.map((s) => (
                   <span key={s.value}>
-                    <strong>{data.counts[s.value]}</strong> {s.label.toLowerCase()}
+                    <strong>{data.counts[s.value]}</strong> {statusLabel(s.value, t).toLowerCase()}
                   </span>
                 ))}
               </p>
             </div>
             {data.friendship.status === 'self' ? (
               <Link to="/mi-lista" className="btn btn-secondary">
-                Editar mi lista
+                {t('profile.editList')}
               </Link>
             ) : (
               <FriendshipButton

@@ -1,19 +1,19 @@
-import { useI18n } from '../context/LanguageContext.jsx'
+import { useI18n, useT } from '../context/LanguageContext.jsx'
 import { formatDate } from '../lib/format.js'
 import { categoryStyle, formatRelative, kindLabel } from '../lib/news.js'
 
 // Tarjeta de noticia: toda la tarjeta es un enlace al artículo original.
 export function NewsCard({ item, featured = false, compact = false }) {
-  const { lang } = useI18n()
-  const category = categoryStyle(item.category)
-  const kind = kindLabel(item.kind)
+  const { t, lang } = useI18n()
+  const category = categoryStyle(item.category, lang)
+  const kind = kindLabel(item.kind, lang)
   const HeadingTag = featured ? 'h2' : 'h3'
   const className = ['news-card', featured && 'news-card-featured', compact && 'news-card-compact'].filter(Boolean).join(' ')
 
   return (
     <a href={item.url} target="_blank" rel="noopener noreferrer" className={className} style={{ '--accent': category.color }}>
       <div className="news-badges">
-        {featured && <span className="news-badge news-badge-strong">Lo último</span>}
+        {featured && <span className="news-badge news-badge-strong">{t('news.featured')}</span>}
         {category.label && <span className="news-badge">{category.label}</span>}
         {kind && <span className="news-badge news-badge-outline">{kind}</span>}
       </div>
@@ -30,18 +30,19 @@ export function NewsCard({ item, featured = false, compact = false }) {
           {item.source}
         </span>
         <span className="news-card-cta" aria-hidden="true">
-          Leer →
+          {t('news.read')}
         </span>
       </div>
-      <span className="visually-hidden">(se abre en otra pestaña)</span>
+      <span className="visually-hidden">{t('news.newTab')}</span>
     </a>
   )
 }
 
 export function NewsSkeleton({ count = 6 }) {
+  const t = useT()
   return (
     <div role="status" aria-live="polite">
-      <span className="visually-hidden">Cargando noticias…</span>
+      <span className="visually-hidden">{t('news.loading')}</span>
       <ul className="news-grid" aria-hidden="true">
         {Array.from({ length: count }, (_, i) => (
           <li key={i} className="news-card news-skeleton">

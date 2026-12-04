@@ -1,12 +1,16 @@
 import { useRef, useState } from 'react'
 import { api } from '../api/client.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useT } from '../context/LanguageContext.jsx'
 import { USERNAME_RE } from '../lib/validation.js'
 import AvatarCropper from './AvatarCropper.jsx'
 import FormField from './FormField.jsx'
 import UserAvatar from './UserAvatar.jsx'
 
 const MAX_SOURCE_BYTES = 15 * 1024 * 1024
+
+// Los errores que detecta el front se guardan como clave y se traducen al pintar;
+// los mensajes del servidor ya vienen traducidos y t() los devuelve tal cual.
 
 // Carga el archivo elegido como imagen para la vista previa.
 async function loadImage(file) {
@@ -17,12 +21,13 @@ async function loadImage(file) {
     return img
   } catch {
     URL.revokeObjectURL(img.src)
-    throw new Error('No se pudo leer esa imagen. Prueba con un JPG o PNG.')
+    throw new Error('settings.badImage')
   }
 }
 
 function AvatarEditor() {
   const { user, updateUser } = useAuth()
+  const t = useT()
   const inputRef = useRef(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -44,8 +49,8 @@ function AvatarEditor() {
     e.target.value = ''
     if (!file) return
     setError(null)
-    if (!file.type.startsWith('image/')) return setError('Elige un archivo de imagen.')
-    if (file.size > MAX_SOURCE_BYTES) return setError('La imagen es demasiado grande (máx. 15 MB).')
+    if (!file.type.startsWith('image/')) return setError('settings.notImage')
+    if (file.size > MAX_SOURCE_BYTES) return setError('settings.imageTooBig')
     try {
       setEditing(await loadImage(file))
     } catch (err) {
@@ -67,25 +72,25 @@ function AvatarEditor() {
 
   return (
     <div className="settings-block">
-      <h3>Foto de perfil</h3>
+      <h3>{t('settings.photo')}</h3>
       <div className="avatar-editor">
         <UserAvatar username={user.username} src={user.avatarUrl} size={88} />
         <div className="avatar-editor-actions">
           <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={handleFile} />
           <button type="button" className="btn btn-primary btn-small" onClick={() => inputRef.current.click()} disabled={busy}>
-            {busy ? 'Guardando…' : user.avatarUrl ? 'Cambiar foto' : 'Subir foto'}
+            {t(busy ? 'common.saving' : user.avatarUrl ? 'settings.changePhoto' : 'settings.uploadPhoto')}
           </button>
           {user.avatarUrl && (
             <button type="button" className="btn-link" onClick={removeAvatar} disabled={busy}>
-              Quitar foto
+              {t('settings.removePhoto')}
             </button>
           )}
-          <p className="field-hint">Antes de guardar podrás moverla, agrandarla o encogerla.</p>
+          <p className="field-hint">{t('settings.photoHint')}</p>
         </div>
       </div>
       {error && (
         <p className="field-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {editing && <AvatarCropper key={editing.src} image={editing} onCancel={closeCropper} onConfirm={upload} />}
@@ -95,6 +100,7 @@ function AvatarEditor() {
 
 function UsernameForm({ onRenamed }) {
   const { user, updateUser } = useAuth()
+  const t = useT()
   const [form, setForm] = useState({ username: user.username, password: '' })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState(null)
@@ -108,8 +114,8 @@ function UsernameForm({ onRenamed }) {
     e.preventDefault()
     const username = form.username.trim()
     const next = {}
-    if (!USERNAME_RE.test(username)) next.username = 'Usa de 3 a 30 caracteres: letras, números o guion bajo'
-    if (!form.password) next.password = 'Escribe tu contraseña para confirmar'
+    if (!USERNAME_RE.test(username)) next.username = 'auth.usernameInvalid'
+    if (!form.password) next.password = 'settings.confirmPassword'
     setErrors(next)
     setFormError(null)
     if (Object.keys(next).length) return
@@ -130,7 +136,7 @@ function UsernameForm({ onRenamed }) {
 
   return (
     <form className="settings-block" onSubmit={handleSubmit} noValidate>
-      <h3>Nombre de usuario</h3>
+      <h3>{t('settings.username')}</h3>
       {formError && (
         <p className="form-error" role="alert">
           {formError}
@@ -138,27 +144,27 @@ function UsernameForm({ onRenamed }) {
       )}
       <FormField
         id="new-username"
-        label="Nuevo nombre de usuario"
+        label={t('settings.newUsername')}
         autoComplete="username"
         autoCapitalize="none"
         spellCheck={false}
         maxLength={30}
         value={form.username}
         onChange={update}
-        error={errors.username}
-        hint="Tus amigos te verán con este nombre. El enlace a tu perfil cambiará."
+        error={errors.username && t(errors.username)}
+        hint={t('settings.renameHint')}
       />
       <FormField
         id="current-password"
-        label="Contraseña actual"
+        label={t('settings.currentPassword')}
         type="password"
         autoComplete="current-password"
         value={form.password}
         onChange={update}
-        error={errors.password}
+        error={errors.password && t(errors.password)}
       />
       <button type="submit" className="btn btn-primary" disabled={busy || unchanged}>
-        {busy ? 'Guardando…' : 'Cambiar nombre'}
+        {t(busy ? 'common.saving' : 'settings.rename')}
       </button>
     </form>
   )
@@ -166,11 +172,12 @@ function UsernameForm({ onRenamed }) {
 
 // Solo aparece en mi propio perfil.
 export default function ProfileSettings({ onRenamed }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   return (
     <section className="profile-settings">
       <button type="button" className="btn btn-secondary" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {open ? 'Cerrar edición' : 'Editar perfil'}
+        {t(open ? 'settings.close' : 'settings.edit')}
       </button>
       {open && (
         <div className="settings-panel">

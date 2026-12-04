@@ -1,29 +1,31 @@
-// Estilo de las noticias: color y nombre en español por categoría de ANN.
+// Estilo de las noticias: color y nombre traducido por categoría de ANN.
 import { translate } from '../i18n/translate.js'
 
-const CATEGORIES = {
-  Anime: { label: 'Anime', color: '#4f46e5' },
-  Manga: { label: 'Manga', color: '#e11d48' },
-  Games: { label: 'Videojuegos', color: '#059669' },
-  'Live-Action': { label: 'Live action', color: '#d97706' },
-  Korean: { label: 'Corea', color: '#0891b2' },
-  People: { label: 'Personas', color: '#7c3aed' },
-  Novels: { label: 'Novelas', color: '#0d9488' },
-  Merch: { label: 'Merch', color: '#c026d3' },
-  AI: { label: 'IA', color: '#475569' },
-  Music: { label: 'Música', color: '#db2777' },
-  Events: { label: 'Eventos', color: '#ea580c' },
-  Animation: { label: 'Animación', color: '#2563eb' },
+const CATEGORY_COLORS = {
+  Anime: '#4f46e5',
+  Manga: '#e11d48',
+  Games: '#059669',
+  'Live-Action': '#d97706',
+  Korean: '#0891b2',
+  People: '#7c3aed',
+  Novels: '#0d9488',
+  Merch: '#c026d3',
+  AI: '#475569',
+  Music: '#db2777',
+  Events: '#ea580c',
+  Animation: '#2563eb',
 }
 const DEFAULT_COLOR = '#64748b'
 
-export function categoryStyle(category) {
-  if (!category) return { label: null, color: CATEGORIES.Anime.color }
-  return CATEGORIES[category] ?? { label: category, color: DEFAULT_COLOR }
+export function categoryStyle(category, lang) {
+  if (!category) return { label: null, color: CATEGORY_COLORS.Anime }
+  const color = CATEGORY_COLORS[category]
+  if (!color) return { label: category, color: DEFAULT_COLOR }
+  return { label: translate(lang, `news.category.${category}`), color }
 }
 
-const KINDS = { review: 'Reseña', interest: 'Curiosidades', column: 'Columna' }
-export const kindLabel = (kind) => KINDS[kind] ?? null
+const KINDS = ['review', 'interest', 'column']
+export const kindLabel = (kind, lang) => (KINDS.includes(kind) ? translate(lang, `news.kind.${kind}`) : null)
 
 const formatters = {}
 function formattersFor(lang) {

@@ -4,19 +4,14 @@ import ExportMenu from '../components/ExportMenu.jsx'
 import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
 import ShareLinksPanel from '../components/ShareLinksPanel.jsx'
 import Tabs from '../components/Tabs.jsx'
+import { useT } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
-import { STATUSES, statusFromSlug } from '../lib/status.js'
+import { STATUSES, statusFromSlug, statusLabel } from '../lib/status.js'
 import { displayTitle } from '../lib/titles.js'
 import OriginalTitle from '../components/OriginalTitle.jsx'
 
-const EMPTY_TEXT = {
-  watching: 'No estás viendo ningún anime ahora mismo.',
-  plan_to_watch: 'Todavía no guardaste animes para ver más adelante.',
-  watched: 'Aún no marcaste ningún anime como visto.',
-  dropped: 'No has abandonado ningún anime.',
-}
-
 export default function MyListPage() {
+  const t = useT()
   const [params] = useSearchParams()
   const current = statusFromSlug(params.get('estado'))
   const { data, error, loading, reload, setData } = useApi(`/me/list?status=${current.value}`)
@@ -36,13 +31,13 @@ export default function MyListPage() {
 
   return (
     <section className="page">
-      <h1>Mi lista</h1>
+      <h1>{t('list.title')}</h1>
       <Tabs
-        label="Estados de la lista"
+        label={t('list.states')}
         current={current.value}
         tabs={STATUSES.map((s) => ({
           id: s.value,
-          label: s.label,
+          label: statusLabel(s.value, t),
           to: `/mi-lista?estado=${s.slug}`,
           count: data?.counts[s.value],
         }))}
@@ -53,11 +48,11 @@ export default function MyListPage() {
         <ShareLinksPanel />
       </div>
 
-      {loading && <Loader text="Cargando tu lista…" />}
+      {loading && <Loader text={t('list.loading')} />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
       {data && data.items.length === 0 && (
-        <EmptyState title={EMPTY_TEXT[current.value]}>
-          <Link to="/">Explorar el catálogo</Link>
+        <EmptyState title={t(`list.empty.${current.value}`)}>
+          <Link to="/">{t('list.explore')}</Link>
         </EmptyState>
       )}
       {data && data.items.length > 0 && (

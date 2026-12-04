@@ -1,10 +1,12 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useT } from '../context/LanguageContext.jsx'
 import { ErrorMessage, Loader } from './Feedback.jsx'
 
 function SessionGate({ children }) {
   const { status, sessionError, checkSession } = useAuth()
-  if (status === 'loading') return <Loader text="Comprobando sesión…" />
+  const t = useT()
+  if (status === 'loading') return <Loader text={t('session.checking')} />
   if (sessionError) return <ErrorMessage message={sessionError} onRetry={checkSession} />
   return children
 }
