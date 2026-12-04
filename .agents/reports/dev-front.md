@@ -269,3 +269,23 @@ Fecha: 2026-12-04 · Rama: `feat/frontend` (`git merge --ff-only main` desde `d7
 - Por decisión del Lead, la ficha ya no muestra «Estado» en «Información»: lo reemplaza la etiqueta. Se quitan `formatAiring` y la clave `detail.status`. Hasta que entre BACK-19 (`airingStatus`), la ficha no muestra el estado de emisión.
 
 **Cómo probar a mano:** con BACK-19, abrir `/`, buscar un anime y entrar en su ficha → etiqueta verde, gris o ámbar con su texto; cambiar de tema y de idioma.
+
+---
+
+# Ronda 7
+
+Fecha: 2026-12-04 · Rama: `feat/frontend` (`git merge --ff-only main` desde `f7f00d9`). Plan: `.agents/PLAN-R7.md`.
+
+## FRONT-16: quitar la exportación CSV/JSON (`981eb53`)
+
+- Borrados `components/ExportMenu.jsx` y `lib/csv.js`; `MyListPage` ya no lo usa.
+- `styles/export.css` pasa a `styles/share.css`, sin las reglas de `.export-menu`. Los estilos de compartir no cambian.
+- Quitados `downloadFile` de `api/client.js` y las claves `export.*` y `error.download` (esta solo la usaba la descarga) de es/en. Quedan 284 claves en cada idioma.
+
+**Verificado:** lint y build. Client tests: 112 pasan y fallan los 3 archivos previstos (`ExportMenu.test.jsx` y `csv.test.js` no cargan; en `language.test.jsx`, el caso de `downloadFile`), que ajusta QA-22. Mi lista sobre el build, con la API simulada, Chrome y Firefox, es y en, claro y oscuro, 375 y 1280 px, con el panel de compartir cerrado y abierto: 0 fallos.
+
+**No verificado:** contra el backend de BACK-20. No corrí el E2E.
+
+**Pendiente de QA:** `Accept-Language` en descargas ya no aplica.
+
+**Cómo probar a mano:** abrir `/mi-lista`: bajo las pestañas solo está «Enlaces públicos»; crear, copiar y revocar un enlace funcionan como antes.
