@@ -43,3 +43,5 @@ Integrada en `main` y en producción: feat/backend (`6163e5c`, BACK-19), feat/fr
 Verificación en `main`: server 494/494, client 133/133, lint (client y server) y build OK, E2E 20/20 (es-ES y en-US, 375 y 1280 px; contraste AA en claro y oscuro). Las pruebas del cliente ya no dependen de `server/node_modules`.
 
 Abiertos (INFO, aceptados): R6-B1 (el 5114 del fixture sale «Próximamente» con año y nota, a propósito), R6-B2 (la caché previa al deploy no trae `airingStatus`; Render la vacía al reiniciar y el front tolera la clave ausente) y R6-F1 (las sugerencias del buscador de la barra no llevan etiqueta; la página de resultados sí).
+
+Siguiente: `.agents/PLAN-R7.md` (ronda 7: quitar la exportación CSV/JSON).
