@@ -132,6 +132,7 @@ test('exportación: CSV y JSON → enlace público sin sesión → revocar → 4
 })
 
 // Con un navegador en inglés (decimal «.»), el front no manda sep y el CSV sale con comas (C-1 v2).
+// Desde la ronda 5 (C-5) ese navegador ve además la UI en inglés.
 test.describe('exportación con locale en-US', () => {
   test.use({ locale: 'en-US' })
 
@@ -139,10 +140,12 @@ test.describe('exportación con locale en-US', () => {
     const username = uniqueUser(testInfo).replace(/^e2x_/, 'e2u_')
     await seedUser(page, username)
     await page.goto('/mi-lista?estado=visto')
+    await expect(page.getByRole('heading', { name: 'My list' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Cowboy Bebop' })).toBeVisible()
     expect(await page.evaluate(() => navigator.language)).toBe('en-US')
+    await expect(page.getByRole('region', { name: 'Export my list' })).toBeVisible()
 
-    const { name, bytes, query } = await download(page, 'Exportar CSV')
+    const { name, bytes, query } = await download(page, 'Export CSV')
     expect(query).toEqual({ format: 'csv', status: 'watched' })
     expect(name.startsWith(`animestack-${username}-`)).toBe(true)
     const lines = csvLines(bytes)
