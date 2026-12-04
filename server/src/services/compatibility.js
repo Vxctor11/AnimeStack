@@ -104,6 +104,10 @@ export function favoriteGenres(list) {
     .map((s) => ({ genre: s.genre, count: s.count }));
 }
 
+// El nombre que ve el usuario: por él se ordena.
+const shownTitle = (entry) => entry.titleEnglish || entry.title;
+const byTitle = (x, y) => shownTitle(x).localeCompare(shownTitle(y));
+
 // Animes que están en las dos listas (cualquier estado), con el estado y la nota de cada uno.
 export function commonAnime(myList, friendList) {
   const friend = byId(friendList);
@@ -114,12 +118,13 @@ export function commonAnime(myList, friendList) {
       return {
         malId: entry.malId,
         title: entry.title,
+        titleEnglish: entry.titleEnglish ?? null,
         imageUrl: entry.imageUrl,
         mine: { status: entry.status, score: entry.score },
         friend: { status: other.status, score: other.score },
       };
     })
-    .sort((x, y) => x.title.localeCompare(y.title));
+    .sort(byTitle);
 }
 
 // Lo que el amigo vio y le gustó (Visto con nota ≥ 7) y yo no he visto
@@ -132,11 +137,12 @@ export function recommendations(myList, friendList) {
       const own = mine.get(entry.malId);
       return !own || own.status === 'plan_to_watch';
     })
-    .sort((x, y) => y.score - x.score || x.title.localeCompare(y.title))
+    .sort((x, y) => y.score - x.score || byTitle(x, y))
     .slice(0, MAX_RECOMMENDATIONS)
     .map((entry) => ({
       malId: entry.malId,
       title: entry.title,
+      titleEnglish: entry.titleEnglish ?? null,
       imageUrl: entry.imageUrl,
       genres: entry.genres ?? [],
       friendScore: entry.score,

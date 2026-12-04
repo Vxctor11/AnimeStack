@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS user_anime (
   user_id          INT UNSIGNED NOT NULL,
   mal_id           INT UNSIGNED NOT NULL,
   title            VARCHAR(255) NOT NULL,
+  -- NULL = sin consultar al catálogo; '' = no tiene título en inglés.
+  title_english    VARCHAR(255) NULL,
   image_url        VARCHAR(512),
   genres           JSON,
   episodes_total   SMALLINT UNSIGNED NULL,
