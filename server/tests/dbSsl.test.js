@@ -107,6 +107,35 @@ describe('dbSslOptions: valor sin certificado válido (BACK-15)', () => {
   });
 });
 
+describe('dbSslOptions: bundle con algún bloque roto (BACK-16, R4-B4)', () => {
+  const CORRUPT = `${BEGIN}\nMIIB*corrupto*\n${END}`;
+
+  it.each([
+    ['bloque corrupto al final', `${PEM}\n${CORRUPT}`],
+    ['bloque corrupto al principio', `${CORRUPT}\n${PEM}`],
+    ['bloque corrupto en medio, pegado con espacios', `${PEM}\n${CORRUPT}\n${PEM_B}`.replaceAll('\n', ' ')],
+  ])('bundle con un %s → error, aunque haya bloques válidos', (_, value) => {
+    expect(() => dbSslOptions(value)).toThrow(INVALID);
+  });
+
+  it.each([
+    ['el último bloque sin END (pegado truncado)', `${PEM}\n${PEM_B.slice(0, 120)}`],
+    ['un bloque sin END en medio', `${PEM}\n${BEGIN}\n${BODY_B.slice(0, 64)}\n${PEM_B}`],
+    ['el último sin END, con "\\n" literales', `${PEM}\n${PEM_B.slice(0, 120)}`.replaceAll('\n', '\\n')],
+  ])('%s → error', (_, value) => {
+    expect(() => dbSslOptions(value)).toThrow(INVALID);
+  });
+
+  it('un bundle real con el segundo certificado truncado → error', () => {
+    const [ROOT_A, ROOT_B] = tls.rootCertificates;
+    expect(() => dbSslOptions(`${ROOT_A.trim()}\n${ROOT_B.trim().slice(0, 300)}`)).toThrow(INVALID);
+  });
+
+  it('un bundle sano de 2 sigue funcionando', () => {
+    expect(dbSslOptions(`${PEM}\n${PEM_B}`)).toEqual(ssl(`${PEM}\n${PEM_B}`));
+  });
+});
+
 describe('config.db usa DB_SSL_CA (BACK-13, BACK-15)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();

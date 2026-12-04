@@ -377,3 +377,72 @@ No bloquea la integración (R4-B4).
 | R4-B5 | INFO | `server/src/index.js` | El error se lanza al importar `config.js`, fuera del `try` de `checkConnection`, así que sale como excepción sin capturar: con traza y el código del `throw`, no con una línea limpia como «No se pudo conectar a MySQL». El mensaje sí aparece y el proceso termina con un código distinto de 0. | Opcional: aceptable para un error de configuración en el arranque. |
 
 **Sin verificar por QA:** conectar con el valor que guarda Render contra TiDB Cloud (lo reprodujo el Lead), y cuál es la CA concreta que usa TiDB Cloud Starter.
+
+### QA-18 · Pruebas de BACK-16 e intermitencia de las solicitudes cruzadas (commit de QA-18)
+
+**Pruebas nuevas**
+- `server/tests/dbSsl.test.js`, +8 (R4-B4). Todos lanzan el error en español:
+  - bundle con un bloque corrupto al final, al principio o en medio (este, pegado con espacios);
+  - último bloque sin END, también con `\n` literales;
+  - un bloque sin END en medio;
+  - un bundle real (`tls.rootCertificates`) con el segundo truncado.
+
+  Un bundle sano de 2 sigue funcionando.
+- `server/tests/startupErrors.test.js`, nuevo, 4 pruebas (R4-B5):
+  - Lanza el proceso de verdad con `spawnSync`, `PORT=0` y un timeout de 20 s.
+  - Casos:
+    - `src/index.js` con `DB_SSL_CA` inválida;
+    - `src/index.js` con un bundle que tiene un bloque roto;
+    - `src/index.js` con `JWT_SECRET` corto (otro error de configuración);
+    - `scripts/migrate.js --test` con `DB_SSL_CA` inválida.
+  - En todos, stderr = **una línea** con el mensaje exacto, ninguna línea `at …`, stdout vacío y código **1**. El proceso termina solo, sin señal.
+  - El test carga `dotenv/config` y pasa el entorno al hijo, así que no depende de su directorio.
+
+**Prueba intermitente: «20 solicitudes cruzadas en paralelo»**
+
+Medido en `main` con un script de diagnóstico fuera del repo, contra `animestack_qa_test`: 60 rondas de 20 peticiones simultáneas (10 parejas A⇄B) por escenario.
+
+| Escenario | Rondas con una pareja sin fila | 409 «Inténtalo otra vez» | 5xx | Parejas con 2 filas |
+|---|---|---|---|---|
+| `friendships` vacía | 1/60 | 23 de 1200 (1,9 %) | 0 | 0 |
+| Con 30 amistades ajenas | 1/60 | 17 de 1200 (1,4 %) | 0 | 0 |
+
+Coincide con lo que vio DEV-BACK: ~1 de cada 60 rondas, y nunca un 500 ni un duplicado. Cuando las dos peticiones de una pareja agotan los 3 intentos (`retries = 2`, con espera de 20–90 ms), las dos reciben **409 «Hubo otra operación al mismo tiempo. Inténtalo otra vez.»**. Es el resultado que define el contrato de BACK-02 para `withTransaction`. Lo que hay que corregir es **la prueba**, no el producto.
+
+No recomiendo subir los reintentos, por tres motivos:
+- El escenario es artificial: 20 peticiones simultáneas con un pool de 10 conexiones, y la misma pareja enviándose la solicitud a la vez.
+- El resultado ya es consistente: no hay filas dobles, el usuario recibe un mensaje claro y basta con repetir.
+- Subir los reintentos solo baja la probabilidad, pero alarga la espera del peor caso.
+
+**[Sin medir: no se puede cambiar `retries` sin tocar el código de la app]**
+
+La prueba ahora comprueba:
+- ningún 5xx, y estados en {200, 201, 409};
+- todo 409 trae uno de los dos mensajes del contrato;
+- ≤ 10 parejas con fila y ninguna con 2;
+- **nº de 201 = nº de filas**: cada fila la crea exactamente un 201;
+- los 409 de reintento son ≥ 2 × las parejas sin fila.
+
+`concurrency.test.js` quedó estable en **20/20** corridas sobre `3505807`.
+
+**Resultados**
+- `feat/backend` @ `3505807`: la suite completa dio **374/374** en un worktree temporal y separado, con `animestack_qa_test`.
+- `main`: fallan exactamente las 11 pruebas que dependen de BACK-16 (7 de `dbSsl` y las 4 de arranque); `concurrency` pasa.
+
+### QA-13 · Revisión de BACK-16 en `feat/backend` @ `3505807` — **APROBADO**
+
+Base `main` @ `c417a55`. Cambia `dbSsl.js`, `index.js`, `scripts/migrate.js` y `CLAUDE.md`.
+
+- **`dbSsl.js` (R4-B4).** Cuenta los `-----BEGIN CERTIFICATE-----` del texto y, si no coinciden con los bloques válidos, devuelve `''`, lo que lanza el error. Cubre los tres casos:
+  - un bloque corrupto en cualquier posición;
+  - un bloque sin END al final;
+  - un bloque sin END en medio. La regex no codiciosa se traga el BEGIN siguiente, el cuerpo deja de ser base64 y se descarta.
+- **`index.js` (R4-B5).**
+  - `config.js` se importa de forma dinámica con `.catch` → `console.error(err.message)` y `process.exit(1)`.
+  - `app.js` y `db.js` se importan después, así que cualquier error de configuración (`JWT_SECRET`, `CATALOG_PROVIDER`, `DB_SSL_CA`…) sale en una línea; lo comprobé con `JWT_SECRET` corto.
+  - Que `process.exit` corte dentro del `.catch` evita la desestructuración de `undefined`.
+- **`migrate.js`:** calcula `sslOptions` con un `try` antes de conectar, y sale igual.
+
+**Hallazgos:** ninguno nuevo. R4-B4 y R4-B5 quedan resueltos.
+
+**Sin verificar por QA:** el arranque en Render con un valor real roto.
