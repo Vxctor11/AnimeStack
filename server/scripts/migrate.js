@@ -18,6 +18,14 @@ if (!/^[a-zA-Z0-9_]+$/.test(dbName)) {
   process.exit(1);
 }
 
+let sslOptions;
+try {
+  sslOptions = dbSslOptions(process.env.DB_SSL_CA);
+} catch (err) {
+  console.error(err.message);
+  process.exit(1);
+}
+
 // Columnas agregadas después de crear las tablas. CREATE TABLE IF NOT EXISTS no
 // toca tablas que ya existen, y MySQL no tiene ADD COLUMN IF NOT EXISTS.
 const ADDED_COLUMNS = [
@@ -80,7 +88,7 @@ const conn = await mysql.createConnection({
   port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
-  ...dbSslOptions(process.env.DB_SSL_CA),
+  ...sslOptions,
   multipleStatements: true,
 });
 
