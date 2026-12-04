@@ -642,3 +642,96 @@ Leí el diff completo.
 | R5-F2 | INFO | aceptado por el Lead | Un mensaje del servidor que ya está en pantalla no se retraduce al cambiar de idioma; la notas en es salen con coma («8,50»); el separador del CSV sigue la región del navegador y no el selector. | Ninguno. |
 
 **Sin verificar por QA:** producción (Netlify, Render y TiDB) con navegadores reales en los dos idiomas; un lector de pantalla real con el selector.
+
+## Ronda 6 — estado de emisión con colores (contrato C-6)
+
+Todo se verificó sobre la integración local de `feat/backend` @ `408a8fc`, `feat/frontend` @ `39a4ed0` y `feat/qa-tests`, armada en un worktree temporal que ya se borró. La base es `animestack_qa_test`; el E2E corre en `animestack_test`, con los puertos 3100 y 5180.
+
+### QA-21 · Pruebas (commits `89b5c4e`, `6370e40`, `1e4db0c`)
+
+| Suite | Resultado | Nuevas |
+|---|---|---|
+| Servidor | **494/494** | 53 en `server/tests/airingStatus.test.js` |
+| Cliente | **133/133** | 22 en `client/tests/airingBadge.test.jsx` y 1 en `english.test.jsx` (la de R6-Q1) |
+| E2E (375 y 1280 px) | **20/20** | 4 en `e2e/tests/airing.spec.js`; los 16 anteriores pasan sin tocarlos, con el 5114 ya en «upcoming» |
+
+**Servidor:**
+- **Jikan y RapidAPI:** cada uno de sus tres estados se traduce bien en el resumen y en el detalle. Dan `null`:
+  - los valores con mayúsculas o espacios distintos, o vacíos;
+  - el formato del otro proveedor;
+  - estados nuevos, como `Hiatus`;
+  - nombres heredados de `Object` (`toString`, `constructor`, `__proto__`);
+  - valores que no son texto, `null`, `undefined` y la clave ausente.
+- `airing` (booleano) y el `status` de texto siguen igual.
+- **Listas:** la temporada de Jikan y la búsqueda de RapidAPI llevan `airingStatus` en cada ítem, y lo mismo la ficha.
+- **Fixture:**
+  - trae uno de cada estado: 1 `finished`, 21 `airing`, 5114 `upcoming`;
+  - `airing`, `status` y `airingStatus` no se contradicen;
+  - al 5114 solo le cambió el estado: el `mal_id`, los títulos, el año, los episodios y la nota siguen igual.
+- **API:** `/api/anime/season`, `/top`, `/search` y `/:malId` devuelven `airingStatus`. Las entradas de Mi lista no lo llevan, porque no se guarda en la base.
+
+**Cliente:**
+- **`AiringBadge`:** con los tres estados, en es y en, pinta el texto y las clases `airing-badge` y `airing-<estado>`. Con `null`, `undefined`, `''`, un valor desconocido o un nombre heredado no pinta nada.
+- **Diccionarios:** los tres textos existen en los dos y son distintos entre sí; `detail.status` ya no existe.
+- **`AnimeGrid`:** una etiqueta por tarjeta con estado y ninguna sin él, incluida una respuesta sin la clave. Va después del título, y el estado forma parte del nombre accesible del enlace, así que no depende solo del color.
+
+**E2E:**
+- **Explorar (es-ES y en-US):** cada tarjeta lleva el texto y la clase de su estado. La etiqueta queda dentro de la tarjeta, no tapa la portada ni el título y no hay scroll horizontal a 375 px.
+- **Contraste**, medido con los colores calculados por el navegador:
+
+  | Estado | Tema claro | Tema oscuro |
+  |---|---|---|
+  | airing | 6,49 : 1 | 9,57 : 1 |
+  | finished | 7,56 : 1 | 8,71 : 1 |
+  | upcoming | 6,37 : 1 | 9,32 : 1 |
+
+  Todas cumplen AA (≥ 4,5 : 1), y cada estado tiene un fondo distinto.
+- **Ficha de los tres animes:** la etiqueta va debajo del `h1` y «Datos» ya no muestra «Estado» ni el texto en inglés del proveedor.
+- **Mi lista:** no lleva etiqueta.
+
+### R6-Q1 · `english.test.jsx` dependía de `server/node_modules` — **corregido** (en `6370e40`)
+
+La prueba importaba `server/src/i18n/*.js`, que importa `validators/common.js` y con él zod. Sin `npm ci` en `server/`, la suite del cliente no cargaba. Lo reproduje en un worktree sin `server/node_modules`, donde fallaba con «Failed to resolve import "zod"».
+- Ahora lee los dos textos del diccionario del servidor como texto (`readFileSync`). Usa `path` y no `new URL(…, import.meta.url)`, porque Vite convierte eso en una importación `?url`.
+- Una prueba nueva comprueba que ningún archivo de `client/tests` importe de `server/`.
+- En el mismo worktree sin `server/node_modules` la suite pasa (12/12, tres veces seguidas).
+- También alargué a 5 s la espera de los `findBy` de esa suite, porque las páginas cargan con `lazy()`: una corrida en una máquina cargada falló por el segundo que dan por defecto.
+
+### QA-13 · Revisión de `feat/backend` @ `408a8fc` (BACK-19) — **APROBADO**
+
+Leí el diff completo.
+- `airingStatusFrom` usa `Object.hasOwn` sobre la tabla de cada proveedor, así que los nombres heredados de `Object` no se cuelan.
+- La tabla de Jikan y la de RapidAPI son las de C-6.
+- `toAnimeDetail` hereda el campo de `toAnimeSummary` en los dos proveedores.
+- En el fixture solo cambió el estado del 5114.
+- No hay esquema nuevo ni dependencias nuevas.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R6-B1 | INFO | `services/catalog/fixture.js` | El 5114 queda «Próximamente» con año 2009, 64 episodios y nota 9,1: no es coherente, pero es a propósito, para tener los tres estados sin tocar `mal_id` ni títulos, como permite C-6. | Ninguno. |
+| R6-B2 | INFO | caché del catálogo | Las respuestas en la caché en memoria de antes del despliegue no traen `airingStatus`, pero el reinicio de Render la vacía y el front tolera la clave ausente (probado). | Ninguno. |
+
+### QA-13 · Revisión de `feat/frontend` @ `39a4ed0` (FRONT-15) — **APROBADO**
+
+Leí el diff completo (`dd5aa4d`, `d819148` y `39a4ed0`).
+- **`AiringBadge`:** tiene una tabla de tres estados con `Object.hasOwn`, saca el texto del diccionario y combina texto y color.
+- **Dónde va:**
+  - en las tarjetas de `AnimeGrid`, que cubre Explorar (Temporada y Top) y la página de búsqueda, a través de `CatalogResults`;
+  - en la ficha, debajo del `h1`;
+  - no va en Mi lista ni en los perfiles.
+- **Quitado:** `formatAiring` y `detail.status`, sin usos que queden (lo revisé con grep).
+- **CSS:**
+  - colores fijos por estado y variantes para `:root[data-theme='dark']`;
+  - `index.html` siempre pone `data-theme`, también cuando el tema sale de la preferencia del sistema;
+  - `display: block` y `width: fit-content`: la etiqueta ocupa su propia línea, sin tapar nada.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R6-F1 | INFO | `components/SearchBar.jsx` | Las sugerencias del buscador de la barra no llevan etiqueta; la página de resultados sí. C-6 habla de las «tarjetas» de búsqueda, así que es correcto. | Ninguno. |
+| R6-F2 | NIT | `pages/AnimePage.jsx:8` | `import { formatDuration,formatEpisodes, …` no tiene espacio después de la coma. Lint pasa. | Corregirlo en el próximo cambio del archivo. |
+
+**Sin verificar por QA:** producción con el catálogo rapidapi real (el Lead comprobó 50 de 50 ítems con `status`); un lector de pantalla real.
