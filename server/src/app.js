@@ -13,6 +13,7 @@ import { exportRouter } from './routes/export.js';
 import { shareLinksRouter } from './routes/shareLinks.js';
 import { publicRouter } from './routes/public.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
+import { language } from './middleware/language.js';
 
 export const app = express();
 
@@ -21,6 +22,7 @@ if (config.isProduction) app.set('trust proxy', config.trustProxy);
 
 // CORS solo hace falta en desarrollo si el front no usa el proxy de Vite.
 app.use(cors({ origin: config.clientOrigin, credentials: true }));
+app.use(language); // antes de leer el cuerpo: sus errores también salen traducidos
 app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
 

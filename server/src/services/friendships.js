@@ -6,7 +6,7 @@ import { HttpError } from '../errors.js';
 
 export async function requireUser(username) {
   const [[user]] = await pool.query('SELECT id, username, avatar_updated_at, created_at FROM users WHERE username = ?', [username]);
-  if (!user) throw new HttpError(404, 'No existe ese usuario');
+  if (!user) throw new HttpError(404, 'users.notFound');
   return user;
 }
 

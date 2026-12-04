@@ -48,7 +48,7 @@ async function updateEntry(userId, malId, changes, meta) {
   try {
     return await withTransaction(async (conn) => {
       const row = await findEntry(conn, userId, malId, { lock: true });
-      if (!row && !meta) throw new HttpError(404, 'Ese anime no está en tu lista');
+      if (!row && !meta) throw new HttpError(404, 'list.notInList');
 
       const episodesTotal = meta ? meta.episodesTotal : row.episodes_total;
       const current = row && { status: row.status, episodesWatched: row.episodes_watched, score: row.score };
@@ -91,7 +91,7 @@ async function updateEntry(userId, malId, changes, meta) {
       return toEntry(await findEntry(conn, userId, malId, { lock: true }));
     });
   } catch (err) {
-    if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'Ese anime se acaba de agregar. Recarga e inténtalo otra vez.');
+    if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'list.justAdded');
     throw err;
   }
 }
@@ -159,6 +159,6 @@ listRouter.patch('/:malId', validate(malIdParam, 'params'), validate(patchEntryS
 
 listRouter.delete('/:malId', validate(malIdParam, 'params'), async (req, res) => {
   const [result] = await pool.query('DELETE FROM user_anime WHERE user_id = ? AND mal_id = ?', [req.user.id, req.valid.params.malId]);
-  if (result.affectedRows === 0) throw new HttpError(404, 'Ese anime no está en tu lista');
+  if (result.affectedRows === 0) throw new HttpError(404, 'list.notInList');
   res.status(204).end();
 });

@@ -15,7 +15,7 @@ import { changeUsernameSchema } from '../validators/auth.js';
 
 async function loadUser(id) {
   const [[user]] = await pool.query(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`, [id]);
-  if (!user) throw new HttpError(401, 'Necesitas iniciar sesión');
+  if (!user) throw new HttpError(401, 'auth.loginRequired');
   return user;
 }
 
@@ -25,18 +25,18 @@ accountRouter.use(requireAuth);
 accountRouter.patch('/account/username', accountLimiter, validate(changeUsernameSchema), async (req, res) => {
   const { username, password } = req.valid.body;
   const [[row]] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [req.user.id]);
-  if (!row) throw new HttpError(401, 'Necesitas iniciar sesión');
+  if (!row) throw new HttpError(401, 'auth.loginRequired');
   if (!(await bcrypt.compare(password, row.password_hash))) {
-    throw new HttpError(400, 'Revisa los datos enviados', { password: 'La contraseña no es correcta' });
+    throw new HttpError(400, 'common.checkData', { password: 'auth.wrongPassword' });
   }
 
   const [[taken]] = await pool.query('SELECT id FROM users WHERE username = ? AND id <> ?', [username, req.user.id]);
-  if (taken) throw new HttpError(409, 'Revisa los datos enviados', { username: 'Ese nombre de usuario ya está en uso' });
+  if (taken) throw new HttpError(409, 'common.checkData', { username: 'auth.usernameTaken' });
 
   try {
     await pool.query('UPDATE users SET username = ?, token_version = token_version + 1 WHERE id = ?', [username, req.user.id]);
   } catch (err) {
-    if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'Revisa los datos enviados', { username: 'Ese nombre de usuario ya está en uso' });
+    if (err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'common.checkData', { username: 'auth.usernameTaken' });
     throw err;
   }
   const user = await loadUser(req.user.id);
@@ -55,10 +55,10 @@ accountRouter.put(
     const empty = Buffer.isBuffer(req.body)
       ? req.body.length === 0
       : !req.headers['transfer-encoding'] && !Number(req.headers['content-length']);
-    if (empty) throw new HttpError(400, 'No llegó ninguna imagen');
-    if (!Buffer.isBuffer(req.body)) throw new HttpError(415, 'Sube una imagen JPG, PNG o WebP');
+    if (empty) throw new HttpError(400, 'avatar.empty');
+    if (!Buffer.isBuffer(req.body)) throw new HttpError(415, 'avatar.type');
     const type = detectImageType(req.body);
-    if (!type) throw new HttpError(415, 'El archivo no es una imagen JPG, PNG o WebP válida');
+    if (!type) throw new HttpError(415, 'avatar.invalid');
     await pool.query('UPDATE users SET avatar = ?, avatar_type = ?, avatar_updated_at = CURRENT_TIMESTAMP WHERE id = ?', [
       req.body,
       type,

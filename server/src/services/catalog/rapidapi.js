@@ -4,7 +4,7 @@
 // No ofrece noticias por anime: esas salen del RSS de ANN (ver services/news.js).
 import { HttpError } from '../../errors.js';
 import { createCache } from '../cache.js';
-import { NOT_FOUND, createHttpClient, dedupeById, youtubeIdFromUrl } from './http.js';
+import { createHttpClient, dedupeById, youtubeIdFromUrl } from './http.js';
 import { TTL } from './ttl.js';
 
 const MAX_TTL = Math.max(...Object.values(TTL));
@@ -118,7 +118,7 @@ export function createRapidApiProvider({ host, key, fetchImpl, sleep, now } = {}
     detail(malId) {
       return cache.getOrLoad(`detail:${malId}`, MAX_TTL, async () => {
         const json = await request(`/anime/details?${qs({ anime_id: malId })}`);
-        if (!json?.anime_id) throw new HttpError(404, NOT_FOUND);
+        if (!json?.anime_id) throw new HttpError(404, 'catalog.notFound');
         return toAnimeDetail(json);
       });
     },

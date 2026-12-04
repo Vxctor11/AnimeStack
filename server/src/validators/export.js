@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import { LIST_STATUSES } from './common.js';
 
-const status = z.enum(LIST_STATUSES, { error: 'Estado no válido' });
+const status = z.enum(LIST_STATUSES, { error: 'validation.status' });
 
 export const exportQuery = z.object({
-  format: z.enum(['csv', 'json'], { error: 'El formato debe ser csv o json' }),
+  format: z.enum(['csv', 'json'], { error: 'validation.export.format' }),
   status: status.optional(),
   // Separador del CSV (Excel en español suele esperar ";"). Con json no tiene efecto.
-  sep: z.enum(['comma', 'semicolon'], { error: 'El separador debe ser comma o semicolon' }).default('comma'),
+  sep: z.enum(['comma', 'semicolon'], { error: 'validation.export.sep' }).default('comma'),
 });
 
 // null = compartir toda la lista

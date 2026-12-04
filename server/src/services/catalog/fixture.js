@@ -2,7 +2,6 @@
 // Mismo modelo que Jikan y RapidAPI. Sin imágenes ni tráiler para que el navegador
 // tampoco salga a internet. config.js no deja usarlo en producción.
 import { HttpError } from '../../errors.js';
-import { NOT_FOUND } from './http.js';
 
 const base = { imageUrl: null, type: 'TV', durationMinutes: 24, trailerYoutubeId: null };
 
@@ -78,7 +77,7 @@ const toPage = (list, page) => ({
 
 function find(malId) {
   const anime = ANIME.find((a) => a.malId === malId);
-  if (!anime) throw new HttpError(404, NOT_FOUND);
+  if (!anime) throw new HttpError(404, 'catalog.notFound');
   return { ...anime, genres: [...anime.genres] };
 }
 
