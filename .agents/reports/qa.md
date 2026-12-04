@@ -314,3 +314,66 @@ Base `main` @ `a4a956a`. Commits: `891ad4b` (BACK-14) y `a9e77ba` (informe). Le�
 | R4-B3 | INFO | `db.js` (`RETRYABLE`) | En TiDB, el choque entre transacciones puede llegar como «Write conflict» (error 9007) en vez de `ER_LOCK_DEADLOCK`, sobre todo en modo optimista. No se reintentaría y daría 500 **[sin verificar: depende del modo de transacción de TiDB Cloud Starter, pesimista por defecto]**. | Si aparece al correr contra TiDB, añadir ese código a `RETRYABLE`. |
 
 **Sin verificar por QA:** la ejecución contra TiDB Cloud Starter (la hace el Lead).
+
+### QA-17 · Pruebas de `DB_SSL_CA` con BACK-15 (commit de QA-17)
+
+`server/tests/dbSsl.test.js` reescrito, con 28 pruebas:
+- El PEM de prueba es determinista, con líneas de 64 caracteres y una última más corta; se compara contra el PEM normalizado.
+- Formas de pegarlo, todas → el mismo PEM con las tres opciones:
+  - saltos reales;
+  - CRLF;
+  - `\n` y `\r\n` literales;
+  - **espacios en lugar de saltos (Render)**;
+  - entre comillas dobles o simples;
+  - con sobrantes alrededor;
+  - con un cuerpo en una sola línea larga.
+- El resultado no lleva `\n` literales ni `\r`, y el cuerpo va sin espacios.
+- Bundle de 2 bloques pegado con espacios → 2 bloques normalizados, en orden.
+- **Certificados reales** (`tls.rootCertificates`, sin red):
+  - una CA pegada con espacios vuelve a dar el mismo `fingerprint256` y `tls.createSecureContext({ ca })` la acepta;
+  - un bundle real con `\n` literales da los 2 certificados.
+- Sin bloque válido → lanza «DB_SSL_CA no tiene un certificado PEM válido». Los casos: texto suelto, BEGIN sin END, bloque vacío, caracteres fuera de base64 y otro tipo de bloque.
+- `config.js` recargado:
+  - sin valor, no hay `ssl`;
+  - con el valor pegado con espacios, el PEM queda normalizado;
+  - con un valor inválido, la importación falla con el error en español.
+
+Resultados:
+- `feat/backend` @ `7bb5724`: la suite completa dio **362/362** en un worktree temporal y separado, con `animestack_qa_test`.
+- `main`: fallan 16 de las 28 pruebas de `dbSsl.test.js`, que dependen de BACK-15, así que hay que integrarlas juntas.
+
+### QA-13 · Revisión de BACK-15 en `feat/backend` @ `7bb5724` — **APROBADO**
+
+Base `main` @ `8d0ae6c`. El commit `7bb5724` solo cambia `server/src/dbSsl.js`.
+
+- `value.replace(/\[rn]/g, '\n').trim()`: si no queda nada → `{}`, igual que antes.
+- `normalizePem` hace cuatro pasos:
+  1. toma cada bloque `BEGIN/END CERTIFICATE` sin ser codiciosa;
+  2. quita todo el espacio en blanco del cuerpo, lo que cubre espacios, CRLF y tabs;
+  3. descarta los cuerpos que no son base64;
+  4. rearma los que quedan a 64 caracteres.
+
+  Las comillas de alrededor quedan fuera del bloque y se ignoran.
+- Si había valor y no queda ningún bloque, lanza el error.
+- Comprobado ejecutando:
+  - `node src/index.js` y `node scripts/migrate.js --test` con `DB_SSL_CA='no es un pem'` terminan con código distinto de 0 y el mensaje en español, sin llegar a escuchar ni a conectar.
+
+**Pregunta del Lead: un bloque corrupto dentro de un bundle con otros buenos se descarta sin aviso.**
+
+Comprobado: con una CA real + un bloque `MIIB*corrupto*` quedaba 1 bloque y no había error. Lo mismo pasa si el último bloque se trunca (BEGIN sin END).
+
+En mi opinión **debería fallar**, por tres razones:
+- El valor se pega a mano, y un bloque roto indica casi siempre un pegado incompleto.
+- Si el bloque descartado es justo la CA que firma el servidor, el arranque «funciona», pero la conexión falla después con `unable to get local issuer certificate`, que es justo el error confuso que BACK-15 quiere evitar.
+- Es coherente con el criterio del propio código: «Mejor no arrancar que intentar conectar sin la CA».
+
+No bloquea la integración (R4-B4).
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R4-B4 | BAJO | `server/src/dbSsl.js` (`normalizePem`) | Un bloque que no es base64, o un BEGIN sin END dentro de un bundle con otros válidos, se descarta sin aviso, y puede dejar fuera la CA necesaria. | Lanzar el mismo error si el número de `-----BEGIN CERTIFICATE-----` no coincide con el de bloques válidos. Si se hace, puedo añadir 2 pruebas: bloque corrupto y último bloque truncado. |
+| R4-B5 | INFO | `server/src/index.js` | El error se lanza al importar `config.js`, fuera del `try` de `checkConnection`, así que sale como excepción sin capturar: con traza y el código del `throw`, no con una línea limpia como «No se pudo conectar a MySQL». El mensaje sí aparece y el proceso termina con un código distinto de 0. | Opcional: aceptable para un error de configuración en el arranque. |
+
+**Sin verificar por QA:** conectar con el valor que guarda Render contra TiDB Cloud (lo reprodujo el Lead), y cuál es la CA concreta que usa TiDB Cloud Starter.

@@ -1,12 +1,25 @@
-// QA-15: SSL hacia MySQL a partir de DB_SSL_CA (BACK-13). Sin conexión TLS real: solo las opciones.
+// QA-15 / QA-17: SSL hacia MySQL a partir de DB_SSL_CA (BACK-13, BACK-15). Sin conexión TLS real:
+// solo las opciones. BACK-15 rearma cada bloque BEGIN/END a 64 caracteres por línea.
+import tls from 'node:tls';
+import { X509Certificate } from 'node:crypto';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { dbSslOptions } from '../src/dbSsl.js';
 
-// No hace falta un certificado válido: dbSslOptions no interpreta el PEM.
-const PEM = ['-----BEGIN CERTIFICATE-----', 'MIIEQTCCAqmgAwIBAgIUQ0FfYWl2ZW4tdGVzdA==', 'AbCdEf0123456789+/==', '-----END CERTIFICATE-----'].join('\n');
-const SSL = { ca: PEM, rejectUnauthorized: true, verifyIdentity: true };
+const BEGIN = '-----BEGIN CERTIFICATE-----';
+const END = '-----END CERTIFICATE-----';
+const INVALID = 'DB_SSL_CA no tiene un certificado PEM válido';
 
-describe('dbSslOptions (BACK-13)', () => {
+// Cuerpo base64 determinista (no hace falta un certificado real): 3 líneas de 64 y una de 28.
+const body = (seed) => Buffer.from(Array.from({ length: 165 }, (_, i) => (i * 31 + seed) % 256)).toString('base64');
+const toPem = (b64) => [BEGIN, ...b64.match(/.{1,64}/g), END].join('\n');
+
+const BODY_A = body(7);
+const BODY_B = body(101);
+const PEM = toPem(BODY_A); // ya normalizado: así lo devuelve dbSslOptions
+const PEM_B = toPem(BODY_B);
+const ssl = (ca) => ({ ssl: { ca, rejectUnauthorized: true, verifyIdentity: true } });
+
+describe('dbSslOptions: sin valor (BACK-13)', () => {
   it.each([
     ['undefined', undefined],
     ['null', null],
@@ -18,30 +31,83 @@ describe('dbSslOptions (BACK-13)', () => {
     expect(options).toEqual({});
     expect(options.ssl).toBeUndefined();
   });
+});
 
-  it('PEM con saltos de línea reales → ssl con ca, rejectUnauthorized y verifyIdentity', () => {
-    expect(dbSslOptions(PEM)).toEqual({ ssl: SSL });
+describe('dbSslOptions: formas de pegar el certificado (BACK-13, BACK-15)', () => {
+  it('el PEM de prueba tiene líneas de 64 (salvo la última)', () => {
+    const lines = PEM.split('\n').slice(1, -1);
+    expect(lines.slice(0, -1).every((l) => l.length === 64)).toBe(true);
+    expect(lines.at(-1).length).toBeLessThan(64);
   });
 
-  it('PEM en una sola línea con "\\n" literales → se normaliza al mismo PEM', () => {
-    const oneLine = PEM.replaceAll('\n', '\\n');
-    expect(oneLine).not.toContain('\n');
-    expect(dbSslOptions(oneLine)).toEqual({ ssl: SSL });
+  it.each([
+    ['saltos reales', PEM],
+    ['CRLF reales', PEM.replaceAll('\n', '\r\n')],
+    ['"\\n" literales en una sola línea', PEM.replaceAll('\n', '\\n')],
+    ['"\\r\\n" literales', PEM.replaceAll('\n', '\\r\\n')],
+    ['espacios en lugar de saltos (Render)', PEM.replaceAll('\n', ' ')],
+    ['entre comillas dobles', `"${PEM}"`],
+    ['entre comillas simples y con "\\n" literales', `'${PEM.replaceAll('\n', '\\n')}'`],
+    ['con espacios y saltos sobrantes alrededor', `  \n${PEM}\n\n  `],
+    ['con un "\\n" literal al final', `${PEM.replaceAll('\n', '\\n')}\\n`],
+  ])('%s → el mismo PEM normalizado, con las tres opciones', (_, value) => {
+    expect(dbSslOptions(value)).toEqual(ssl(PEM));
   });
 
-  it('recorta espacios y saltos sobrantes alrededor (p. ej. un "\\n" final)', () => {
-    expect(dbSslOptions(`  ${PEM}\n\n`)).toEqual({ ssl: SSL });
-    expect(dbSslOptions(`${PEM.replaceAll('\n', '\\n')}\\n`)).toEqual({ ssl: SSL });
+  it('un cuerpo en una sola línea larga se rearma a 64 caracteres por línea', () => {
+    const oneLongLine = `${BEGIN}\n${BODY_A}\n${END}`;
+    expect(dbSslOptions(oneLongLine)).toEqual(ssl(PEM));
   });
 
-  it('no deja "\\n" literales en el ca', () => {
-    const { ssl } = dbSslOptions(PEM.replaceAll('\n', '\\n'));
-    expect(ssl.ca).not.toContain('\\n');
-    expect(ssl.ca.split('\n')).toHaveLength(4);
+  it('el resultado no conserva "\\n" literales, \\r ni espacios', () => {
+    const { ssl: options } = dbSslOptions(PEM.replaceAll('\n', ' '));
+    expect(options.ca).not.toMatch(/\\n|\r/);
+    const lines = options.ca.split('\n');
+    expect(lines).toHaveLength(PEM.split('\n').length);
+    // Las cabeceras llevan espacios; el cuerpo, ninguno.
+    expect([lines[0], lines.at(-1)]).toEqual([BEGIN, END]);
+    for (const line of lines.slice(1, -1)) expect(line).not.toMatch(/\s/);
+  });
+
+  it('bundle de 2 certificados (pegado con espacios) → 2 bloques normalizados, en orden', () => {
+    const bundle = `${PEM}\n${PEM_B}`.replaceAll('\n', ' ');
+    const { ssl: options } = dbSslOptions(bundle);
+    expect(options.ca).toBe(`${PEM}\n${PEM_B}`);
+    expect(options.ca.match(/-----BEGIN CERTIFICATE-----/g)).toHaveLength(2);
   });
 });
 
-describe('config.db usa DB_SSL_CA (BACK-13)', () => {
+describe('dbSslOptions con certificados reales (raíces de Node, sin red)', () => {
+  const [ROOT_A, ROOT_B] = tls.rootCertificates;
+  const fingerprint = (pem) => new X509Certificate(pem).fingerprint256;
+
+  it('una CA real pegada con espacios (como la guarda Render) vuelve a ser el mismo certificado', () => {
+    const { ssl: options } = dbSslOptions(ROOT_A.trim().replaceAll('\n', ' '));
+    expect(fingerprint(options.ca)).toBe(fingerprint(ROOT_A));
+    // Node la acepta como CA en un contexto TLS.
+    expect(() => tls.createSecureContext({ ca: options.ca })).not.toThrow();
+  });
+
+  it('un bundle real con "\\n" literales → 2 certificados que Node lee', () => {
+    const { ssl: options } = dbSslOptions(`${ROOT_A.trim()}\n${ROOT_B.trim()}`.replaceAll('\n', '\\n'));
+    const blocks = options.ca.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g);
+    expect(blocks.map(fingerprint)).toEqual([fingerprint(ROOT_A), fingerprint(ROOT_B)]);
+  });
+});
+
+describe('dbSslOptions: valor sin certificado válido (BACK-15)', () => {
+  it.each([
+    ['texto suelto', 'esto no es un certificado'],
+    ['solo BEGIN, sin END', `${BEGIN}\n${BODY_A}`],
+    ['bloque vacío', `${BEGIN}\n${END}`],
+    ['cuerpo con caracteres fuera de base64', `${BEGIN}\n${BODY_A.slice(0, 40)}*#${BODY_A.slice(40)}\n${END}`],
+    ['otro tipo de bloque (clave privada)', PEM.replaceAll('CERTIFICATE', 'PRIVATE KEY')],
+  ])('%s → lanza el error en español', (_, value) => {
+    expect(() => dbSslOptions(value)).toThrow(INVALID);
+  });
+});
+
+describe('config.db usa DB_SSL_CA (BACK-13, BACK-15)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.resetModules();
@@ -58,10 +124,13 @@ describe('config.db usa DB_SSL_CA (BACK-13)', () => {
     expect(config.db).not.toHaveProperty('ssl');
   });
 
-  it('con DB_SSL_CA, config.db.ssl lleva las tres opciones', async () => {
-    const config = await loadConfig(PEM.replaceAll('\n', '\\n'));
-    expect(config.db.ssl).toEqual(SSL);
-    // El resto de la conexión no cambia.
+  it('con DB_SSL_CA pegada con espacios (Render), config.db.ssl lleva el PEM normalizado', async () => {
+    const config = await loadConfig(PEM.replaceAll('\n', ' '));
+    expect(config.db.ssl).toEqual(ssl(PEM).ssl);
     expect(config.db).toEqual(expect.objectContaining({ user: process.env.DB_USER, database: process.env.DB_NAME_TEST }));
+  });
+
+  it('con DB_SSL_CA sin certificado válido, cargar la configuración falla con el error en español', async () => {
+    await expect(loadConfig('no es un pem')).rejects.toThrow(INVALID);
   });
 });
