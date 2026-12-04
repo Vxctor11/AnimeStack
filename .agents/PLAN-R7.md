@@ -10,7 +10,7 @@ Quitar de «Mi lista» los botones «Exportar CSV» / «Exportar JSON» y el sel
 
 ## 1. Contrato C-1 v4 (sustituye a C-1 v1–v3)
 
-- `GET /api/me/export` deja de existir: responde **404** como cualquier ruta desconocida, también sin sesión.
+- `GET /api/me/export` deja de existir y se comporta como cualquier ruta desconocida bajo `/api/me`: **404 con sesión** y **401 sin sesión** (enmienda del Lead: `accountRouter` aplica `requireAuth` a todo `/api/me`, y no vale la pena cambiar eso solo por esta ruta).
 - Las demás rutas, el esquema y las respuestas no cambian.
 - `title_english` (C-4) se sigue guardando y devolviendo en las listas; solo desaparece su uso en la exportación.
 
