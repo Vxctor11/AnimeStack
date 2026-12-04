@@ -16,7 +16,10 @@ const { catalog } = await import('../src/services/catalog/index.js');
 
 useTestDb();
 
-const HEADER = ['mal_id', 'title', 'status', 'episodes_watched', 'episodes_total', 'score', 'genres', 'updated_at'];
+// C-1 v3 (PLAN-R4 §1): title_english va justo después de title.
+const HEADER = ['mal_id', 'title', 'title_english', 'status', 'episodes_watched', 'episodes_total', 'score', 'genres', 'updated_at'];
+// Índice de cada columna por nombre: las pruebas no dependen de la posición.
+const C = Object.fromEntries(HEADER.map((name, i) => [name, i]));
 const animes = {
   1: animeDetail({ malId: 1, title: 'Cowboy Bebop', episodes: 26, genres: ['Action', 'Sci-Fi'] }),
   21: animeDetail({ malId: 21, title: 'One Piece', episodes: null, genres: ['Action', 'Adventure'] }),
@@ -28,6 +31,8 @@ const animes = {
   36: animeDetail({ malId: 36, title: 'Shingeki no Kyojin: Ataque a los Titanes — Ñandú', episodes: 25 }),
   37: animeDetail({ malId: 37, title: 'Steins;Gate', episodes: 24, genres: ['Sci-Fi', 'Thriller'] }),
   38: animeDetail({ malId: 38, title: 'Hello, World', episodes: 1, genres: ['Romance'] }),
+  39: animeDetail({ malId: 39, title: 'Shingeki no Kyojin', titleEnglish: 'Attack on Titan', episodes: 25 }),
+  40: animeDetail({ malId: 40, title: 'Kimi no Na wa.', titleEnglish: 'Your Name; Director Cut, "Special"', episodes: 1 }),
 };
 
 beforeEach(() => {
@@ -99,14 +104,16 @@ describe('exportación CSV (C-1, QA-05)', () => {
 
     const [header, row] = parseCsv(body);
     expect(header).toEqual(HEADER);
-    expect(row[0]).toBe('1');
-    expect(row[1]).toBe('Cowboy Bebop');
-    expect(row[2]).toBe('watching');
-    expect(row[3]).toBe('5');
-    expect(row[4]).toBe('26');
-    expect(row[5]).toBe('8');
-    expect(row[6]).toBe('Action|Sci-Fi');
-    expect(row[7]).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
+    expect(row).toHaveLength(HEADER.length);
+    expect(row[C.mal_id]).toBe('1');
+    expect(row[C.title]).toBe('Cowboy Bebop');
+    expect(row[C.title_english]).toBe(''); // el catálogo simulado no tiene inglés para este
+    expect(row[C.status]).toBe('watching');
+    expect(row[C.episodes_watched]).toBe('5');
+    expect(row[C.episodes_total]).toBe('26');
+    expect(row[C.score]).toBe('8');
+    expect(row[C.genres]).toBe('Action|Sci-Fi');
+    expect(row[C.updated_at]).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
   });
 
   it('los vacíos quedan vacíos: sin nota, sin total, sin géneros', async () => {
@@ -114,8 +121,9 @@ describe('exportación CSV (C-1, QA-05)', () => {
     await agent.put('/api/me/list/21').send({ status: 'plan_to_watch' });
     const rows = parseCsv((await download(agent, '?format=csv')).body.slice(1));
     const row = rows.find((r) => r[0] === '21');
-    expect(row[4]).toBe(''); // episodes_total
-    expect(row[5]).toBe(''); // score
+    expect(row[C.episodes_total]).toBe('');
+    expect(row[C.score]).toBe('');
+    expect(row[C.title_english]).toBe('');
     expect(row).not.toContain('null');
     expect(row).not.toContain('undefined');
   });
@@ -126,8 +134,8 @@ describe('exportación CSV (C-1, QA-05)', () => {
     const rows = parseCsv((await download(agent, '?format=csv')).body.slice(1));
     expect(rows).toHaveLength(2);
     expect(rows[1]).toHaveLength(HEADER.length);
-    expect(rows[1][1]).toBe('Re:Zero, "Starting" Life\nin Another World');
-    expect(rows[1][6]).toBe('');
+    expect(rows[1][C.title]).toBe('Re:Zero, "Starting" Life\nin Another World');
+    expect(rows[1][C.genres]).toBe('');
   });
 
   it.each([
@@ -139,14 +147,14 @@ describe('exportación CSV (C-1, QA-05)', () => {
     const agent = await newUser(app);
     await agent.put(`/api/me/list/${malId}`).send({ status: 'watching' });
     const rows = parseCsv((await download(agent, '?format=csv')).body.slice(1));
-    expect(rows[1][1]).toBe(`'${title}`);
+    expect(rows[1][C.title]).toBe(`'${title}`);
   });
 
   it('conserva tildes y ñ (UTF-8)', async () => {
     const agent = await newUser(app);
     await agent.put('/api/me/list/36').send({ status: 'watched' });
     const rows = parseCsv((await download(agent, '?format=csv')).body.slice(1));
-    expect(rows[1][1]).toBe('Shingeki no Kyojin: Ataque a los Titanes — Ñandú');
+    expect(rows[1][C.title]).toBe('Shingeki no Kyojin: Ataque a los Titanes — Ñandú');
   });
 
   it('lista vacía → solo la cabecera', async () => {
@@ -252,8 +260,8 @@ describe('exportación CSV: separador (C-1 v2, QA-11)', () => {
     expect(comma.body).toBe(plain.body);
 
     const rows = byId(parseCsv(plain.body.slice(1)));
-    expect(rows['37'][1]).toBe('Steins;Gate');
-    expect(rows['38'][1]).toBe('Hello, World');
+    expect(rows['37'][C.title]).toBe('Steins;Gate');
+    expect(rows['38'][C.title]).toBe('Hello, World');
     expect(plain.body).toContain('"Hello, World"');
   });
 
@@ -274,10 +282,10 @@ describe('exportación CSV: separador (C-1 v2, QA-11)', () => {
     expect(rows).toHaveLength(4);
     for (const row of rows) expect(row).toHaveLength(HEADER.length);
     const ids = byId(rows);
-    expect(ids['37'].slice(1, 7)).toEqual(['Steins;Gate', 'watched', '24', '24', '10', 'Sci-Fi|Thriller']);
-    expect(ids['38'][1]).toBe('Hello, World');
-    expect(ids['38'][6]).toBe('Romance');
-    expect(ids['31'][1]).toBe('Re:Zero, "Starting" Life\nin Another World');
+    expect(ids['37'].slice(C.title, C.genres + 1)).toEqual(['Steins;Gate', '', 'watched', '24', '24', '10', 'Sci-Fi|Thriller']);
+    expect(ids['38'][C.title]).toBe('Hello, World');
+    expect(ids['38'][C.genres]).toBe('Romance');
+    expect(ids['31'][C.title]).toBe('Re:Zero, "Starting" Life\nin Another World');
   });
 
   it('sep=semicolon respeta el filtro status y la neutralización de fórmulas', async () => {
@@ -285,7 +293,7 @@ describe('exportación CSV: separador (C-1 v2, QA-11)', () => {
     await agent.put('/api/me/list/33').send({ status: 'watched' });
     const rows = parseCsv((await download(agent, '?format=csv&status=watched&sep=semicolon')).body.slice(1), ';');
     expect(rows.slice(1).map((r) => r[0]).sort()).toEqual(['33', '37']);
-    expect(byId(rows)['33'][1]).toBe("'+SUM(1,1)");
+    expect(byId(rows)['33'][C.title]).toBe("'+SUM(1,1)");
   });
 
   it.each([['tab'], ['Semicolon'], ['COMMA'], ['%3B'], ['pipe']])('sep=%s → 400 en español con fields.sep', async (sep) => {
@@ -329,5 +337,43 @@ describe('exportación CSV: separador (C-1 v2, QA-11)', () => {
       expect(exportedAt).toEqual(expect.any(String));
       expect(rest).toEqual(base);
     }
+  });
+});
+
+describe('exportación con títulos en inglés (C-1 v3, QA-19)', () => {
+  async function seed() {
+    const agent = await newUser(app, 'ana');
+    await agent.put('/api/me/list/39').send({ status: 'watched', score: 9 });
+    await agent.put('/api/me/list/1').send({ status: 'watching' });
+    return agent;
+  }
+  const byId = (rows) => Object.fromEntries(rows.slice(1).map((r) => [r[C.mal_id], r]));
+
+  it('CSV: title_english va justo después de title; vacío si no tiene inglés', async () => {
+    const agent = await seed();
+    const rows = parseCsv((await download(agent, '?format=csv')).body.slice(1));
+    expect(rows[0]).toEqual(HEADER);
+    expect(rows[0].indexOf('title_english')).toBe(rows[0].indexOf('title') + 1);
+    const ids = byId(rows);
+    expect(ids['39'].slice(C.title, C.status + 1)).toEqual(['Shingeki no Kyojin', 'Attack on Titan', 'watched']);
+    expect(ids['1'][C.title_english]).toBe('');
+  });
+
+  it('CSV con sep=semicolon: un inglés con ; , y comillas se escapa y vuelve intacto', async () => {
+    const agent = await newUser(app);
+    await agent.put('/api/me/list/40').send({ status: 'watched' });
+    const body = (await download(agent, '?format=csv&sep=semicolon')).body.slice(1);
+    expect(body.split('\r\n')[0]).toBe(HEADER.join(';'));
+    const [, row] = parseCsv(body, ';');
+    expect(row).toHaveLength(HEADER.length);
+    expect(row[C.title_english]).toBe('Your Name; Director Cut, "Special"');
+  });
+
+  it('JSON: cada item lleva titleEnglish (string o null, nunca "")', async () => {
+    const agent = await seed();
+    const { items } = (await agent.get('/api/me/export?format=json')).body;
+    const byMal = Object.fromEntries(items.map((i) => [i.malId, i]));
+    expect(byMal[39].titleEnglish).toBe('Attack on Titan');
+    expect(byMal[1]).toHaveProperty('titleEnglish', null);
   });
 });

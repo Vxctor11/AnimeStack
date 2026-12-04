@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 
 const PASSWORD = 'contraseña123'
-const COLUMNS = ['mal_id', 'title', 'status', 'episodes_watched', 'episodes_total', 'score', 'genres', 'updated_at']
+// C-1 v3: title_english justo después de title.
+const COLUMNS = ['mal_id', 'title', 'title_english', 'status', 'episodes_watched', 'episodes_total', 'score', 'genres', 'updated_at']
 
 function uniqueUser(testInfo) {
   const suffix = `${Date.now().toString(36)}${testInfo.project.name.length}${testInfo.repeatEachIndex}`
@@ -62,7 +63,7 @@ test('exportación: CSV y JSON → enlace público sin sesión → revocar → 4
     const lines = csvLines(bytes)
     expect(lines[0]).toBe(COLUMNS.join(';'))
     expect(lines).toHaveLength(2)
-    expect(lines[1]).toMatch(/^1;Cowboy Bebop;watched;26;26;9;/)
+    expect(lines[1]).toMatch(/^1;Cowboy Bebop;Cowboy Bebop;watched;26;26;9;/)
   })
 
   await test.step('JSON de toda la lista', async () => {
@@ -147,6 +148,6 @@ test.describe('exportación con locale en-US', () => {
     const lines = csvLines(bytes)
     expect(lines[0]).toBe(COLUMNS.join(','))
     expect(lines).toHaveLength(2)
-    expect(lines[1]).toMatch(/^1,Cowboy Bebop,watched,26,26,9,/)
+    expect(lines[1]).toMatch(/^1,Cowboy Bebop,Cowboy Bebop,watched,26,26,9,/)
   })
 })
