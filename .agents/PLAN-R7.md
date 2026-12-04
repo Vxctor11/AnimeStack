@@ -34,3 +34,5 @@ FRONT-16 ──┼─► QA-22 ─► Lead integra, E2E, push (producción) y ve
 Integrada en `main` y en producción: feat/backend (`fb08423`, BACK-20), feat/frontend (`6cae28e`, FRONT-16) y feat/qa-tests (`f06be3d`, QA-22). QA-13 dio APROBADO a las dos ramas de código, sin hallazgos de código.
 
 Verificación en `main`: server 474/474, client 114/114, lint (client y server) y build OK, E2E 18/18 (el flujo del enlace público y la ausencia de la exportación; 375 y 1280 px). R7-D1 (docs) corregido al cerrar: `README.md` y `CLAUDE.md` ya no mencionan la descarga CSV/JSON.
+
+Siguiente: `.agents/PLAN-R8.md` (ronda 8: puntuar con 5 estrellas).
