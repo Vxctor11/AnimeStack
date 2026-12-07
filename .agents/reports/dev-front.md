@@ -434,3 +434,10 @@ El navegador solo descarga las `latin-ext` si la página lleva caracteres de ese
 - **R9-L2:** el bloque «Nota en MyAnimeList» queda con el contenido arriba y lleva dentro los datos (tipo, episodios, temporada, duración, ranking) como `dl.facts`, con `aria-label` = «Datos» / «Details» (clave `detail.facts`). La sección «Datos» de abajo y la línea «TV · N eps» (que repetía tipo y episodios) desaparecen. Mismos textos y claves i18n. Esqueleto de la ficha ajustado.
 - **Verificado:** lint, build y client tests 180/180. Chrome (1280 y 375 px, es/en, claro y oscuro) y Firefox (1280): sin scroll horizontal; menú móvil abierto sobre el resplandor; repetí los escaneos de FRONT-18 y FRONT-19 (13 pantallas, es/en, claro/oscuro, 320/375/1280): 0 fallos.
 - **No verificado:** E2E, backend real, Safari, portadas reales de producción (usé gradientes sintéticos).
+
+### Correcciones tras la revisión de QA (FRONT-20)
+
+- **R9-L3:** con `prefers-reduced-transparency`, los bloques de la ficha en oscuro (título, MyAnimeList, secciones) usan `background: var(--surface-solid)`. La regla va después de la de `color-mix` para que gane.
+- **R9-L4:** el selector pasa a `section:not(.list-controls)`, así «Mi lista» en oscuro recupera el tinte del acento y la base opaca de R9-Q2 (comprobado en el navegador: `linear-gradient(rgba(255,77,94,.14) …)` sobre `rgb(27 25 40)`).
+- **R9-L5:** «Datos» / «Details» vuelve a ser un `<h2>` real (clave `detail.facts`) dentro del bloque MyAnimeList, con filete encima y tamaño discreto; se quitó el `aria-label` del `<dl>`. Orden de títulos: h1, h2 Datos, h2 Mi lista, h2 Sinopsis, h2 Tráiler, h2 Noticias relacionadas.
+- Lint, build y 180 tests del cliente en verde; contraste sobre píxeles con los 4 pósters extremos a 1280 y 375 px: 0 fallos. No pude activar `prefers-reduced-transparency` en el navegador de pruebas: la regla está en el CSS pero no la vi funcionando.
