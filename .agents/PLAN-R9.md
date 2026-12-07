@@ -67,3 +67,13 @@ DEV-BACK no tiene tarea en esta ronda.
 ```
 FRONT-18 ─► FRONT-19 ─► QA-24 ─► Lead integra, E2E, push (producción), capturas y verifica
 ```
+
+## 4. Cierre de la ronda 9 (Lead, 2026-12-07)
+
+Integrada en `main` y en producción en dos pasos: FRONT-18/19 + QA-24 (`83dfd3f`, `4b74d24`) y, tras revisar capturas de producción con portadas reales, FRONT-20 + QA-24 (`efe6661`, `9119125`). QA-13 dio APROBADO a FRONT-18/19 (tras R9-Q1, R9-Q2 y R9-Q5) y a FRONT-20 (tras R9-L3, R9-L4 y R9-L5).
+
+FRONT-20 (agregada por el Lead al ver producción): R9-L1, el resplandor del póster en oscuro se veía apagado y con bordes duros → capa fija a todo el ancho, más color y desvanecido radial; R9-L2, el bloque MAL quedaba casi vacío → ahora lleva los datos (tipo, episodios, temporada, duración, ranking) bajo un h2 «Datos», y la sección «Datos» de abajo se quitó.
+
+Verificación en `main` @ `9119125`: server 474/474, client 180/180, lint y build OK, E2E 58/58 (375 y 1280 px; contraste AA medido en píxeles con cuatro pósters extremos, claro/oscuro, reduced-motion y reduced-transparency emulados, fuentes del mismo origen). Producción: capturas con portadas reales en claro y oscuro a 1280 y 375 px; usuario temporal borrado.
+
+Abiertos (INFO, aceptados): R9-Q3 (inicial del avatar, ya en AA), R9-Q4 (spinner en los controles de lista de la ficha), la barra es fija solo desde 900 px, y la etiqueta «Powered by Netlify» la inyecta Netlify (no es código nuestro). Sin verificar: lector de pantalla real y Safari.
