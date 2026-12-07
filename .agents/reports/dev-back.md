@@ -254,3 +254,22 @@ DB_SSL_CA="$(cat ca.pem)" npm run db:migrate    # ca.pem y los datos de conexió
 # BACK-14: compatibilidad con TiDB
 
 `891ad4b`: lectura con lock en `list.js` (500 en PUT simultáneos) y al contar enlaces en `shareLinks.js` (con snapshot al inicio se llegaba a 17 activos de 10); `npm test` 342/342 en MySQL, ambos fallos reproducidos con `START TRANSACTION WITH CONSISTENT SNAPSHOT` y corregidos, TiDB sin probar; coste solo en MySQL: con 10 usuarios distintos creando enlaces a la vez, un 5–9 % recibe 409 por gap locks (con 2 o 3, ninguno).
+
+---
+
+# BACK-22: ver sin cuenta (ronda 11, C-10)
+
+Rama `feat/backend` desde `main` @ `8abf26c`, sin push. Sin dependencias nuevas ni cambios de esquema.
+
+**Hecho**
+- `middleware/optionalAuth.js` (nuevo): con sesión válida deja `req.user`; sin cookie, o con una inválida, caducada, revocada o de un usuario borrado, sigue como visitante. Nunca responde 401 ni toca la cookie.
+- `middleware/requireAuth.js`: la comprobación de la cookie (firma, caducidad y `token_version`) pasó a `resolveSession(req)`, que comparten los dos middlewares. `requireAuth` se comporta igual que antes (401; borra la cookie solo si el usuario ya no existe).
+- Abiertas con `optionalAuth`: `GET /api/anime/season`, `/top`, `/:malId`, `/:malId/news` y `GET /api/news`. `GET /api/anime/search` sigue con `requireAuth` (sin sesión, 401) y se resuelve antes que `/:malId`. Todo lo demás, igual.
+- `middleware/rateLimits.js`:
+  - Visitante: **un solo cupo por IP, 60 por hora**, compartido entre las rutas abiertas del catálogo y `/api/news`, clave `ip:<ip>` (`ipKeyGenerator`, seguro con IPv6), mensaje `limit.catalog`. Solo se aplica si no hay `req.user`.
+  - Con sesión: `catalogLimiter` como hoy (60/min por usuario) en las rutas del catálogo, incluido `/search`; `/api/news` con sesión sigue sin límite. Un usuario desde una IP de visitante agotada sigue entrando con su cupo.
+- Las respuestas son idénticas con y sin sesión.
+
+**Verificado** (script contra `animestack_back_test`, 38 comprobaciones): visitante 200 en las cinco rutas abiertas y 401 en search, `/me/*`, `/auth/me`, users y friends; cookie ajena, basura, caducada, revocada y de usuario borrado → 200 como visitante sin `Set-Cookie` (y 401 en las privadas); 60 peticiones y luego 429 es/en repartidas entre anime y noticias; un usuario de la misma IP no se ve afectado; búsqueda sin sesión 401, no 429. `oxlint` sin avisos.
+
+**⚠️ Pruebas que contradicen C-10 (son de QA, no las toqué)**: 6 fallan porque exigen 401 sin sesión en rutas que ahora son abiertas: `airingStatus.test.js` («sin sesión el catálogo sigue pidiendo login»), `anime.routes.test.js` (2: sin cookie y cookie basura/ajena/vencida), `news.routes.test.js` (sin sesión → 401), `news.test.js` («requieren sesión») y `session.test.js` («token revocado en todas las rutas con sesión», incluye `/api/anime/season`). Resto de la suite: 525 pasan. QA-26 debe actualizarlas (en `/search` sí siguen siendo 401).

@@ -1,5 +1,5 @@
 // Límites de peticiones de la API, en memoria (un solo proceso).
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { config } from '../config.js';
 import { translate } from '../i18n/index.js';
 
@@ -49,6 +49,23 @@ export const catalogLimiter = limiter({
   keyGenerator: byUser,
   error: 'limit.catalog',
 });
+
+// Visitantes (sin sesión) en las rutas abiertas del catálogo y las noticias: un solo cupo por IP,
+// compartido entre todas ellas, con una clave distinta de la de los usuarios.
+const visitorLimiter = limiter({
+  windowMs: HOUR,
+  limit: 60,
+  keyGenerator: (req) => `ip:${ipKeyGenerator(req.ip)}`,
+  error: 'limit.catalog',
+});
+
+// Rutas abiertas del catálogo: con sesión, el cupo del usuario; sin ella, el de la IP.
+// Van después de optionalAuth.
+export const openCatalogLimiter = (req, res, next) =>
+  (req.user ? catalogLimiter : visitorLimiter)(req, res, next);
+
+// Noticias: con sesión no hay límite (como hasta ahora); el visitante usa el cupo de su IP.
+export const visitorOnlyLimiter = (req, res, next) => (req.user ? next() : visitorLimiter(req, res, next));
 
 export const friendRequestLimiter = limiter({
   windowMs: HOUR,
