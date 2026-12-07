@@ -19,6 +19,7 @@ import { useT } from './context/LanguageContext.jsx'
 const AnimePage = lazy(() => import('./pages/AnimePage.jsx'))
 const ComparePage = lazy(() => import('./pages/ComparePage.jsx'))
 const ExplorePage = lazy(() => import('./pages/ExplorePage.jsx'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'))
 const FriendsPage = lazy(() => import('./pages/FriendsPage.jsx'))
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
 const MyListPage = lazy(() => import('./pages/MyListPage.jsx'))
@@ -26,6 +27,7 @@ const NewsPage = lazy(() => import('./pages/NewsPage.jsx'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'))
 const SearchPage = lazy(() => import('./pages/SearchPage.jsx'))
 const SharedListPage = lazy(() => import('./pages/SharedListPage.jsx'))
 
@@ -58,6 +60,9 @@ export default function App() {
                 <Route path="/amigos/:username/comparar" element={<ComparePage />} />
                 <Route path="/u/:username" element={<ProfilePage />} />
               </Route>
+              {/* Recuperar la contraseña: públicas, también con sesión abierta (el enlace del correo se abre donde sea) */}
+              <Route path="/recuperar" element={<ForgotPasswordPage />} />
+              <Route path="/restablecer" element={<ResetPasswordPage />} />
               {/* Lista compartida: se ve con o sin sesión */}
               <Route path="/compartida/:token" element={<SharedListPage />} />
               <Route path="*" element={<NotFoundPage />} />
