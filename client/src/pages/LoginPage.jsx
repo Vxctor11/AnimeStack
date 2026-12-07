@@ -3,12 +3,15 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useT } from '../context/LanguageContext.jsx'
 import FormField from '../components/FormField.jsx'
+import { safeFrom } from '../lib/redirect.js'
 
 export default function LoginPage() {
   const { login } = useAuth()
   const t = useT()
   const navigate = useNavigate()
   const location = useLocation()
+  // A dónde volver tras entrar (solo rutas internas; si no, la portada).
+  const from = safeFrom(location.state?.from)
   const [form, setForm] = useState({ login: '', password: '' })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState(null)
@@ -29,7 +32,7 @@ export default function LoginPage() {
     setSubmitting(true)
     try {
       await login(form.login, form.password)
-      navigate(location.state?.from ?? '/', { replace: true })
+      navigate(from ?? '/', { replace: true })
     } catch (err) {
       setErrors(err.fields ?? {})
       setFormError(err.message)
@@ -40,6 +43,7 @@ export default function LoginPage() {
   return (
     <section className="auth-card">
       <h1>{t('auth.loginTitle')}</h1>
+      {from && <p className="auth-notice">{t('auth.fromNotice')}</p>}
       <form onSubmit={handleSubmit} noValidate>
         {formError && (
           <p className="form-error" role="alert">
@@ -74,7 +78,7 @@ export default function LoginPage() {
         </button>
       </form>
       <p className="auth-switch">
-        {t('auth.noAccount')} <Link to="/registro">{t('auth.createOne')}</Link>
+        {t('auth.noAccount')} <Link to="/registro" state={from ? { from } : null}>{t('auth.createOne')}</Link>
       </p>
     </section>
   )

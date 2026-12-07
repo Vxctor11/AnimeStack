@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api/client.js'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useI18n } from '../context/LanguageContext.jsx'
 import { useDebouncedQuery } from '../hooks/useDebouncedQuery.js'
 import { formatScore, formatType } from '../lib/format.js'
@@ -23,6 +24,7 @@ function fetchSuggestions(q, signal) {
 
 export default function SearchBar({ initialQuery = '' }) {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { t, lang } = useI18n()
   const id = useId()
   const listId = `${id}-suggestions`
@@ -41,7 +43,8 @@ export default function SearchBar({ initialQuery = '' }) {
     delayMs: DEBOUNCE_MS,
     fetcher: fetchSuggestions,
     cache: suggestionCache,
-    enabled: open,
+    // Sin sesión /anime/search responde 401: el visitante no pide sugerencias.
+    enabled: open && Boolean(user),
   })
   const items = suggestions?.status === 'done' ? suggestions.data : []
   // Opciones navegables: sugerencias + "ver todos los resultados"
@@ -64,7 +67,10 @@ export default function SearchBar({ initialQuery = '' }) {
     }
     setError(null)
     setOpen(false)
-    navigate(`/buscar?q=${encodeURIComponent(trimmed)}`)
+    const target = `/buscar?q=${encodeURIComponent(trimmed)}`
+    // El visitante pasa por el login y vuelve a esta búsqueda.
+    if (user) navigate(target)
+    else navigate('/login', { state: { from: target } })
   }
 
   function goToAnime(anime) {
@@ -99,7 +105,7 @@ export default function SearchBar({ initialQuery = '' }) {
     }
   }
 
-  const showPanel = open && canSuggest && suggestions !== null
+  const showPanel = Boolean(user) && open && canSuggest && suggestions !== null
   const optionId = (i) => `${id}-option-${i}`
 
   return (

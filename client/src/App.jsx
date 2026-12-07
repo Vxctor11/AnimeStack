@@ -12,7 +12,7 @@ import './styles/skeleton.css'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { ErrorMessage, Loader } from './components/Feedback.jsx'
 import NavBar from './components/NavBar.jsx'
-import { ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards.jsx'
+import { OpenRoute, ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards.jsx'
 import { useT } from './context/LanguageContext.jsx'
 
 // Cada página se descarga la primera vez que se visita.
@@ -50,12 +50,15 @@ export default function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/registro" element={<RegisterPage />} />
               </Route>
-              <Route element={<ProtectedRoute />}>
+              {/* Se ven sin cuenta (C-10); con sesión muestran además lo personal */}
+              <Route element={<OpenRoute />}>
                 <Route path="/" element={<ExplorePage />} />
-                <Route path="/buscar" element={<SearchPage />} />
                 <Route path="/anime/:malId" element={<AnimePage />} />
-                <Route path="/mi-lista" element={<MyListPage />} />
                 <Route path="/noticias" element={<NewsPage />} />
+              </Route>
+              <Route element={<ProtectedRoute />}>
+                <Route path="/buscar" element={<SearchPage />} />
+                <Route path="/mi-lista" element={<MyListPage />} />
                 <Route path="/amigos" element={<FriendsPage />} />
                 <Route path="/amigos/:username/comparar" element={<ComparePage />} />
                 <Route path="/u/:username" element={<ProfilePage />} />

@@ -2,7 +2,9 @@ import { Link, useParams } from 'react-router'
 import AiringBadge from '../components/AiringBadge.jsx'
 import { EmptyState, ErrorMessage } from '../components/Feedback.jsx'
 import { AnimeDetailSkeleton } from '../components/Skeletons.jsx'
+import GuestListCard from '../components/GuestListCard.jsx'
 import ListControls from '../components/ListControls.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useI18n } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import AnimeNews from '../components/AnimeNews.jsx'
@@ -12,6 +14,7 @@ import { displayTitle, originalTitle } from '../lib/titles.js'
 export default function AnimePage() {
   const { malId } = useParams()
   const { t, lang } = useI18n()
+  const { user } = useAuth()
   const validId = /^\d{1,9}$/.test(malId)
   const { data, error, loading, reload } = useApi(validId ? `/anime/${malId}` : null)
 
@@ -89,7 +92,7 @@ export default function AnimePage() {
         )}
       </div>
 
-      <ListControls malId={anime.malId} />
+      {user ? <ListControls malId={anime.malId} /> : <GuestListCard />}
 
       <section>
         <h2>{t('detail.synopsis')}</h2>

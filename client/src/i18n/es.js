@@ -145,6 +145,8 @@ export default {
   'detail.noTrailer': 'Este anime no tiene tráiler disponible.',
 
   'list.title': 'Mi lista',
+  'guest.title': 'Crea una cuenta',
+  'guest.prompt': 'Crea una cuenta para guardar este anime en tu lista y puntuarlo.',
   'list.states': 'Estados de la lista',
   'list.loading': 'Cargando tu lista…',
   'list.addPrompt': 'Agrégalo a una de tus listas:',
@@ -205,6 +207,7 @@ export default {
   'auth.passwordRequired': 'Escribe tu contraseña',
   'auth.loginSubmit': 'Entrar',
   'auth.loggingIn': 'Entrando…',
+  'auth.fromNotice': 'Inicia sesión o crea una cuenta para continuar',
   'auth.noAccount': '¿No tienes cuenta?',
   'auth.createOne': 'Crea una',
   'auth.registerTitle': 'Crear cuenta',

@@ -502,6 +502,25 @@
   padding: 1rem;
 }
 
+/* Visitante: en lugar de «Mi lista», una invitación a crear cuenta */
+.guest-card p {
+  margin: 0 0 1rem;
+}
+
+.guest-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.guest-card-actions a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 8rem;
+  text-decoration: none;
+}
+
 .add-buttons {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
