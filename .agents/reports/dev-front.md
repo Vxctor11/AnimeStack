@@ -495,3 +495,20 @@ Fecha: 2026-12-07 · Rama: `feat/frontend` (`git merge --ff-only main` hasta `8a
 **No verificado:** contra el backend real de BACK-22 (API simulada), E2E, Safari, lector de pantalla. Al arrancar, el cliente sigue llamando a `GET /api/auth/me` y un visitante recibe 401 ahí (es la comprobación de sesión; si QA exige «ninguna respuesta 401» hasta registrarse, hay que decidir si `/auth/me` responde 200 con `user: null`, que sería un cambio de contrato).
 
 **Cómo probar a mano:** sin sesión, abrir `/`, entrar a una ficha: aparece «Crea una cuenta» en lugar de «Mi lista». Pulsar «Crear cuenta», registrarse: se vuelve a la misma ficha y se puede puntuar. Escribir en el buscador (sin sugerencias) y Enter → login → resultados. Cerrar sesión en una ficha: se queda ahí. `/login` con `state.from` = `//evil.com` → tras entrar va a `/`.
+
+---
+
+# Ronda 12
+
+Fecha: 2026-12-07 · Rama: `feat/frontend` (`git merge main` hasta `7d82082`, commits encima de `4131425`). Plan: `.agents/PLAN-R12.md` (C-11, «Búsqueda abierta»).
+
+## FRONT-23: búsqueda abierta
+
+- **`/buscar` pública:** pasa al grupo `OpenRoute` de `App.jsx` (sale de `ProtectedRoute`).
+- **Buscador de la barra:** vuelve a pedir sugerencias a todos (`SearchBar.jsx` ya no usa `useAuth`); se quitó el desvío al login (Enter → `/buscar?q=…` también para el visitante). `safeFrom`/`from` del login y registro siguen igual para las demás rutas privadas.
+- **Ficha con datos de AniList:** el cliente no usa `scoredBy`. Sin puntuación se ve «Sin puntuación todavía» / «Not rated yet»; sin episodios «Desconocido»; sin duración y sin ranking esos datos se omiten. La sinopsis ya iba con `white-space: pre-line` (respeta los saltos de línea); añadí `overflow-wrap: anywhere` porque una URL larga sin espacios desbordaba la página (scroll horizontal a 320/375/1280).
+- **Textos que nombraban MyAnimeList** (ya no es la fuente): `detail.onMal` → «Puntuación» / «Score», `detail.synopsisSource` → «Sinopsis original (en inglés).» / «Original synopsis.», `explore.topSubtitle` → «Los mejor puntuados.» / «The highest rated.». Las claves no cambian. Ningún test del cliente ni E2E los comprueba (solo un título de test E2E menciona «bloque MyAnimeList»).
+- **Archivos:** `App.jsx`, `components/SearchBar.jsx`, `i18n/{es,en}.js`, `styles/catalog.css`.
+
+**Verificado** (build, API simulada): lint, build, client tests 207/207. Chrome (es/en, claro/oscuro, 320/375/1280) y Firefox 375: `/buscar` sin sesión no redirige y muestra resultados; el visitante recibe sugerencias y pide `/anime/search`; Enter → `/buscar`; ficha con `score: null`, `scoredBy: null`, sin episodios, sinopsis con párrafos y una palabra de 190 caracteres: sin «NaN/undefined/null», sin scroll horizontal, contraste sin fallos, sin peticiones a `/me/*`.
+**No verificado:** contra el backend/AniList reales, E2E, Safari.
