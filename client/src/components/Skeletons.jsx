@@ -47,6 +47,8 @@ export function AnimeDetailSkeleton({ text }) {
         <div className="anime-mal block">
           <span className="skeleton-line skeleton-short" />
           <span className="skeleton-line skeleton-score" />
+          <span className="skeleton-line skeleton-row" />
+          <span className="skeleton-line skeleton-row" />
         </div>
         <div className="list-controls">
           <span className="skeleton-line skeleton-short skeleton-heading" />
