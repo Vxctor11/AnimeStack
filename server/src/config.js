@@ -25,6 +25,21 @@ if (catalogProvider === 'fixture' && process.env.NODE_ENV === 'production') {
   throw new Error('CATALOG_PROVIDER=fixture no se puede usar en producción');
 }
 
+const isProduction = process.env.NODE_ENV === 'production';
+const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:5174';
+
+// Correo de recuperación de contraseña: con RESEND_API_KEY se envía por Resend; sin ella el
+// mensaje se escribe en la consola (desarrollo y E2E). En producción la clave es obligatoria.
+const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
+if (isProduction && !resendApiKey) {
+  throw new Error('Falta RESEND_API_KEY: en producción hace falta para enviar el correo de recuperación de contraseña');
+}
+// La dirección del front que va en el enlace del correo; por defecto, la misma de CLIENT_ORIGIN.
+const publicAppUrl = (process.env.PUBLIC_APP_URL || clientOrigin).trim().replace(/\/+$/, '');
+if (!/^https?:\/\/[^\s/]+/i.test(publicAppUrl)) {
+  throw new Error('PUBLIC_APP_URL debe ser una dirección http(s), p. ej. https://animestack.online');
+}
+
 // Cuántos proxies hay delante del servidor en producción (para saber la IP real).
 const trustProxy = Number(process.env.TRUST_PROXY || 1);
 if (!Number.isInteger(trustProxy) || trustProxy < 0) {
@@ -38,9 +53,15 @@ export const config = {
     rapidapi: { host: process.env.RAPIDAPI_HOST, key: process.env.RAPIDAPI_KEY },
   },
   isTest,
-  isProduction: process.env.NODE_ENV === 'production',
+  isProduction,
   port: Number(process.env.PORT) || 3000,
-  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5174',
+  clientOrigin,
+  mail: {
+    transport: resendApiKey ? 'resend' : 'log',
+    apiKey: resendApiKey,
+    from: (process.env.MAIL_FROM || '').trim() || 'AnimeStack <noreply@animestack.online>',
+    appUrl: publicAppUrl,
+  },
   jwtSecret,
   jwtExpiresIn: '7d',
   sessionMaxAgeMs: 7 * 24 * 60 * 60 * 1000,

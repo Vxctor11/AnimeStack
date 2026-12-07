@@ -27,6 +27,18 @@ function limiter({ windowMs, limit, error, keyGenerator }) {
 
 export const authLimiter = limiter({ windowMs: 15 * MINUTE, limit: 20, error: 'limit.attempts' });
 
+// Recuperar la contraseña: por IP, y además por email para que nadie llene de correos una
+// bandeja ajena. El de email va después de validate() (usa el email ya normalizado) y cuenta
+// igual exista o no la cuenta.
+export const forgotIpLimiter = limiter({ windowMs: 15 * MINUTE, limit: 10, error: 'limit.reset' });
+export const forgotEmailLimiter = limiter({
+  windowMs: 15 * MINUTE,
+  limit: 3,
+  keyGenerator: (req) => `email:${req.valid.body.email}`,
+  error: 'limit.reset',
+});
+export const resetLimiter = limiter({ windowMs: 15 * MINUTE, limit: 10, error: 'limit.reset' });
+
 // Pide la contraseña: se limita para que no sirva para adivinarla.
 export const accountLimiter = limiter({ windowMs: 15 * MINUTE, limit: 10, error: 'limit.attempts' });
 

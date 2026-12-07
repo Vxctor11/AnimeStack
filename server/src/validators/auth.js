@@ -38,6 +38,13 @@ export const loginSchema = z.object({
   password: z.string({ error: 'validation.password.required' }).min(1, 'validation.password.required').max(1024, 'validation.password.max'),
 });
 
+// Recuperar la contraseña: el email con las mismas reglas del registro.
+export const forgotPasswordSchema = z.strictObject({ email });
+
+// La contraseña nueva sigue las reglas del registro. El token no se valida aquí: resetPassword
+// responde lo mismo ante cualquier token que no sirva, falte o esté mal formado.
+export const resetPasswordSchema = z.strictObject({ token: z.unknown().optional(), password });
+
 // Cambiar el nombre de usuario: se confirma con la contraseña actual.
 export const changeUsernameSchema = z.strictObject({
   username,

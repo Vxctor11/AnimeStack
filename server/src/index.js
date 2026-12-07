@@ -6,6 +6,7 @@ const { config } = await import('./config.js').catch((err) => {
 });
 const { app } = await import('./app.js');
 const { checkConnection } = await import('./db.js');
+const { mailer } = await import('./services/mailer.js');
 
 try {
   await checkConnection();
@@ -14,6 +15,7 @@ try {
   process.exit(1);
 }
 console.log(`Conectado a MySQL (base "${config.db.database}")`);
+console.log(`Correo de recuperación: transporte "${mailer.name}"`);
 
 app.listen(config.port, () => {
   console.log(`Servidor escuchando en http://localhost:${config.port}`);
