@@ -3,14 +3,14 @@ import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useT } from '../context/LanguageContext.jsx'
 import FormField from '../components/FormField.jsx'
-import { USERNAME_RE } from '../lib/validation.js'
+import { EMAIL_RE, USERNAME_RE } from '../lib/validation.js'
 
 // Validación rápida en el navegador; la definitiva la hace el backend.
 // Devuelve claves: se traducen al pintar.
 function validateForm({ username, email, password, confirm }) {
   const errors = {}
   if (!USERNAME_RE.test(username.trim())) errors.username = 'auth.usernameInvalid'
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = 'auth.emailInvalid'
+  if (!EMAIL_RE.test(email.trim())) errors.email = 'auth.emailInvalid'
   if (password.length < 8) errors.password = 'auth.passwordShort'
   if (confirm !== password) errors.confirm = 'auth.confirmMismatch'
   return errors

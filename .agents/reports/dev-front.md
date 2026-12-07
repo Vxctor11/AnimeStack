@@ -441,3 +441,30 @@ El navegador solo descarga las `latin-ext` si la página lleva caracteres de ese
 - **R9-L4:** el selector pasa a `section:not(.list-controls)`, así «Mi lista» en oscuro recupera el tinte del acento y la base opaca de R9-Q2 (comprobado en el navegador: `linear-gradient(rgba(255,77,94,.14) …)` sobre `rgb(27 25 40)`).
 - **R9-L5:** «Datos» / «Details» vuelve a ser un `<h2>` real (clave `detail.facts`) dentro del bloque MyAnimeList, con filete encima y tamaño discreto; se quitó el `aria-label` del `<dl>`. Orden de títulos: h1, h2 Datos, h2 Mi lista, h2 Sinopsis, h2 Tráiler, h2 Noticias relacionadas.
 - Lint, build y 180 tests del cliente en verde; contraste sobre píxeles con los 4 pósters extremos a 1280 y 375 px: 0 fallos. No pude activar `prefers-reduced-transparency` en el navegador de pruebas: la regla está en el CSS pero no la vi funcionando.
+
+
+---
+
+# Ronda 10
+
+Fecha: 2026-12-07 · Rama: `feat/frontend` (`git merge --ff-only main` desde `126a633` hasta `d9c157f`). Plan: `.agents/PLAN-R10.md` (contrato C-9).
+
+## FRONT-21: recuperar la contraseña
+
+- **Login:** enlace «¿Olvidaste tu contraseña?» / «Forgot your password?» bajo el campo de contraseña, hacia `/recuperar`.
+- **`/recuperar`** (`pages/ForgotPasswordPage.jsx`): un campo de email (misma comprobación que el registro, ahora en `lib/validation.js` → `EMAIL_RE`, que usa también `RegisterPage`). `POST /api/auth/forgot-password {email}`; con 204 siempre el mismo aviso neutro («Si hay una cuenta con ese correo, te enviamos un enlace. Revisa también el spam.») en un `role="status"`, y el foco pasa al `<h1>`. Botón deshabilitado y «Enviando…» mientras carga. 429, red o servidor: el mensaje del servidor (ya traducido) o «No se pudo conectar…» en un `role="alert"`, con el formulario intacto para reintentar.
+- **`/restablecer`** (`pages/ResetPasswordPage.jsx`): lee el token del fragmento `#token=` (con forma base64url, 16–256 caracteres), lo quita de la URL con `history.replaceState` (conservando `history.state` de React Router) y lo deja solo en memoria. También reacciona a `hashchange` por si se pega otro enlace en la misma pestaña. Contraseña nueva + repetirla con las reglas y mensajes del registro (mínimo 8, coinciden). `POST /api/auth/reset-password {token, password}`:
+  - 204 → «Contraseña cambiada» con el botón «Iniciar sesión» (no inicia sesión sola) y el token se descarta.
+  - 400 con `fields` → el error se pinta en el campo y se sigue en el formulario.
+  - 400 sin `fields` → «Enlace no válido» con «El enlace no es válido o ya caducó.» y botón «Pedir otro enlace» hacia `/recuperar`.
+  - 429, red o 5xx → mensaje en `role="alert"` y se puede reintentar con el mismo enlace.
+  - Sin token o con un token mal formado → la misma pantalla de enlace no válido, sin llamar al servidor.
+- Las dos rutas son públicas y están **fuera** de `PublicOnlyRoute`: el enlace del correo funciona aunque haya una sesión abierta en ese navegador (al cambiar la contraseña el servidor cierra las sesiones).
+- 17 claves nuevas `auth.*` en es y en, con las mismas claves. Estilo de la ronda 9 (`auth-card`, píldoras, `form-error`); clases nuevas `.auth-forgot`, `.auth-intro`, `.auth-notice`. A 320/375 px caben sin scroll horizontal.
+- Accesibilidad: etiquetas asociadas, `aria-invalid`/`aria-describedby` de `FormField`, `autocomplete="new-password"` / `email`, el foco va al título al cambiar de pantalla (envío, éxito, enlace no válido), alertas con `role="alert"`, avisos con `role="status"`, enlace-botón con `<a>`.
+
+**Verificado** (sobre el build, con la API simulada): lint, build y client tests 180/180. Chrome (es/en, claro/oscuro, 320/375/1280 px) y Firefox (375 y 1280): enlace en el login, email inválido sin petición, 429, red, carga, mensaje neutro, foco, `Accept-Language` enviado (`es`/`en`), cuerpo de las dos peticiones, token fuera de la URL y del historial, token no presente en la URL de la petición ni en el `Referer`, contraseña corta/distinta, 400 con campos, 429 en el restablecimiento, éxito, 400 → enlace no válido → «Pedir otro enlace», sin token, token corto, con sesión abierta, envío con Enter: 0 fallos; 0 textos bajo AA y sin scroll horizontal en las 8 pantallas.
+
+**No verificado:** contra el backend real de BACK-21 (la API estaba simulada), lector de pantalla, Safari ni el E2E. Supongo que un 400 de `reset-password` con `fields` es un error de contraseña y sin `fields` es enlace no válido; si BACK-21 devuelve otra forma, hay que ajustarlo.
+
+**Cómo probar a mano:** en `/login`, pulsar «¿Olvidaste tu contraseña?», enviar un email → aviso neutro. Abrir `/restablecer#token=<token del correo/log>`: la URL queda en `/restablecer`; elegir contraseña nueva → «Contraseña cambiada» → «Iniciar sesión». Repetir el mismo enlace → «Enlace no válido».

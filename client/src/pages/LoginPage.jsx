@@ -66,6 +66,9 @@ export default function LoginPage() {
           onChange={update}
           error={errors.password && t(errors.password)}
         />
+        <p className="auth-forgot">
+          <Link to="/recuperar">{t('auth.forgotLink')}</Link>
+        </p>
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
           {t(submitting ? 'auth.loggingIn' : 'auth.loginSubmit')}
         </button>
