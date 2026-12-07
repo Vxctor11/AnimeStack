@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 import AiringBadge from '../components/AiringBadge.jsx'
-import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
+import { EmptyState, ErrorMessage } from '../components/Feedback.jsx'
+import { AnimeDetailSkeleton } from '../components/Skeletons.jsx'
 import ListControls from '../components/ListControls.jsx'
 import { useI18n } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
@@ -23,7 +24,7 @@ export default function AnimePage() {
       </section>
     )
   }
-  if (loading) return <Loader text={t('detail.loading')} />
+  if (loading) return <AnimeDetailSkeleton text={t('detail.loading')} />
   if (error) return <ErrorMessage message={error.message} onRetry={reload} />
 
   const { anime } = data
@@ -35,8 +36,17 @@ export default function AnimePage() {
     [t('detail.rank'), anime.rank ? `#${anime.rank}` : null],
   ].filter(([, value]) => value != null && value !== '')
 
+  const meta = [formatType(anime.type, lang), formatEpisodes(anime.episodes, lang)].filter(Boolean).join(' · ')
+
   return (
     <article className="page anime-detail">
+      {/* Solo se ve en oscuro: la portada desenfocada detrás de la cabecera (decorativa) */}
+      {anime.imageUrl && (
+        <div className="anime-backdrop" aria-hidden="true">
+          <img src={anime.imageUrl} alt="" />
+        </div>
+      )}
+
       <div className="anime-detail-cover">
         {anime.imageUrl ? (
           <img src={anime.imageUrl} alt={t('detail.cover', { title: displayTitle(anime) })} width="225" height="320" />
@@ -50,22 +60,6 @@ export default function AnimePage() {
         {originalTitle(anime) && <p className="muted">{originalTitle(anime)}</p>}
         <AiringBadge status={anime.airingStatus} />
 
-        <p className="anime-detail-score">
-          {anime.score != null ? (
-            <>
-              <strong>★ {formatScore(anime.score, lang)}</strong>
-              <span className="muted">
-                {' '}
-                {t('detail.onMal')} · {formatEpisodes(anime.episodes, lang)}
-              </span>
-            </>
-          ) : (
-            <span className="muted">
-              {t('detail.noScore')} · {formatEpisodes(anime.episodes, lang)}
-            </span>
-          )}
-        </p>
-
         {anime.genres.length > 0 && (
           <ul className="genre-list" aria-label={t('detail.genres')}>
             {anime.genres.map((g) => (
@@ -73,52 +67,62 @@ export default function AnimePage() {
             ))}
           </ul>
         )}
-
-        <ListControls malId={anime.malId} />
-
-        <section>
-          <h2>{t('detail.synopsis')}</h2>
-          {anime.synopsis ? (
-            <p className="synopsis">{anime.synopsis}</p>
-          ) : (
-            <p className="muted">{t('detail.noSynopsis')}</p>
-          )}
-          <p className="muted small">{t('detail.synopsisSource')}</p>
-        </section>
-
-        {facts.length > 0 && (
-          <section>
-            <h2>{t('detail.facts')}</h2>
-            <dl className="facts">
-              {facts.map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        )}
-
-        <section>
-          <h2>{t('detail.trailer')}</h2>
-          {anime.trailerYoutubeId ? (
-            <div className="trailer">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${anime.trailerYoutubeId}`}
-                title={t('detail.trailerOf', { title: displayTitle(anime) })}
-                loading="lazy"
-                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-          ) : (
-            <p className="muted">{t('detail.noTrailer')}</p>
-          )}
-        </section>
-
-        <AnimeNews malId={anime.malId} />
       </div>
+
+      <div className="anime-mal block">
+        <p className="anime-mal-key">{t('detail.onMal')}</p>
+        {anime.score != null ? (
+          <p className="anime-mal-score">★ {formatScore(anime.score, lang)}</p>
+        ) : (
+          <p className="anime-mal-meta">{t('detail.noScore')}</p>
+        )}
+        <p className="anime-mal-meta">{meta}</p>
+      </div>
+
+      <ListControls malId={anime.malId} />
+
+      <section>
+        <h2>{t('detail.synopsis')}</h2>
+        {anime.synopsis ? (
+          <p className="synopsis">{anime.synopsis}</p>
+        ) : (
+          <p className="muted">{t('detail.noSynopsis')}</p>
+        )}
+        <p className="muted small">{t('detail.synopsisSource')}</p>
+      </section>
+
+      {facts.length > 0 && (
+        <section>
+          <h2>{t('detail.facts')}</h2>
+          <dl className="facts">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      <section>
+        <h2>{t('detail.trailer')}</h2>
+        {anime.trailerYoutubeId ? (
+          <div className="trailer">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${anime.trailerYoutubeId}`}
+              title={t('detail.trailerOf', { title: displayTitle(anime) })}
+              loading="lazy"
+              allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        ) : (
+          <p className="muted">{t('detail.noTrailer')}</p>
+        )}
+      </section>
+
+      <AnimeNews malId={anime.malId} />
     </article>
   )
 }

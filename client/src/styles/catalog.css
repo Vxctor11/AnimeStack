@@ -9,22 +9,27 @@
 .search-bar input {
   flex: 1 1 12rem;
   min-width: 0;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-solid);
+  color: var(--text);
   min-height: 44px;
+}
+
+:root[data-theme='dark'] .search-bar input {
+  background: var(--input-bg);
 }
 
 .search-error {
   flex-basis: 100%;
 }
 
-/* ---------- Pestañas ---------- */
+/* ---------- Pestañas: píldoras, la activa va sólida ---------- */
 .tabs {
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
-  border-bottom: 1px solid var(--border);
   margin-bottom: 1.25rem;
   scrollbar-width: thin;
 }
@@ -33,26 +38,34 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.6rem 0.9rem;
+  padding: 0.5rem 0.95rem;
   white-space: nowrap;
   color: var(--text-muted);
   text-decoration: none;
   font-weight: 600;
-  border-bottom: 3px solid transparent;
-  margin-bottom: -1px;
+  border-radius: var(--radius-pill);
+}
+
+.tab:hover {
+  color: var(--text);
 }
 
 .tab.active {
-  color: var(--primary-text);
-  border-bottom-color: var(--primary-text);
+  background: var(--text);
+  color: var(--bg);
 }
 
 .tab-count {
   background: var(--border);
   color: var(--text);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0 0.5rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-1);
+}
+
+.tab.active .tab-count {
+  background: color-mix(in srgb, var(--bg) 22%, transparent);
+  color: var(--bg);
 }
 
 /* ---------- Cuadrícula de animes ---------- */
@@ -62,7 +75,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 1rem 0.75rem;
+  gap: 0.75rem;
 }
 
 /* Sin esto, un subtítulo en una línea ensancharía la columna */
@@ -70,10 +83,28 @@
   min-width: 0;
 }
 
+/* Claro: la tarjeta es un bloque con la portada dentro. Oscuro: portada sola con el título debajo. */
 .anime-card {
   display: block;
+  height: 100%;
+  padding: 0.5rem 0.5rem 0.75rem;
+  background: var(--surface);
+  border-radius: var(--radius-block);
   color: var(--text);
   text-decoration: none;
+}
+
+.anime-card > :not(.anime-card-cover) {
+  padding-inline: 0.25rem;
+}
+
+:root[data-theme='dark'] .anime-card {
+  padding: 0;
+  background: transparent;
+}
+
+:root[data-theme='dark'] .anime-card > :not(.anime-card-cover) {
+  padding-inline: 0;
 }
 
 .anime-card-cover {
@@ -96,22 +127,35 @@
   transform: scale(1.03);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .anime-card-cover img {
+    transition: none;
+  }
+
+  .anime-card:hover img {
+    transform: none;
+  }
+}
+
 .anime-card-score {
   position: absolute;
   top: 0.4rem;
   right: 0.4rem;
   background: rgb(0 0 0 / 0.75);
   color: #fff;
-  font-size: 0.8rem;
-  font-weight: 700;
-  border-radius: 6px;
-  padding: 0.1rem 0.4rem;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+  padding: 0.1rem 0.5rem;
 }
 
 .anime-card-title {
-  margin: 0.4rem 0 0;
-  font-weight: 600;
-  font-size: 0.95rem;
+  margin: 0.5rem 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-2);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -120,7 +164,7 @@
 
 .anime-card-meta {
   margin: 0.1rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-1);
   color: var(--text-muted);
 }
 
@@ -129,10 +173,10 @@
   display: block;
   width: fit-content;
   margin-top: 0.3rem;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-1);
+  font-weight: 600;
 }
 
 .airing-airing {
@@ -174,17 +218,65 @@
   flex-wrap: wrap;
 }
 
-/* ---------- Ficha de anime ---------- */
+/* ---------- Ficha de anime: bloques (contrato C-8) ---------- */
 .anime-detail {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+/* Solo en oscuro: la portada desenfocada detrás de la cabecera. Es decorativa (aria-hidden). */
+.anime-backdrop {
+  display: none;
+}
+
+:root[data-theme='dark'] .anime-backdrop {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset: -2rem -1rem auto;
+  height: min(640px, 100%);
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 85% 95% at 50% 15%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 95% at 50% 15%, #000 35%, transparent 100%);
+}
+
+.anime-backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(60px) saturate(1.3);
+  transform: scale(1.3);
+  opacity: 0.4;
+}
+
+/* Oscurece lo de arriba (donde va el texto) y lo funde con el fondo */
+.anime-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(16 14 26 / 0.55), var(--bg) 92%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme='dark'] .anime-backdrop {
+    display: none;
+  }
 }
 
 .anime-detail-cover {
   max-width: 220px;
   aspect-ratio: 225 / 320;
-  border-radius: var(--radius);
+  border-radius: var(--radius-block);
   overflow: hidden;
+  background: var(--border);
+}
+
+:root[data-theme='dark'] .anime-detail-cover {
+  box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.6);
 }
 
 .anime-detail-cover img {
@@ -194,20 +286,73 @@
   display: block;
 }
 
+/* Bloque del título: nombre en inglés grande, japonés en gris, etiqueta de emisión y géneros */
 .anime-detail-main {
   min-width: 0;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--block-border);
+  border-radius: var(--radius-block);
+  -webkit-backdrop-filter: var(--block-blur);
+  backdrop-filter: var(--block-blur);
 }
 
-.anime-detail-main section {
-  margin-top: 1.5rem;
+.anime-detail-main h1 {
+  margin: 0 0 0.35rem;
+  overflow-wrap: anywhere;
 }
 
-.anime-detail-main h2 {
-  font-size: 1.15rem;
+.anime-detail-main > p.muted {
+  margin: 0;
 }
 
-.anime-detail-score {
-  margin: 0.25rem 0 0.75rem;
+.anime-detail-main .genre-list {
+  margin: 0.75rem 0 0;
+}
+
+/* Bloque «MyAnimeList» */
+.anime-mal {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+}
+
+.anime-mal p {
+  margin: 0;
+}
+
+.anime-mal-key {
+  font-size: var(--fs-1);
+  color: var(--text-muted);
+}
+
+.anime-mal-score {
+  font-family: var(--font-display);
+  font-size: var(--fs-5);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.anime-mal-meta {
+  font-size: var(--fs-1);
+  color: var(--text-muted);
+}
+
+/* Sinopsis, datos, tráiler y noticias: un bloque cada uno */
+.anime-detail > section {
+  background: var(--surface);
+  border: 1px solid var(--block-border);
+  border-radius: var(--radius-block);
+  padding: 1.25rem;
+  min-width: 0;
+  -webkit-backdrop-filter: var(--block-blur);
+  backdrop-filter: var(--block-blur);
+}
+
+.anime-detail > section h2 {
+  font-size: var(--fs-4);
 }
 
 .genre-list {
@@ -220,12 +365,12 @@
 }
 
 .genre-list li {
-  background: color-mix(in srgb, var(--primary) 16%, var(--tint-base));
-  color: var(--primary-text);
-  border-radius: 999px;
-  padding: 0.15rem 0.7rem;
-  font-size: 0.85rem;
-  font-weight: 600;
+  background: color-mix(in srgb, var(--text) 8%, var(--tint-base));
+  color: var(--text);
+  border-radius: var(--radius-pill);
+  padding: 0.15rem 0.75rem;
+  font-size: var(--fs-1);
+  font-weight: 500;
 }
 
 .synopsis {
@@ -241,7 +386,7 @@
 }
 
 .facts dt {
-  font-size: 0.8rem;
+  font-size: var(--fs-1);
   color: var(--text-muted);
 }
 
@@ -266,18 +411,70 @@
 
 @media (min-width: 720px) {
   .anime-detail {
-    grid-template-columns: 220px 1fr;
+    grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
+  }
+
+  /* Portada alta a la izquierda; título arriba; «MyAnimeList» y «Mi lista» debajo */
+  .anime-detail-cover {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .anime-detail-main {
+    grid-column: 2 / 4;
+  }
+
+  .anime-mal {
+    grid-column: 2;
+    align-self: stretch;
+  }
+
+  .anime-detail > .list-controls {
+    grid-column: 3;
+  }
+
+  .anime-detail > section:not(.list-controls) {
+    grid-column: 1 / -1;
   }
 }
 
-/* ---------- Controles de lista ---------- */
+/* ---------- Controles de lista («Mi lista» en la ficha: bloque destacado) ---------- */
 .list-controls {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1rem;
+  border-radius: var(--radius-block);
+  padding: 1.25rem;
   max-width: 520px;
+}
+
+.anime-detail > .list-controls {
+  max-width: none;
+}
+
+/* Claro: fondo de tinta con texto blanco. Se redefinen los tokens para que todo lo de dentro siga siendo legible. */
+:root:not([data-theme='dark']) .list-controls {
+  background: #16151a;
+  color-scheme: dark;
+  --text: #ffffff;
+  --text-muted: #c9c7d1;
+  --surface: rgb(255 255 255 / 0.12);
+  --border: rgb(255 255 255 / 0.2);
+  --control-border: #8e8ba3;
+  --input-bg: rgb(255 255 255 / 0.08);
+  --star: #fbbf24;
+  --danger: #ff8a95;
+  --accent-text: #ff8a95;
+  --primary-text: #ff8a95;
+  color: #ffffff;
+}
+
+/* Oscuro: cristal con tinte del acento */
+:root[data-theme='dark'] .list-controls {
+  /* Base opaca: con cristal, un póster claro detrás subía el fondo y el texto de acento bajaba de 4,5:1 */
+  background: linear-gradient(rgb(255 77 94 / 0.14), rgb(255 77 94 / 0.06)), var(--surface-solid);
+  /* El tinte sube el fondo a #3e232f: el rojo de acento da 4,35:1; este rosa más claro, más de 6 */
+  --accent-text: #ff8a95;
+  --primary-text: #ff8a95;
 }
 
 .list-controls h2 {
@@ -292,6 +489,21 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 0.5rem;
+}
+
+/* Progreso de episodios: solo visual (los números están en el campo «Episodios») */
+.entry-progress {
+  height: 6px;
+  margin: 0 0 0.85rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+.entry-progress > i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent);
 }
 
 .entry-editor {
@@ -310,13 +522,13 @@
 .entry-row > label {
   min-width: 6.5rem;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--fs-2);
 }
 
 .entry-row select,
 .episode-counter input {
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--border);
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
   background: var(--input-bg);
   color: var(--text);
@@ -340,21 +552,16 @@
 
 /* ---------- Puntuación con estrellas ---------- */
 .star-rating {
-  --star: #b45309;
   border: 0;
   margin: 0;
   padding: 0;
   min-width: 0;
 }
 
-:root[data-theme='dark'] .star-rating {
-  --star: #fbbf24;
-}
-
 .star-rating legend {
   padding: 0;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--fs-2);
 }
 
 .star-rating-row {
@@ -431,7 +638,7 @@
 }
 
 .star input:focus-visible + label {
-  outline: 3px solid var(--primary-text);
+  outline: 3px solid var(--accent-text);
   outline-offset: -1px;
 }
 
@@ -444,13 +651,13 @@
 }
 
 .star-rating-value {
-  font-size: 0.9rem;
+  font-size: var(--fs-2);
   color: var(--text-muted);
 }
 
 .btn-link.star-rating-clear {
   color: var(--primary-text);
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
 }
 
 /* ---------- Mi lista ---------- */
@@ -467,8 +674,7 @@
   min-width: 0;
   gap: 0.75rem;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-block);
   padding: 0.75rem;
 }
 
@@ -476,7 +682,7 @@
   flex: 0 0 72px;
   aspect-ratio: 225 / 320;
   align-self: flex-start;
-  border-radius: 6px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 
@@ -494,7 +700,10 @@
 
 .my-list-title {
   display: block;
+  font-family: var(--font-display);
   font-weight: 700;
+  font-size: var(--fs-3);
+  letter-spacing: -0.01em;
   color: var(--text);
   text-decoration: none;
   margin-bottom: 0.5rem;
@@ -533,10 +742,10 @@
   z-index: 30;
   max-height: min(70vh, 480px);
   overflow-y: auto;
-  background: var(--surface);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 18px 40px -18px rgb(15 18 40 / 0.45);
+  border-radius: var(--radius-block);
+  box-shadow: 0 18px 40px -22px rgb(22 21 26 / 0.45);
   padding: 0.35rem;
 }
 
@@ -560,7 +769,7 @@
   margin: 0;
   padding: 0.75rem;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-2);
 }
 
 .search-panel-error {
@@ -578,12 +787,12 @@
   align-items: center;
   gap: 0.7rem;
   padding: 0.45rem 0.55rem;
-  border-radius: 10px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
 .search-option.active {
-  background: color-mix(in srgb, var(--primary) 12%, var(--tint-base));
+  background: color-mix(in srgb, var(--text) 8%, var(--surface-solid));
 }
 
 .search-option img,
@@ -592,7 +801,7 @@
   width: 40px;
   height: 57px;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--border);
 }
 
@@ -610,7 +819,7 @@
 }
 
 .search-option-meta {
-  font-size: 0.8rem;
+  font-size: var(--fs-1);
   color: var(--text-muted);
 }
 
@@ -619,8 +828,8 @@
   margin-top: 0.25rem;
   padding: 0.6rem;
   border-top: 1px solid var(--border);
-  border-radius: 0 0 10px 10px;
-  font-weight: 700;
+  border-radius: 0 0 var(--radius) var(--radius);
+  font-weight: 600;
   color: var(--primary-text);
 }
 
@@ -640,5 +849,5 @@
 }
 
 .search-panel-tip {
-  font-size: 0.82rem;
+  font-size: var(--fs-1);
 }

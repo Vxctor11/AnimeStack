@@ -1,25 +1,90 @@
+/* ---------- Fuentes autoalojadas (OFL, ver public/fonts/LICENSE-OFL.txt) ---------- */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/onest-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/onest-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------- Tokens (contrato C-8). Claro = «Bento»; oscuro = «Póster». ---------- */
 :root {
-  --bg: #f6f7fb;
-  --surface: #ffffff;
-  --text: #1d2130;
-  --text-muted: #5b6275;
-  --border: #dde1ea;
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
+  --bg: #f2f1ee;
+  --surface: #ffffff; /* bloques */
+  --surface-solid: #ffffff; /* menús y diálogos: siempre opacos */
+  --text: #16151a;
+  --text-muted: #6c6a72;
+  --border: #e4e2dc; /* separadores y contornos decorativos */
+  --control-border: #8a8791; /* contorno de campos y botones: 3:1 como mínimo */
+  --accent: #e11d48; /* rojo AnimeStack */
+  --accent-text: #be123c; /* el acento como color de texto */
+  --on-accent: #ffffff;
+  --accent-hover: #be123c;
   --danger: #c0262d;
   --danger-bg: #fdecec;
-  --radius: 10px;
+  --star: #b45309;
 
-  /* Variables que cambian con el tema */
-  --primary-text: #4f46e5; /* enlaces y textos en color principal */
-  --input-bg: #ffffff;
+  /* Radios con jerarquía: bloques, elementos internos y píldoras */
+  --radius-block: 22px;
+  --radius: 12px;
+  --radius-pill: 999px;
+
+  /* Nombres que ya usaba el resto de la hoja de estilos */
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hover);
+  --primary-text: var(--accent-text);
+  --on-primary: var(--on-accent);
+  --brand-red: var(--accent);
+
+  --input-bg: #f7f6f3;
   --tint-base: #ffffff; /* base de los fondos teñidos (etiquetas, badges) */
   --ink: #000000; /* con qué se oscurece/aclara el texto teñido */
-  --skeleton-shine: #eef0f5;
-  --brand-red: #d6182a; /* rojo del logo */
+  --skeleton-shine: #f4f3ef;
+  --block-border: transparent; /* contorno de los bloques: solo se ve en oscuro */
+  --block-blur: none;
   color-scheme: light;
 
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-text: 'Onest', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Escala tipográfica: 13 / 15 / 17 / 21 / 28 / 40 px */
+  --fs-1: 0.8125rem;
+  --fs-2: 0.9375rem;
+  --fs-3: 1.0625rem;
+  --fs-4: 1.3125rem;
+  --fs-5: 1.75rem;
+  --fs-6: 2.5rem;
+
+  font-family: var(--font-text);
+  font-size: 100%;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
@@ -35,13 +100,39 @@
 body {
   margin: 0;
   min-width: 320px;
+  font-size: var(--fs-2);
+  background: var(--bg);
 }
 
 h1,
 h2,
 h3 {
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
   margin: 0 0 0.75rem;
+}
+
+h1 {
+  font-size: var(--fs-5);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  font-size: var(--fs-4);
+}
+
+h3 {
+  font-size: var(--fs-3);
+}
+
+@media (min-width: 640px) {
+  h1 {
+    font-size: var(--fs-6);
+    line-height: 1;
+  }
 }
 
 a {
@@ -50,20 +141,41 @@ a {
 
 /* ---------- Tema oscuro ---------- */
 :root[data-theme='dark'] {
-  --bg: #0e1120;
-  --surface: #171b2e;
-  --text: #e7e9f3;
-  --text-muted: #a3a9c2;
-  --border: #2c3250;
-  --primary-text: #a5b4fc;
-  --danger: #f87171;
+  --bg: #100e1a;
+  --surface: rgb(255 255 255 / 0.06);
+  --surface-solid: #1b1928;
+  --text: #f5f4fa;
+  --text-muted: #b9b6cc;
+  --border: rgb(255 255 255 / 0.12);
+  --control-border: #7c7a94;
+  --accent: #ff4d5e;
+  --accent-text: #ff4d5e;
+  --on-accent: #16151a; /* el blanco sobre #ff4d5e no llega a 4,5:1 */
+  --accent-hover: #ff7280;
+  --danger: #ff8a95;
   --danger-bg: #3a1a1f;
-  --input-bg: #0f1324;
-  --tint-base: #171b2e;
+  --star: #ffd166;
+  --input-bg: rgb(16 14 26 / 0.6);
+  --tint-base: #1c1a27;
   --ink: #ffffff;
-  --skeleton-shine: #3a4166;
-  --brand-red: #ef3340;
+  --skeleton-shine: rgb(255 255 255 / 0.12);
+  --block-border: rgb(255 255 255 / 0.12);
+  --block-blur: blur(14px) saturate(1.2);
   color-scheme: dark;
+}
+
+/* Superficies opacas si el sistema pide menos transparencia o no hay desenfoque de fondo */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme='dark'] {
+    --surface: #1c1a27;
+    --block-blur: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-theme='dark'] {
+    --surface: #1c1a27;
+  }
 }
 
 input,
@@ -74,7 +186,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  outline: 3px solid var(--accent-text);
   outline-offset: 2px;
 }
 

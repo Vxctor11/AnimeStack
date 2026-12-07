@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
-import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
+import { EmptyState, ErrorMessage } from '../components/Feedback.jsx'
+import { CatalogSkeleton } from '../components/Skeletons.jsx'
 import { useT } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { countsEpisodes, statusLabel } from '../lib/status.js'
@@ -13,7 +14,13 @@ export default function SharedListPage() {
   const { token } = useParams()
   const { data, error, loading, reload } = useApi(`/public/share/${encodeURIComponent(token)}`)
 
-  if (loading) return <Loader text={t('shared.loading')} />
+  if (loading) {
+    return (
+      <section className="page">
+        <CatalogSkeleton text={t('shared.loading')} />
+      </section>
+    )
+  }
   if (error?.status === 404) {
     return (
       <section className="page">
