@@ -52,4 +52,12 @@ BACK-22 ──┐
 FRONT-22 ─┼─► QA-26 ─► Lead integra, pruebas completas, push y comprobación en producción
 ```
 
+## 4. Cierre (2026-12-07)
+
+- Integrado en `main` con `--no-ff` en los commits exactos (sin la ronda 12): `feat/backend` @ 6e04a67 (BACK-22), `fix/r11-q1` @ 04bcc66 (FRONT-22 + R11-Q1), `feat/qa-tests` @ db34c6e (QA-26). Veredicto QA-13: los dos aprobados.
+- R11-Q1 (QA): tras restablecer la contraseña con la sesión abierta en ese navegador, «Iniciar sesión» llevaba a «/» (ya abierta) con la barra de una sesión revocada. Corregido: `ResetPasswordPage` llama a `checkSession()` tras el 204.
+- Decisión: `GET /api/auth/me` sin sesión sigue dando 401 (comprobación de sesión al arrancar; sin cambio de contrato).
+- Pruebas en `main`: servidor 561/561, cliente 258/258, oxlint 0, build bien, E2E 76/76.
+- INFO: un `/api/anime/*` desconocido de un visitante gasta cupo antes del 404.
+
 Siguiente: `.agents/PLAN-R12.md` (AniList y búsqueda abierta).

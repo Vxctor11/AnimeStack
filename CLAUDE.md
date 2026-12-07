@@ -18,7 +18,7 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 - api.jikan.moe está caído (rechaza conexiones desde cualquier red, comprobado el 2026-12-02): el `.env` local usa `CATALOG_PROVIDER=rapidapi`. Volver a `jikan` cuando https://api.jikan.moe/v4/anime/1 responda.
 - Noticias generales: RSS de Anime News Network, parseado en el backend, caché de 30 min.
 - En la DB solo `mal_id` + datos mínimos (título, imagen, géneros, total de episodios). Nunca copiar el catálogo.
-- Validar todo input en el backend. Rutas privadas con `requireAuth`. `/me/*` usa solo `req.user.id`.
+- Validar todo input en el backend. Rutas privadas con `requireAuth`; las abiertas a visitantes (ronda 11: temporada, top, ficha, noticias) con `optionalAuth` y un cupo por IP de 60/hora. `/me/*` usa solo `req.user.id`.
 - Responsive desde 375 px; siempre estados de carga, error y vacío (`components/Feedback.jsx`).
 - Secretos en `.env` (hay `.env.example`). Nunca hardcodear credenciales.
 - Bases de prueba por agente: `animestack_test` (Lead/E2E), `animestack_back_test`, `animestack_qa_test` (el nombre debe terminar en `_test`).
@@ -52,3 +52,4 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
    - Ronda 8 ✅ puntuación con 5 estrellas con medias (cada media = 1 punto; se sigue guardando 1–10) en Mi lista y la ficha (ver `.agents/PLAN-R8.md`)
    - Ronda 9 ✅ estilo nuevo: claro «Bento» y oscuro «Póster» (portada desenfocada detrás de la ficha), fuentes autoalojadas Bricolage Grotesque + Onest en `client/public/fonts/`, esqueletos de carga (ver `.agents/PLAN-R9.md`)
    - Ronda 10 ✅ recuperar la contraseña por correo (`/recuperar` → enlace `/restablecer#token=…`, C-9) con Resend desde `noreply@animestack.online` (dominio verificado; `RESEND_API_KEY` y `PUBLIC_APP_URL` en Render; sin clave el back no arranca en producción; en local y en el E2E el transporte `log`) (ver `.agents/PLAN-R10.md`)
+   - Ronda 11 ✅ ver sin cuenta: Explorar, ficha y Noticias abiertas; para la lista y las estrellas se pide cuenta (tarjeta en la ficha) y se vuelve a la misma página (`state.from`, solo rutas internas: `lib/redirect.js`); `robots.txt` sin `/anime/` ni `/api/` (ver `.agents/PLAN-R11.md`)
