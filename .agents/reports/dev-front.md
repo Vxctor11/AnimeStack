@@ -389,6 +389,15 @@ El navegador solo descarga las `latin-ext` si la página lleva caracteres de ese
 - **Esqueletos** (`components/Skeletons.jsx`, `styles/skeleton.css`): catálogo, lista compartida (cuadrícula de tarjetas), ficha (bloques), Mi lista (filas), cabecera y lista del perfil. Cada uno es un `role="status"` con el texto de carga de siempre (mismas claves `*.loading`) oculto a la vista y el dibujo con `aria-hidden`. Usan las clases reales (`anime-grid`, `anime-card-cover`, `my-list-item`…), así que la cuadrícula y las portadas ocupan lo mismo que el contenido. El brillo solo se anima sin `prefers-reduced-motion`.
 - **El spinner se queda** en: comprobación de sesión, `Suspense` de rutas, búsqueda de amigos, panel de enlaces, comparación, amigos y los controles de lista de la ficha.
 
+
+### Correcciones tras la revisión de QA (`7827b86`)
+
+- **R9-Q1:** el fondo de `.cover-placeholder` pasa de `--border` a una mezcla más clara (`--border` 55 % sobre `--surface-solid`). «Sin imagen» da 4,63:1 en claro (`#6c6a72` sobre `#f0efec`) y 6,09:1 en oscuro (`#b9b6cc` sobre `#363542`).
+- **R9-Q2:** el bloque «Mi lista» en oscuro tenía base de cristal y, con un póster claro detrás, el fondo subía y «Quitar nota» bajaba de 4,5:1. Ahora la base es opaca (`--surface-solid` + el tinte rojo, fondo fijo ≈ `#3e232f`, el peor tramo) y los enlaces de acento dentro de ese bloque usan `#ff8a95`: 6,27:1, sin depender del póster. El rojo `#ff4d5e` daba 4,35:1 sobre ese fondo.
+- **R9-Q5:** «en MyAnimeList» pasa a «Nota en MyAnimeList» / «MyAnimeList score» (misma clave `detail.onMal`).
+- **Mi escáner no veía los degradados de fondo** (por eso no detectó R9-Q2) ni las portadas sin imagen (mis datos simulados siempre llevaban imagen). Ya compone la capa de degradado y se pasó también con portadas vacías. 0 fallos en Chrome y Firefox con póster oscuro, póster blanco y sin imagen.
+- Avatares (INFO de QA): ya estaban corregidos en `1a11969` (30 % de luminosidad, 5,02:1).
+
 ## Verificado
 
 - Lint, build y client tests 149/149 en verde en cada punta. Sin cambios de dependencias, esquema ni servidor.
