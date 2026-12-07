@@ -422,3 +422,15 @@ El navegador solo descarga las `latin-ext` si la página lleva caracteres de ese
 2. Ficha `/anime/:id`: en oscuro se ve la portada desenfocada detrás y en claro no; «Mi lista» es oscuro en claro.
 3. Con DevTools → Network → «Slow 3G»: ver los esqueletos en catálogo, ficha, `/mi-lista`, `/u/:usuario` y `/compartida/:token`.
 4. Con `prefers-reduced-motion` en DevTools → Rendering: los esqueletos no se animan. Con `prefers-reduced-transparency`: los bloques de cristal pasan a opacos y la ficha pierde la portada de fondo.
+
+
+---
+
+## FRONT-20: resplandor del póster y bloque de MyAnimeList (ronda 9, retoques)
+
+- **R9-L1:** en oscuro, `.anime-backdrop` pasa de caja absoluta dentro del artículo (de ahí la banda a ~55 px y los bordes en x≈40 y x≈1240) a `position: fixed` a todo el ancho de la ventana, detrás de la página y bajo la barra. Más color: `blur(70px) saturate(1.9)`, opacidad 0,8, sin el degradado oscuro encima. Se desvanece por los lados y hacia abajo con `mask-image` radial (`ellipse 56% 100% at 50% 0%`), sin cortes. Sigue siendo decorativo (`aria-hidden`), solo en oscuro y se oculta con `prefers-reduced-transparency`.
+- **Contraste con el resplandor más fuerte:** los bloques de la ficha en oscuro tienen una base casi opaca (`--surface-solid` al 78 %). Medido sobre píxeles reales (texto invisible, mayor contraste de cada rectángulo de texto frente al fondo, 57 textos a 1280 px y 48 a 375 px) con cuatro pósters extremos: verde-azul tipo Frieren, blanco, amarillo saturado y magenta-naranja. 0 textos bajo AA.
+- **Dos fallos que salieron de esa medida y están corregidos:** la píldora de la barra en oscuro era cristal puro (blanco al 8 %) y el texto de la barra bajaba a 1,0–2,6:1 sobre un resplandor claro; ahora lleva base casi opaca (`--surface-solid` al 82 %). Y en móvil la barra no estaba posicionada, así que el resplandor fijo (dentro del contexto de apilamiento de la ficha) se pintaba encima de ella; ahora `.navbar` tiene `position: relative; z-index: 40`.
+- **R9-L2:** el bloque «Nota en MyAnimeList» queda con el contenido arriba y lleva dentro los datos (tipo, episodios, temporada, duración, ranking) como `dl.facts`, con `aria-label` = «Datos» / «Details» (clave `detail.facts`). La sección «Datos» de abajo y la línea «TV · N eps» (que repetía tipo y episodios) desaparecen. Mismos textos y claves i18n. Esqueleto de la ficha ajustado.
+- **Verificado:** lint, build y client tests 180/180. Chrome (1280 y 375 px, es/en, claro y oscuro) y Firefox (1280): sin scroll horizontal; menú móvil abierto sobre el resplandor; repetí los escaneos de FRONT-18 y FRONT-19 (13 pantallas, es/en, claro/oscuro, 320/375/1280): 0 fallos.
+- **No verificado:** E2E, backend real, Safari, portadas reales de producción (usé gradientes sintéticos).
