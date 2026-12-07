@@ -832,3 +832,69 @@ Leí el diff completo.
 | R8-Q2 | INFO (aceptado por el Lead) | `catalog.css`, Mi lista a 320 px | Según FRONT, a 320 px las estrellas bajan a 36 px y las mitades a 18. **[sin verificar: el E2E no corre a 320]** | Ninguno: el mínimo es 375, donde miden 40 (verificado). |
 
 **Sin verificar por QA:** no medí el contraste de las estrellas (`#b45309` en claro, `#fbbf24` en oscuro); el E2E de contraste de la ronda 6 no las cubre. Tampoco verifiqué producción tras el despliegue.
+
+## Ronda 9 — estilo «Bento + Póster» y esqueletos de carga (contrato C-8)
+
+Todo se verificó sobre la integración local de `feat/frontend` @ `11effe6` (código en `8763848` FRONT-18 y `1a11969` FRONT-19) y `feat/qa-tests`, armada en un worktree temporal que ya se borró. La base es `animestack_qa_test`; el E2E corre con los puertos 3100 y 5180. En `server/` no hay cambios.
+
+### QA-24 · Pruebas
+
+| Suite | Resultado | Cambios |
+|---|---|---|
+| Servidor | **474/474** | Ninguno (control). |
+| Cliente | **180/180** | Nuevo `skeletons.test.jsx`, con 31 pruebas. Sobre main fallan las 31. |
+| E2E (375 y 1280 px) | **40 ✅ · 4 fixme · 0 ❌** | Nuevo `visual.spec.js`: 9 pruebas × 2 proyectos, 2 de ellas `fixme` (R9-Q1 y R9-Q2). Los 26 E2E de antes pasan sin tocar nombres accesibles ni roles. |
+
+**`skeletons.test.jsx`**, sobre catálogo (búsqueda), ficha, Mi lista, perfil, lista del perfil y lista compartida:
+- **Al cargar:** un `role="status"` con «Cargando…» / «Loading…» dentro de un `.visually-hidden`, el dibujo `aria-hidden` y ningún `.spinner`, en es y en.
+- **Al terminar:** el esqueleto desaparece al llegar los datos, con un error (se ve el `alert`) y con la lista vacía (se ve el estado vacío).
+- **«Ver todas» / «See all»:** sin flecha en los diccionarios y en el enlace de la columna de noticias (a `/noticias`).
+- **El arnés funciona:** con una copia temporal que aceptaba el spinner de main pasaban las 16 de datos/error/vacío.
+
+**`visual.spec.js`**
+- **Scroll horizontal:** ninguno en la ficha (con y sin entrada), Explorar, búsqueda, Mi lista y login, en claro y en oscuro.
+- **Contraste AA calculado en el navegador:**
+  - **Qué mide:** todo texto visible con su fondo efectivo, componiendo las capas semitransparentes: 4,5:1, o 3:1 si es grande. Cubre los botones con acento (se exige encontrar al menos uno), las etiquetas de emisión y las estrellas (3:1, contorno y relleno).
+  - **Fondos con degradado:** se mide contra cada color y se anota el peor caso para revisarlo a mano.
+  - **Texto decorativo** (`aria-hidden`): se informa aparte, sin fallar.
+- **Póster:** se inyecta una portada amarilla del mismo origen, porque el catálogo `fixture` no trae imágenes.
+  - En oscuro hay una capa `.anime-backdrop` desenfocada y con `aria-hidden`, y el lector solo encuentra una imagen de la portada. En claro no se ve.
+  - Además, una auditoría en píxeles: los textos se vuelven transparentes, se hace una captura y cada texto se mide contra el fondo real de su franja central (percentil 1).
+- **Fuentes:**
+  - Se cargan Bricolage Grotesque (títulos) y Onest (cuerpo), con 2 `preload` `woff2` del mismo origen y `crossorigin`.
+  - **Ninguna** petición sale del origen; las fuentes son `/fonts/*.woff2` y el HTML no menciona Google Fonts ni otros CDN.
+  - `/fonts/LICENSE-OFL.txt` se publica.
+- **Esqueletos en el navegador:**
+  - el brillo se anima sin `reduced-motion` y no hay animaciones con `reduced-motion: reduce`;
+  - CLS < 0,1 al pasar del esqueleto al contenido en la ficha, la búsqueda y Mi lista.
+- **`prefers-reduced-transparency: reduce`** (emulado con CDP), en oscuro: los bloques de la ficha y de Mi lista quedan opacos y sin `backdrop-filter`. Sin la preferencia sí hay cristal.
+
+### QA-13 · Revisión de `feat/frontend` @ `11effe6` (FRONT-18 + FRONT-19) — **CAMBIOS PEDIDOS** (2 bloqueantes de AA)
+
+Leí el diff fuera del CSS y de las fuentes, y el CSS de los bloques, los esqueletos, la barra y las preferencias.
+- **Tokens, fuentes y barra:** los tokens siguen C-8. Las fuentes son autoalojadas (4 `woff2`: latin y latin-ext) con OFL. La barra mantiene los nombres accesibles.
+- **Ficha en bloques:** portada, título con etiqueta, «MyAnimeList», «Mi lista» destacado y, debajo, sinopsis, datos, tráiler y noticias. `.anime-backdrop` es un `<img alt="">` dentro de un `aria-hidden` y solo se muestra en oscuro.
+- **Barra de progreso:** `aria-hidden`; solo sale con Viendo o Abandonado y con total conocido.
+- **`Skeletons.jsx`:** cinco esqueletos que reutilizan las clases del contenido real. Reemplazan exactamente los seis `Loader` de C-8. El spinner se queda donde dice C-8 y en los controles de lista de la ficha.
+- **Avatar:** pasa de `hsl(… 52%)` a `30%`.
+- **Sin dependencias nuevas** y sin cambios de API.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R9-Q1 | **BLOQUEA (AA)** | `.cover-placeholder` en claro (ficha sin portada) | «Sin imagen» = `#6c6a72` sobre `#e4e2dc` = **4,11:1**. Viene del nuevo `--text-muted`. Se le pasó a FRONT con FRONT-18 y sigue igual en `11effe6`. En las tarjetas del catálogo el mismo texto va dentro de un enlace `aria-hidden` (solo decorativo); en la ficha no. | Oscurecer ese texto o aclarar el fondo del placeholder. Prueba dedicada en `test.fixme('R9-Q1')`. |
+| R9-Q2 | **BLOQUEA (AA)** | `.btn-link.star-rating-clear` en el bloque «Mi lista» de la ficha, en oscuro | `#ff4d5e` sobre el cristal con tinte. Sin póster pasa por poco: 4,66:1 a 375 px y 4,63:1 a 1280 (píxeles). Con un póster claro detrás, a 1280, el fondo real es `#3d292b` → **4,18:1**. El cálculo por estilos (peor color del degradado, `#3e232f`) da 4,35. | En oscuro, dentro de `.list-controls`, usar un texto de acento más claro (p. ej. `#ff8a95`, como en el bloque invertido del tema claro) o un fondo más opaco. Prueba dedicada en `test.fixme('R9-Q2')`. |
+| R9-Q3 | INFO (aceptado por el Lead) | `.user-avatar` | La inicial es decorativa (`aria-hidden`) y el nombre va al lado con AA. Con FRONT-18 algunos nombres daban 3,55:1; con FRONT-19 (30 % de luminosidad) el audit ya no encuentra ninguno por debajo. | Ninguno. |
+| R9-Q4 | INFO | `ListControls.jsx` | La carga de los controles de lista de la ficha sigue con spinner. C-8 no lo lista entre las excepciones, aunque el esqueleto de la ficha ya dibuja ese bloque mientras carga la ficha. | Aceptar como excepción o usar el bloque del esqueleto. No bloquea. |
+| R9-Q5 | INFO (texto) | Bloque «MyAnimeList» de la ficha | La etiqueta del bloque es `detail.onMal` = «en MyAnimeList» / «on MyAnimeList», que era el final de una frase y suelto se lee raro. | Si el Lead lo permite (C-8 congela los textos), una clave nueva «MyAnimeList». |
+
+**Zonas sobre degradado o imagen, revisadas a mano** (pedido del Lead):
+- Solo apareció «Quitar nota» en oscuro: peor color del degradado `#3e232f` → 4,35. La medida en píxeles real es la de R9-Q2.
+- La columna de noticias ya no tiene degradado; `.news-badge` ahora pasa.
+
+**Sin verificar por QA:**
+- el lector de pantalla real, Safari y Firefox;
+- portadas reales de MAL; el póster de prueba es un amarillo plano, un caso exigente pero no el único;
+- la falta de soporte de `backdrop-filter`; solo emulé `reduced-transparency`;
+- producción.
