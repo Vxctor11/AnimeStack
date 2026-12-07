@@ -51,3 +51,5 @@ Base: `main` @ `bc8c8f5` (en producción). Siguen valiendo las reglas, la propie
 BACK-22 ──┐
 FRONT-22 ─┼─► QA-26 ─► Lead integra, pruebas completas, push y comprobación en producción
 ```
+
+Siguiente: `.agents/PLAN-R12.md` (AniList y búsqueda abierta).
