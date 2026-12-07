@@ -67,3 +67,11 @@ En `schema.sql` (idempotente; el build de Render corre `db:migrate`). Compatible
 BACK-21 ──┐
 FRONT-21 ─┼─► QA-25 ─► Lead integra, E2E y push; el usuario verifica el dominio en Resend y pone RESEND_API_KEY / MAIL_FROM / PUBLIC_APP_URL en Render; el Lead prueba un correo real
 ```
+
+## 4. Cierre (2026-12-07)
+
+- Integrado en `main` con `--no-ff`: `feat/backend` @ c7fb344 (BACK-21), `feat/frontend` @ 96f337f (FRONT-21), `feat/qa-tests` @ 39b3dac (QA-25). Veredicto QA-13: los dos aprobados, sin hallazgos que bloqueen.
+- Pruebas en `main`: servidor 531/531, cliente 207/207, oxlint 0 en los dos, build bien, E2E 66/66. Antes, `db:migrate:test` en `animestack_test` y `animestack_back_test` (tabla `password_resets`).
+- Producción (push 92319b8): el build de Render aplicó la migración en TiDB; el back arrancó con `RESEND_API_KEY` (sin ella no arranca). Front servido en https://animestack.online con el mismo bundle que el build local. `forgot-password` → 204 en ~0,5 s; `reset-password` con un token falso → 400 «El enlace no es válido o ya caducó». Usuario de prueba con `delivered@resend.dev` → 204 y envío por Resend; usuario borrado después.
+- Dominio: `animestack.online` en Namecheap, verificado en Resend (DKIM, SPF con dos CNAME, DMARC `p=none`); A `@` → Netlify y `www` → 301 al dominio.
+- Notas informativas que quedan fuera de C-9: el registro revela si un email ya tiene cuenta; un error de MySQL en segundo plano podría anotar el hash del token (nunca el token).

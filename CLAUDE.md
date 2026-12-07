@@ -8,7 +8,7 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 - **Backend:** Node 24 + Express 5 + mysql2 con SQL a mano, sin ORM (`server/`). Validación con zod v4.
 - **Sesión:** JWT (7 días) en cookie httpOnly `animestack_session`, SameSite=Lax. Contraseñas con bcryptjs.
 - **Pruebas:** Vitest + Supertest, contra la base `animestack_test` (se vacía antes de cada prueba). Jikan y RSS se simulan.
-- **Deploy (en producción desde 2026-12-04):** https://animestack.netlify.app → Netlify (front, con redirect de `/api/*` al backend: mismo origen), Render (back), TiDB Cloud Starter (gratis, compatible con MySQL; conexión SSL con `DB_SSL_CA` = ISRG Root X1).
+- **Deploy (en producción desde 2026-12-04):** https://animestack.online (dominio en Namecheap desde el 2026-12-07: A `@` → Netlify, CNAME `www`; `animestack.netlify.app` sigue sirviendo) → Netlify (front, con redirect de `/api/*` al backend: mismo origen), Render (back), TiDB Cloud Starter (gratis, compatible con MySQL; conexión SSL con `DB_SSL_CA` = ISRG Root X1).
   - Aiven retiró su MySQL gratis (2026-11-06), por eso se usa TiDB. La suite completa pasa contra TiDB (2026-12-04). Render guarda `DB_SSL_CA` con espacios en lugar de saltos de línea: `dbSsl.js` rearma el PEM. El plan free de Render se duerme tras 15 min sin tráfico (la primera petición tarda ~1 min). En TiDB una lectura sin lock dentro de una transacción ve el snapshot del inicio: después de un `FOR UPDATE`, leer también con lock.
 
 ## Reglas
@@ -33,7 +33,7 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
 
 ## Esquema
 
-`server/sql/schema.sql` (aplicar con `npm run db:migrate` / `db:migrate:test`). Tablas: `users` (avatar MEDIUMBLOB ≤300 KB, ya recortado a 256×256 en el navegador; columnas nuevas se agregan en `scripts/migrate.js` → `ADDED_COLUMNS`), `user_anime` (status `watched|watching|plan_to_watch|dropped`, score 1–10), `friendships` (pending → accepted; rechazar/eliminar = borrar fila; `user_low/user_high` VIRTUAL con UNIQUE para un solo par), `share_links` (token, `status_filter` NULL = todo, `revoked_at`).
+`server/sql/schema.sql` (aplicar con `npm run db:migrate` / `db:migrate:test`). Tablas: `users` (avatar MEDIUMBLOB ≤300 KB, ya recortado a 256×256 en el navegador; columnas nuevas se agregan en `scripts/migrate.js` → `ADDED_COLUMNS`), `user_anime` (status `watched|watching|plan_to_watch|dropped`, score 1–10), `friendships` (pending → accepted; rechazar/eliminar = borrar fila; `user_low/user_high` VIRTUAL con UNIQUE para un solo par), `share_links` (token, `status_filter` NULL = todo, `revoked_at`), `password_resets` (solo el sha256 del token, caduca a 30 min, `used_at`; ronda 10).
 
 ## Fases
 
@@ -51,3 +51,4 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
    - Ronda 7 ✅ se quitó la exportación CSV/JSON a pedido del usuario; se queda el enlace público (ver `.agents/PLAN-R7.md`)
    - Ronda 8 ✅ puntuación con 5 estrellas con medias (cada media = 1 punto; se sigue guardando 1–10) en Mi lista y la ficha (ver `.agents/PLAN-R8.md`)
    - Ronda 9 ✅ estilo nuevo: claro «Bento» y oscuro «Póster» (portada desenfocada detrás de la ficha), fuentes autoalojadas Bricolage Grotesque + Onest en `client/public/fonts/`, esqueletos de carga (ver `.agents/PLAN-R9.md`)
+   - Ronda 10 ✅ recuperar la contraseña por correo (`/recuperar` → enlace `/restablecer#token=…`, C-9) con Resend desde `noreply@animestack.online` (dominio verificado; `RESEND_API_KEY` y `PUBLIC_APP_URL` en Render; sin clave el back no arranca en producción; en local y en el E2E el transporte `log`) (ver `.agents/PLAN-R10.md`)
