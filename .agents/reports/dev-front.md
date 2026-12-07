@@ -399,7 +399,7 @@ El navegador solo descarga las `latin-ext` si la página lleva caracteres de ese
 ## No verificado
 
 - Contra el backend real, lector de pantalla ni Safari. No corrí el E2E.
-- `backdrop-filter` y `prefers-reduced-transparency` los revisé con la emulación del navegador, no en un dispositivo con la opción activada del sistema.
+- `prefers-reduced-transparency` (fondos opacos y ficha sin portada) y `prefers-reduced-motion`: están en el CSS pero no los probé con la opción activada.
 
 ## Avisos
 
