@@ -75,14 +75,17 @@ export default function AnimePage() {
           <p className="anime-mal-meta">{t('detail.noScore')}</p>
         )}
         {facts.length > 0 && (
-          <dl className="facts" aria-label={t('detail.facts')}>
-            {facts.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <>
+            <h2>{t('detail.facts')}</h2>
+            <dl className="facts">
+              {facts.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
         )}
       </div>
 
