@@ -127,7 +127,7 @@ export default {
   'detail.notFound': 'We could not find that anime',
   'detail.back': 'Back to Explore',
   'detail.cover': 'Cover of {title}',
-  'detail.onMal': 'on MyAnimeList',
+  'detail.onMal': 'MyAnimeList score',
   'detail.noScore': 'Not rated yet',
   'detail.genres': 'Genres',
   'detail.synopsis': 'Synopsis',

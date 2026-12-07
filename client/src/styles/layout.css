@@ -365,7 +365,8 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: var(--border);
+  /* Más claro que --border para que el texto atenuado llegue a 4,5:1 (4,63 en claro) */
+  background: color-mix(in srgb, var(--border) 55%, var(--surface-solid));
   color: var(--text-muted);
   font-size: var(--fs-1);
 }

@@ -127,7 +127,7 @@ export default {
   'detail.notFound': 'No encontramos ese anime',
   'detail.back': 'Volver a Explorar',
   'detail.cover': 'Portada de {title}',
-  'detail.onMal': 'en MyAnimeList',
+  'detail.onMal': 'Nota en MyAnimeList',
   'detail.noScore': 'Sin puntuación todavía',
   'detail.genres': 'Géneros',
   'detail.synopsis': 'Sinopsis',

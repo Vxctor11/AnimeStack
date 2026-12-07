@@ -470,7 +470,11 @@
 
 /* Oscuro: cristal con tinte del acento */
 :root[data-theme='dark'] .list-controls {
-  background: linear-gradient(rgb(255 77 94 / 0.14), rgb(255 77 94 / 0.06)), var(--surface);
+  /* Base opaca: con cristal, un póster claro detrás subía el fondo y el texto de acento bajaba de 4,5:1 */
+  background: linear-gradient(rgb(255 77 94 / 0.14), rgb(255 77 94 / 0.06)), var(--surface-solid);
+  /* El tinte sube el fondo a #3e232f: el rojo de acento da 4,35:1; este rosa más claro, más de 6 */
+  --accent-text: #ff8a95;
+  --primary-text: #ff8a95;
 }
 
 .list-controls h2 {
