@@ -113,9 +113,11 @@ describe('servicio de noticias', () => {
   });
 });
 
+// Las rutas de noticias son abiertas desde BACK-22 (C-10): sin sesión irían a la red de verdad,
+// así que el acceso de visitantes se prueba en visitor.test.js y news.routes.test.js (servicio simulado).
 describe('rutas de noticias', () => {
-  it('requieren sesión', async () => {
-    expect((await request(app).get('/api/news')).status).toBe(401);
-    expect((await request(app).get('/api/anime/5114/news')).status).toBe(401);
+  it('siguen montadas en /api/news y /api/anime/:malId/news (400 con parámetros inválidos, sin salir a la red)', async () => {
+    expect((await request(app).get('/api/news?page=0')).status).toBe(400);
+    expect((await request(app).get('/api/anime/abc/news')).status).toBe(400);
   });
 });
