@@ -75,3 +75,5 @@ FRONT-21 ─┼─► QA-25 ─► Lead integra, E2E y push; el usuario verifica
 - Producción (push 92319b8): el build de Render aplicó la migración en TiDB; el back arrancó con `RESEND_API_KEY` (sin ella no arranca). Front servido en https://animestack.online con el mismo bundle que el build local. `forgot-password` → 204 en ~0,5 s; `reset-password` con un token falso → 400 «El enlace no es válido o ya caducó». Usuario de prueba con `delivered@resend.dev` → 204 y envío por Resend; usuario borrado después.
 - Dominio: `animestack.online` en Namecheap, verificado en Resend (DKIM, SPF con dos CNAME, DMARC `p=none`); A `@` → Netlify y `www` → 301 al dominio.
 - Notas informativas que quedan fuera de C-9: el registro revela si un email ya tiene cuenta; un error de MySQL en segundo plano podría anotar el hash del token (nunca el token).
+
+Siguiente: `.agents/PLAN-R11.md` (ver sin cuenta).
