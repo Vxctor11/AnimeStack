@@ -925,3 +925,70 @@ Integración nueva sobre `408f809`; el worktree temporal ya se borró.
 | R9-Q5 | ✅ Corregido (texto). |
 
 **Sin verificar por QA** (sigue valiendo): el lector de pantalla real, Safari y Firefox, portadas reales de MAL, la falta de soporte de `backdrop-filter` y producción.
+
+### Ronda 9 · FRONT-20 (retoques con portadas reales, R9-L1 y R9-L2) — QA-13 de `feat/frontend` @ `4733c72` (código en `4c89a91`) — **CAMBIOS PEDIDOS** (2 MEDIA; AA sin fallos)
+
+Integración local sobre `main` @ `4b74d24`; el worktree temporal ya se borró.
+
+| Suite | Resultado |
+|---|---|
+| Servidor | **474/474** |
+| Cliente | **180/180** |
+| E2E (375 y 1280 px) | **52 ✅ · 4 fixme (R9-L3, R9-L4) · 0 ❌**. Las pruebas de pósteres se repitieron 3 veces: 24/24. |
+
+**Cambios en `visual.spec.js`**
+- **Pósteres:** mido con cuatro de un solo color o dos: amarillo, casi blanco, magenta saturado y mitad magenta / mitad naranja. Para cada uno, en oscuro:
+  - auditoría en píxeles de la página entera;
+  - **auditoría tramo a tramo al hacer scroll**, porque el resplandor ahora es `fixed`. Mide solo lo que está en pantalla y descarta lo que queda debajo de la barra sticky;
+  - a 375 px, **el menú compacto abierto** sobre el resplandor.
+- **Barra en oscuro:** la píldora entra en las auditorías en píxeles.
+- **Método** (dos arreglos):
+  - antes de leer los colores se desactivan las transiciones; si no, tras una medida anterior se leían a medio volver y daban falsos fallos;
+  - el alfa de los fondos ahora se lee también en la sintaxis con barra (`color(srgb … / 0.78)`), que es como sale un `color-mix` con transparencia. Antes se tomaba como opaco.
+- **«Datos»:** `airing.spec.js` no se tocó. `dl.facts` sigue existiendo, ahora dentro de `.anime-mal`, así que sus comprobaciones (el estado no se repite en los datos) siguen teniendo sentido. Ningún spec buscaba el `h2` «Datos».
+
+**Contraste con portadas extremas:** 0 textos por debajo de AA en la ficha, al hacer scroll, en el menú móvil abierto y en la barra, con los cuatro pósteres, a 375 y 1280. R9-Q2 sigue en verde.
+
+**Revisión del diff**
+- **R9-L1:** el resplandor es `fixed`, a todo el ancho, con máscara radial (sin cortes duros en el CSS), `blur(70px) saturate(1.9)` y opacidad 0,8. Sigue con `aria-hidden` y solo en oscuro. En oscuro, los bloques de la ficha tienen base al 78 %.
+- **R9-L2:**
+  - `dl.facts` está dentro de `.anime-mal` con `aria-label` «Datos» / «Details»;
+  - ya no está la línea «TV · N eps»;
+  - el esqueleto de la ficha suma dos filas al bloque MAL, así que no hay salto (CLS < 0,1).
+- **Barra:** `.navbar` con `z-index: 40`, y la píldora en oscuro con base casi opaca.
+
+**Hallazgos**
+
+| # | Severidad | Ubicación | Hallazgo | Arreglo sugerido |
+|---|---|---|---|---|
+| R9-L3 | MEDIA (C-8, preferencia de accesibilidad) | `catalog.css`, `:root[data-theme='dark'] .anime-detail > :is(.anime-detail-main, .anime-mal, section)` | Con `prefers-reduced-transparency: reduce`, los bloques de la ficha quedan con `color-mix(… 78%, transparent)`. C-8 pide superficies opacas. A la vista casi no se nota, porque el resplandor se oculta en ese modo, pero no cumple. | Dentro del `@media (prefers-reduced-transparency: reduce)`, poner `background: var(--surface-solid)`. Prueba dedicada en `test.fixme('R9-L3')`. |
+| R9-L4 | MEDIA (regresión visual de C-8 y de la corrección de R9-Q2) | La misma regla: `section` también toma `.list-controls` | En oscuro, el bloque «Mi lista» de la ficha pierde el **tinte del acento** (`background-image: none`) y la **base opaca** de R9-Q2, porque el `background` abreviado de la regla nueva gana en especificidad. El contraste sigue en AA gracias a `#ff8a95`, pero el bloque destacado se ve como los demás. | Usar `section:not(.list-controls)`, como ya hacía main, o declarar solo `background-color`. Prueba dedicada en `test.fixme('R9-L4')`: verificada, pasa sobre main y falla sobre `4733c72`. |
+| R9-L5 | INFO | `dl.facts` con `aria-label` | Un `aria-label` en un `<dl>` no siempre se anuncia, porque los lectores no lo tratan igual. Al quitar el `h2`, «Datos» deja de ser un título navegable. | Aceptarlo, o un título visible pequeño dentro del bloque. **[sin verificar con lector de pantalla]** |
+
+**Sin verificar por QA:**
+- si el resplandor «se ve más» con portadas reales (R9-L1 es una decisión visual del Lead: yo medí contraste, no estética);
+- el lector de pantalla, Safari y Firefox, y producción.
+
+### QA-13 · Veredicto final de FRONT-20, `feat/frontend` @ `852be04` (correcciones en `a3a1baa`) — **APROBADO**
+
+Integración nueva sobre `852be04`; el worktree temporal ya se borró.
+- **Pruebas:** en `visual.spec.js` se quitaron los `test.fixme` de R9-L3, R9-L4 y R9-L5, y la excepción de R9-L3 en la prueba de transparencia reducida. Las tres quedan como pruebas de regresión.
+- **Diff leído:**
+  - el selector pasa a `section:not(.list-controls)`;
+  - `@media (prefers-reduced-transparency: reduce)` da `var(--surface-solid)` a los bloques de la ficha en oscuro;
+  - el bloque MAL tiene un `h2` «Datos» / «Details» antes de `dl.facts`, que ya no lleva `aria-label`.
+
+| Suite | Resultado |
+|---|---|
+| Servidor | **474/474** |
+| Cliente | **180/180** |
+| E2E (375 y 1280 px) | **58/58**: 0 fixme, 0 fallos y ninguna anotación |
+
+| # | Estado |
+|---|---|
+| R9-L3 | ✅ Corregido. Con `prefers-reduced-transparency: reduce` emulado por CDP (FRONT no pudo activarlo en su navegador), los bloques de la ficha y de Mi lista quedan opacos y sin `backdrop-filter`. |
+| R9-L4 | ✅ Corregido: en oscuro, «Mi lista» tiene de nuevo el degradado del acento y la base opaca. |
+| R9-L5 | ✅ Corregido: el encabezado «Datos» / «Details» se ve, va antes de los datos y la lista no lleva `aria-label`, en es y en. |
+| Contraste | Con los cuatro pósteres extremos, página entera, scroll, barra y menú móvil abierto: 0 textos por debajo de AA, a 375 y 1280. |
+
+**Sin verificar por QA:** el resplandor con portadas reales (lo revisa el Lead en producción), el lector de pantalla, Safari y Firefox.

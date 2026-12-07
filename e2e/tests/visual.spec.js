@@ -11,6 +11,14 @@ const THEME_KEY = 'animestack-theme' // = THEME_STORAGE_KEY de client/src/lib/th
 const POSTER = '/qa-poster.png'
 // PNG de 8×8 px amarillo vivo: el póster que la ficha desenfoca (el catálogo `fixture` no trae imágenes).
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGP4cEIDK2IYWhIAFYl4AaKvK0UAAAAASUVORK5CYII=', 'base64')
+// Pósteres de prueba de 8×8 px y un solo color: muy claro y saturado (R9-L1: el póster se ve más).
+const POSTERS = {
+  amarillo: PNG,
+  blanco: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGP49esrVsQwtCQAx0C6QWT/wIwAAAAASUVORK5CYII=', 'base64'),
+  magenta: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGN4JlKBFTEMLQkAQGRcgW9Vf1gAAAAASUVORK5CYII=', 'base64'),
+  // Mitad magenta (#eb1e8c) y mitad naranja (#ff8c00).
+  'magenta-naranja': Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFklEQVR4nGN4LdcDR/97GOCIYWhJAABGUWQBV/YZtAAAAABJRU5ErkJggg==', 'base64'),
+}
 
 function uniqueUser(testInfo, prefix) {
   const suffix = `${Date.now().toString(36)}${testInfo.project.name.length}${testInfo.repeatEachIndex}`
@@ -289,9 +297,21 @@ for (const theme of ['light', 'dark']) {
 // Contraste con el fondo real en píxeles (sirve cuando detrás hay una imagen, como el póster en oscuro):
 // se anotan los textos visibles, se vuelven transparentes, se hace una captura y cada texto se mide contra
 // los píxeles de la franja central de su caja (percentil 1, para no contar bordes antialiasados).
-async function pixelAudit(page) {
-  const items = await page.evaluate(() => {
+// Con { viewport: true } mide solo lo que se ve en pantalla en la posición de scroll actual (para fondos
+// fijos, como el resplandor del póster), y descarta lo que queda debajo de una barra fija o sticky.
+async function pixelAudit(page, { viewport = false } = {}) {
+  const items = await page.evaluate((viewport) => {
+    // Sin transiciones: si no, tras una medida anterior los colores se leen a medio volver (alfa parcial).
+    const still = document.createElement('style')
+    still.id = 'qa-still'
+    still.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }'
+    document.head.append(still)
+    document.body.getBoundingClientRect()
     const out = []
+    const nav = document.querySelector('.navbar')
+    const navPos = nav ? getComputedStyle(nav).position : 'static'
+    const navRect = nav && (navPos === 'sticky' || navPos === 'fixed') ? nav.getBoundingClientRect() : null
+    const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
     for (const el of document.body.querySelectorAll('*')) {
       const text = [...el.childNodes]
         .filter((n) => n.nodeType === 3)
@@ -302,21 +322,28 @@ async function pixelAudit(page) {
       if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
       const r = el.getBoundingClientRect()
       if (r.width <= 2 || r.height <= 2) continue
+      if (viewport) {
+        if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) continue
+        if (navRect && !nav.contains(el) && overlaps(r, navRect)) continue
+      }
       const s = getComputedStyle(el)
-      out.push({ text: text.slice(0, 40), cls: String(el.className).slice(0, 40), color: s.color, size: parseFloat(s.fontSize), weight: Number(s.fontWeight), box: { x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height } })
+      const dx = viewport ? 0 : scrollX
+      const dy = viewport ? 0 : scrollY
+      out.push({ text: text.slice(0, 40), cls: String(el.className).slice(0, 40), color: s.color, size: parseFloat(s.fontSize), weight: Number(s.fontWeight), box: { x: r.x + dx, y: r.y + dy, w: r.width, h: r.height } })
     }
     const style = document.createElement('style')
     style.id = 'qa-hide-text'
     style.textContent = '*, *::before, *::after { color: transparent !important; text-shadow: none !important; transition: none !important; animation: none !important; caret-color: transparent !important; outline-color: transparent !important; text-decoration-color: transparent !important; } body svg { visibility: hidden !important; }'
     document.head.append(style)
-    return { items: out, width: document.documentElement.scrollWidth }
-  })
+    return { items: out, width: viewport ? innerWidth : document.documentElement.scrollWidth }
+  }, viewport)
   await page.waitForTimeout(100)
-  const shot = await page.screenshot({ fullPage: true })
+  const shot = await page.screenshot({ fullPage: !viewport })
   await test.info().attach('auditoria-pixeles.png', { body: shot, contentType: 'image/png' })
   const result = await page.evaluate(
     async ({ b64, items, width }) => {
       document.getElementById('qa-hide-text')?.remove()
+      document.getElementById('qa-still')?.remove()
       const img = new Image()
       img.src = `data:image/png;base64,${b64}`
       await img.decode()
@@ -375,10 +402,30 @@ async function pixelAudit(page) {
   return result
 }
 
+// Recorre la página de arriba abajo midiendo lo que se ve en cada tramo (fondo fijo detrás).
+async function pixelAuditScrolling(page) {
+  const failures = new Map()
+  let checked = 0
+  const { total, step } = await page.evaluate(() => ({ total: document.documentElement.scrollHeight, step: Math.floor(innerHeight * 0.7) }))
+  for (let y = 0; ; y += step) {
+    await page.evaluate((top) => window.scrollTo(0, top), y)
+    await page.waitForTimeout(150)
+    const r = await pixelAudit(page, { viewport: true })
+    checked += r.checked
+    for (const f of r.failures) {
+      const key = `${f.cls}|${f.text}`
+      if (!failures.has(key) || failures.get(key).ratio > f.ratio) failures.set(key, { ...f, scrollY: y })
+    }
+    if (y + step >= total) break
+  }
+  await page.evaluate(() => window.scrollTo(0, 0))
+  return { checked, failures: [...failures.values()] }
+}
+
 test.describe('fondo de póster en la ficha', () => {
   // La ficha de Cowboy Bebop con una portada del mismo origen (el catálogo `fixture` no trae imágenes).
-  async function withPoster(page) {
-    await page.route(`**${POSTER}`, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG }))
+  async function withPoster(page, body = PNG) {
+    await page.route(`**${POSTER}`, (route) => route.fulfill({ status: 200, contentType: 'image/png', body }))
     await page.route('**/api/anime/1', async (route) => {
       const res = await route.fetch()
       const body = await res.json()
@@ -453,6 +500,39 @@ test.describe('fondo de póster en la ficha', () => {
       await expectNoHorizontalScroll(page, 'ficha con póster (claro)')
     })
   })
+
+  for (const [name, body] of Object.entries(POSTERS)) {
+    test(`oscuro con póster ${name}: todo el texto de la ficha llega a AA sobre el fondo real (píxeles)`, async ({ page }, testInfo) => {
+      await seedUser(page, uniqueUser(testInfo, `e2x${name[0]}`))
+      await page.goto('/login')
+      await withPoster(page, body)
+      await page.evaluate((key) => localStorage.setItem(key, 'dark'), THEME_KEY)
+      await page.goto('/anime/1')
+      await expectTheme(page, 'dark')
+      await expect(page.getByRole('heading', { level: 1, name: 'Cowboy Bebop' })).toBeVisible()
+      await page.waitForFunction((p) => [...document.images].every((i) => !i.src.includes(p) || i.complete), POSTER)
+      await settle(page)
+      const px = await pixelAudit(page)
+      expect(px.checked, 'textos medidos en píxeles').toBeGreaterThan(5)
+      expect.soft(splitKnown(`ficha con póster ${name}`, px.failures), `textos por debajo de AA con póster ${name}`).toEqual([])
+      // El resplandor es fijo: también al hacer scroll, tramo a tramo.
+      const scrolled = await pixelAuditScrolling(page)
+      expect(scrolled.checked).toBeGreaterThan(5)
+      expect.soft(splitKnown(`ficha con póster ${name} (scroll)`, scrolled.failures), `con scroll, póster ${name}`).toEqual([])
+      await expectNoHorizontalScroll(page, `ficha con póster ${name}`)
+
+      // Menú compacto abierto sobre el resplandor (solo donde existe: a 375 px).
+      const menu = page.getByRole('button', { name: /^menú$/i })
+      if (await menu.isVisible().catch(() => false)) {
+        await page.evaluate(() => window.scrollTo(0, 0))
+        if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
+        await expect(menu).toHaveAttribute('aria-expanded', 'true')
+        await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible()
+        const open = await pixelAudit(page)
+        expect(splitKnown(`menú abierto, póster ${name}`, open.failures), `menú abierto con póster ${name}`).toEqual([])
+      }
+    })
+  }
 
   test('R9-Q2 (regresión): «Quitar nota» llega a 4,5:1 en oscuro sobre un póster claro', async ({ page }, testInfo) => {
     await seedUser(page, uniqueUser(testInfo, 'e2q2'))
@@ -602,14 +682,16 @@ test('oscuro con prefers-reduced-transparency: bloques opacos y sin desenfoque d
   const cdp = await page.context().newCDPSession(page)
   const blocks = () =>
     page.evaluate(() =>
-      [...document.querySelectorAll('.block, .list-controls, .my-list-item')].map((el) => {
+      [...document.querySelectorAll('.block, .list-controls, .my-list-item, .anime-detail > section, .anime-detail-main')].map((el) => {
         const s = getComputedStyle(el)
-        return { cls: String(el.className).slice(0, 30), bg: s.backgroundColor, backdrop: s.backdropFilter }
+        return { cls: String(el.className).slice(0, 30) || el.tagName.toLowerCase(), bg: s.backgroundColor, backdrop: s.backdropFilter, ficha: el.matches('.anime-detail > *') }
       }),
     )
+  // Alfa de un color calculado: rgba(r, g, b, a) o la sintaxis con barra (color(srgb … / a), oklch(… / a)…).
   const alpha = (css) => {
-    const m = /rgba\([^)]*,\s*([\d.]+)\)$/.exec(css)
-    return m ? Number(m[1]) : 1
+    const m = /rgba\([^)]*,\s*([\d.]+)\)$/.exec(css) ?? /\/\s*([\d.]+%?)\s*\)$/.exec(css)
+    if (!m) return 1
+    return m[1].endsWith('%') ? parseFloat(m[1]) / 100 : Number(m[1])
   }
 
   await page.goto('/anime/1')
@@ -629,5 +711,58 @@ test('oscuro con prefers-reduced-transparency: bloques opacos y sin desenfoque d
       expect(b.backdrop, `${path} ${b.cls}: sin desenfoque`).toBe('none')
       expect(alpha(b.bg), `${path} ${b.cls}: fondo opaco (${b.bg})`).toBe(1)
     }
+  }
+})
+
+test('R9-L3 (regresión): con prefers-reduced-transparency, los bloques de la ficha en oscuro son opacos', async ({ page }, testInfo) => {
+  await seedUser(page, uniqueUser(testInfo, 'e2l3'))
+  await useTheme(page, 'dark')
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] })
+  await page.goto('/anime/1')
+  await expect(page.getByRole('heading', { level: 1, name: 'Cowboy Bebop' })).toBeVisible()
+  const translucent = await page.evaluate(() =>
+    [...document.querySelectorAll('.anime-detail > *')]
+      .filter((el) => el.checkVisibility() && !el.matches('.anime-backdrop, .anime-detail-cover'))
+      .map((el) => ({ cls: String(el.className) || el.tagName.toLowerCase(), bg: getComputedStyle(el).backgroundColor }))
+      .filter((b) => /\/\s*0?\.\d+\s*\)$|rgba\([^)]*,\s*0?\.\d+\)$/.test(b.bg)),
+  )
+  expect(translucent).toEqual([])
+})
+
+test('R9-L4 (regresión): en oscuro, el bloque «Mi lista» de la ficha conserva el tinte del acento y su base opaca', async ({ page }, testInfo) => {
+  await seedUser(page, uniqueUser(testInfo, 'e2l4'))
+  await useTheme(page, 'dark')
+  await page.goto('/anime/1')
+  await expect(page.getByRole('heading', { level: 1, name: 'Cowboy Bebop' })).toBeVisible()
+  const s = await page.getByRole('region', { name: 'Mi lista' }).evaluate((el) => {
+    const c = getComputedStyle(el)
+    return { image: c.backgroundImage, color: c.backgroundColor }
+  })
+  // C-8: «cristal con tinte del acento» (#ff4d5e = rgb(255, 77, 94)).
+  expect(s.image).toMatch(/gradient\(.*255, 77, 94/)
+  // R9-Q2: base opaca debajo del tinte.
+  expect(s.color).not.toMatch(/\/\s*0?\.\d+\s*\)$|rgba\([^)]*,\s*0?\.\d+\)$/)
+})
+
+test('R9-L5 (regresión): los datos de la ficha tienen un encabezado real «Datos» / «Details» en el bloque MyAnimeList', async ({ page }, testInfo) => {
+  await seedUser(page, uniqueUser(testInfo, 'e2l5'))
+  for (const [locale, name] of [
+    ['es', 'Datos'],
+    ['en', 'Details'],
+  ]) {
+    await page.evaluate((l) => localStorage.setItem('animestack_lang', l), locale).catch(() => {})
+    await page.goto('/anime/1')
+    await page.evaluate((l) => localStorage.setItem('animestack_lang', l), locale)
+    await page.reload()
+    const block = page.locator('.anime-mal')
+    const heading = block.getByRole('heading', { name, exact: true })
+    await expect(heading).toBeVisible()
+    // El encabezado va antes de la lista de datos y la lista ya no lleva aria-label.
+    const facts = block.locator('dl.facts')
+    await expect(facts).toBeVisible()
+    await expect(facts).not.toHaveAttribute('aria-label', /.+/)
+    const before = await heading.evaluate((h, dl) => Boolean(h.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING), await facts.elementHandle())
+    expect(before, 'el encabezado va antes de los datos').toBe(true)
   }
 })
