@@ -898,3 +898,30 @@ Leí el diff fuera del CSS y de las fuentes, y el CSS de los bloques, los esquel
 - portadas reales de MAL; el póster de prueba es un amarillo plano, un caso exigente pero no el único;
 - la falta de soporte de `backdrop-filter`; solo emulé `reduced-transparency`;
 - producción.
+
+### QA-13 · Veredicto final de `feat/frontend` @ `408f809` (correcciones en `7827b86`) — **APROBADO**
+
+Integración nueva sobre `408f809`; el worktree temporal ya se borró.
+- **Pruebas:**
+  - en `visual.spec.js` se quitaron los dos `test.fixme`: las pruebas de R9-Q1 y R9-Q2 quedan como regresión;
+  - `KNOWN_BUGS` queda vacío, así que la auditoría general vuelve a exigir esos dos casos.
+- **Diff de las correcciones** (leído):
+  - `.cover-placeholder` usa `color-mix` de `--border` con `--surface-solid`;
+  - en oscuro, `.list-controls` tiene base opaca `--surface-solid` (`#1b1928`) bajo el tinte, y `--accent-text` / `--primary-text` = `#ff8a95`;
+  - `detail.onMal` pasa a «Nota en MyAnimeList» / «MyAnimeList score»; ninguna prueba dependía del texto anterior.
+
+| Suite | Resultado |
+|---|---|
+| Servidor | **474/474** |
+| Cliente | **180/180** |
+| E2E (375 y 1280 px) | **44/44**: 0 fixme, 0 fallos y ninguna anotación (sin bugs conocidos, sin zonas «a revisar» y sin texto decorativo bajo AA) |
+
+| # | Estado |
+|---|---|
+| R9-Q1 | ✅ Corregido: «Sin imagen» pasa la auditoría por estilos y su prueba de regresión. |
+| R9-Q2 | ✅ Corregido: «Quitar nota» pasa en píxeles reales con el póster claro a 375 y a 1280. |
+| R9-Q3 | INFO aceptado por el Lead (inicial del avatar, decorativa). |
+| R9-Q4 | INFO aceptado por el Lead: el spinner se queda en los controles de lista de la ficha. |
+| R9-Q5 | ✅ Corregido (texto). |
+
+**Sin verificar por QA** (sigue valiendo): el lector de pantalla real, Safari y Firefox, portadas reales de MAL, la falta de soporte de `backdrop-filter` y producción.

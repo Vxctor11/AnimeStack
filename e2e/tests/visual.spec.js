@@ -34,11 +34,9 @@ async function expectTheme(page, theme) {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
 }
 
-// Bugs reales ya reportados (QA-24). No se arreglan aquí: se anotan con su ID para que el resto de la
-// auditoría siga siendo estricta, y cada uno tiene su prueba dedicada con test.fixme (al final del archivo).
+// Bugs reales ya reportados que todavía no se corrigieron: se anotan con su ID (en lugar de fallar) para que
+// el resto de la auditoría siga siendo estricta. Vacía desde que se corrigieron R9-Q1 y R9-Q2 (pruebas al final).
 const KNOWN_BUGS = [
-  { id: 'R9-Q1', cls: /\bcover-placeholder\b/, text: /^(Sin imagen|No image)$/ },
-  { id: 'R9-Q2', cls: /\bstar-rating-clear\b/, text: /^(Quitar nota|Clear rating)$/ },
 ]
 const knownBug = (f) => KNOWN_BUGS.find((b) => b.cls.test(f.cls) && b.text.test(f.text))
 function splitKnown(where, failures) {
@@ -456,8 +454,7 @@ test.describe('fondo de póster en la ficha', () => {
     })
   })
 
-  test('R9-Q2: «Quitar nota» llega a 4,5:1 en oscuro sobre un póster claro', async ({ page }, testInfo) => {
-    test.fixme(true, 'R9-Q2: #ff4d5e sobre el cristal del bloque «Mi lista» con el póster detrás = 4,18:1 a 1280 px (QA-24)')
+  test('R9-Q2 (regresión): «Quitar nota» llega a 4,5:1 en oscuro sobre un póster claro', async ({ page }, testInfo) => {
     await seedUser(page, uniqueUser(testInfo, 'e2q2'))
     await page.goto('/login')
     await withPoster(page)
@@ -470,8 +467,7 @@ test.describe('fondo de póster en la ficha', () => {
   })
 })
 
-test('R9-Q1: «Sin imagen» de la ficha llega a 4,5:1 en claro', async ({ page }, testInfo) => {
-  test.fixme(true, 'R9-Q1: #6c6a72 sobre #e4e2dc = 4,11:1 en .cover-placeholder (QA-24)')
+test('R9-Q1 (regresión): «Sin imagen» de la ficha llega a 4,5:1 en claro', async ({ page }, testInfo) => {
   await useTheme(page, 'light')
   await seedUser(page, uniqueUser(testInfo, 'e2q1'))
   await page.goto('/anime/1')
