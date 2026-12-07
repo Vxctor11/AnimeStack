@@ -39,7 +39,7 @@
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
 }
 
@@ -47,17 +47,33 @@
   min-width: 38px;
   height: 34px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: var(--fs-1);
+  font-weight: 600;
   cursor: pointer;
 }
 
 .language-selector button[aria-pressed='true'] {
-  background: var(--primary);
-  color: #fff;
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* ---------- Bloques: contorno y, en oscuro, cristal ---------- */
+.block,
+.list-controls,
+.my-list-item,
+.auth-card,
+.share-panel,
+.latest-news,
+.news-card {
+  border: 1px solid var(--block-border);
+}
+
+:root[data-theme='dark'] :is(.block, .list-controls, .my-list-item, .auth-card, .share-panel, .latest-news, .news-card) {
+  -webkit-backdrop-filter: var(--block-blur);
+  backdrop-filter: var(--block-blur);
 }
 
 /* Transición suave al cambiar de tema */
@@ -73,46 +89,69 @@ body,
     background-color 0.2s ease,
     border-color 0.2s ease,
     color 0.2s ease,
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+    transform 0.15s ease;
 }
 
-/* Tema oscuro: ajustes puntuales */
-:root[data-theme='dark'] .latest-news {
-  box-shadow: 0 16px 32px -20px rgb(0 0 0 / 0.8);
-}
-
-:root[data-theme='dark'] .news-card:hover {
-  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.7);
-}
-
-:root[data-theme='dark'] .anime-card-cover,
 :root[data-theme='dark'] .cover-placeholder {
-  background: var(--border);
+  background: rgb(255 255 255 / 0.1);
 }
 
-/* ---------- Barra de navegación fija (solo escritorio) ---------- */
+/* ---------- Barra de navegación ---------- */
+/* Móvil, oscuro: bloque de cristal con el menú compacto de siempre */
+:root[data-theme='dark'] .navbar {
+  background: transparent;
+  padding: 0.5rem 0.5rem 0;
+}
+
+:root[data-theme='dark'] .navbar-inner {
+  padding: 0.4rem 0.6rem;
+  border-radius: 28px;
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  -webkit-backdrop-filter: var(--block-blur);
+  backdrop-filter: var(--block-blur);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme='dark'] .navbar-inner {
+    background: var(--surface-solid);
+  }
+}
+
 @media (min-width: 900px) {
+  /* Fija arriba. Claro: fondo al 80 % con desenfoque. Oscuro: píldora flotante de cristal. */
   .navbar {
     position: sticky;
     top: 0;
     z-index: 40;
-    transition:
-      background-color 0.2s ease,
-      box-shadow 0.2s ease,
-      border-color 0.2s ease;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
   }
 
-  /* Al bajar: translúcida con desenfoque y sombra para que se note que flota */
   .navbar-scrolled {
-    background: color-mix(in srgb, var(--surface) 82%, transparent);
-    backdrop-filter: saturate(1.4) blur(12px);
     -webkit-backdrop-filter: saturate(1.4) blur(12px);
-    box-shadow: 0 8px 24px -16px rgb(15 18 40 / 0.45);
+    backdrop-filter: saturate(1.4) blur(12px);
+    box-shadow: 0 1px 0 var(--border);
+  }
+
+  :root[data-theme='dark'] .navbar {
+    padding: 0.75rem 1rem 0;
+    pointer-events: none; /* solo la píldora recibe clics; lo de debajo sigue accesible */
   }
 
   :root[data-theme='dark'] .navbar-scrolled {
-    box-shadow: 0 8px 24px -14px rgb(0 0 0 / 0.85);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root[data-theme='dark'] .navbar-inner {
+    width: fit-content;
+    max-width: 100%;
+    justify-content: center;
+    gap: 0.5rem 1.25rem;
+    border-radius: 32px;
+    pointer-events: auto;
+    box-shadow: 0 12px 32px -16px rgb(0 0 0 / 0.7);
   }
 
   /* La columna de noticias se fija justo debajo de la barra */

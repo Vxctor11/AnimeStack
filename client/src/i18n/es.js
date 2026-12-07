@@ -97,7 +97,7 @@ export default {
   'news.title': 'Noticias',
   'news.intro': 'Estrenos, anuncios, reseñas y todo lo que pasa en el mundo del anime. Se actualiza cada 30 minutos.',
   'news.latest': 'Últimas noticias',
-  'news.seeAll': 'Ver todas →',
+  'news.seeAll': 'Ver todas',
   'news.loading': 'Cargando noticias…',
   'news.empty': 'No hay noticias por ahora',
   'news.emptyPage': 'No hay noticias en esta página',

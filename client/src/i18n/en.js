@@ -97,7 +97,7 @@ export default {
   'news.title': 'News',
   'news.intro': 'Premieres, announcements, reviews and everything happening in the anime world. Updated every 30 minutes.',
   'news.latest': 'Latest news',
-  'news.seeAll': 'See all →',
+  'news.seeAll': 'See all',
   'news.loading': 'Loading news…',
   'news.empty': 'No news right now',
   'news.emptyPage': 'No news on this page',

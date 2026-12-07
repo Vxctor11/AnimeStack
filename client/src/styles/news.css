@@ -1,33 +1,22 @@
 /* ---------- Noticias ---------- */
 .news-hero {
-  position: relative;
-  overflow: hidden;
-  border-radius: 16px;
-  padding: 1.5rem 1.25rem;
   margin-bottom: 1.25rem;
-  color: #fff;
-  background:
-    radial-gradient(circle at 85% 20%, rgb(255 255 255 / 0.18) 0, transparent 45%),
-    linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #be185d 100%);
 }
 
 .news-hero h1 {
-  font-size: clamp(1.8rem, 5vw, 2.6rem);
   margin: 0.1rem 0 0.4rem;
 }
 
 .news-hero p {
   margin: 0;
   max-width: 38rem;
-  color: rgb(255 255 255 / 0.88);
+  color: var(--text-muted);
 }
 
 .news-hero .news-hero-kicker {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: rgb(255 255 255 / 0.75);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  color: var(--accent-text);
 }
 
 .news-grid {
@@ -35,7 +24,7 @@
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 1rem;
+  gap: 0.75rem;
   grid-template-columns: 1fr;
 }
 
@@ -44,42 +33,32 @@
 }
 
 .news-card {
+  /* --accent lo fija cada tarjeta (color de su categoría) y solo afecta a sus insignias */
   --accent: var(--primary);
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   width: 100%;
-  padding: 1rem 1rem 0.9rem 1.15rem;
+  padding: 1.1rem 1.15rem 1rem;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  border: 1px solid var(--block-border);
+  border-radius: var(--radius-block);
   color: var(--text);
   text-decoration: none;
   overflow: hidden;
   transition:
     transform 0.15s ease,
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
-}
-
-/* Franja de color de la categoría */
-.news-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 5px;
-  background: var(--accent);
+    box-shadow 0.15s ease;
 }
 
 .news-card:hover {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--accent) 60%, transparent);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -18px rgb(0 0 0 / 0.35);
 }
 
 .news-card:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline: 3px solid var(--accent-text);
   outline-offset: 2px;
 }
 
@@ -90,14 +69,12 @@
 }
 
 .news-badge {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0.15rem 0.55rem;
-  border-radius: 999px;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 18%, var(--tint-base));
-  color: color-mix(in srgb, var(--accent) 70%, var(--ink));
+  color: color-mix(in srgb, var(--accent) 55%, var(--ink));
 }
 
 .news-badge-outline {
@@ -107,19 +84,20 @@
 
 .news-card-title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-3);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .news-card:hover .news-card-title {
-  color: color-mix(in srgb, var(--accent) 70%, var(--ink));
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .news-card-excerpt {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.92rem;
+  font-size: var(--fs-2);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -133,13 +111,13 @@
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-1);
   color: var(--text-muted);
 }
 
 .news-card-cta {
-  font-weight: 700;
-  color: color-mix(in srgb, var(--accent) 70%, var(--ink));
+  font-weight: 600;
+  color: var(--accent-text);
   white-space: nowrap;
   transition: transform 0.15s ease;
 }
@@ -148,67 +126,37 @@
   transform: translateX(3px);
 }
 
-/* Noticia destacada: grande y con el color de su categoría */
+/* Noticia destacada: la misma superficie, con el título más grande */
 .news-card-featured {
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
   padding: 1.4rem 1.25rem;
   gap: 0.7rem;
-  border: none;
-  color: #fff;
-  background:
-    radial-gradient(circle at 90% 10%, rgb(255 255 255 / 0.16) 0, transparent 40%),
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--accent) 70%, black) 0%,
-      color-mix(in srgb, var(--accent) 45%, black) 100%
-    );
-}
-
-.news-card-featured::before {
-  display: none;
 }
 
 .news-card-featured .news-card-title {
-  font-size: clamp(1.3rem, 3.8vw, 1.9rem);
-}
-
-.news-card-featured:hover .news-card-title,
-.news-card-featured .news-card-cta {
-  color: #fff;
+  font-size: clamp(1.3rem, 3.8vw, var(--fs-5));
+  letter-spacing: -0.02em;
 }
 
 .news-card-featured .news-card-excerpt {
-  color: rgb(255 255 255 / 0.88);
-  font-size: 1rem;
-}
-
-.news-card-featured .news-card-footer {
-  color: rgb(255 255 255 / 0.8);
-}
-
-.news-card-featured .news-badge {
-  background: rgb(255 255 255 / 0.18);
-  color: #fff;
+  font-size: var(--fs-3);
 }
 
 .news-card-featured .news-badge-strong {
-  background: #fff;
-  color: color-mix(in srgb, var(--accent) 70%, black);
+  background: var(--text);
+  color: var(--bg);
 }
 
-.news-card-featured .news-badge-outline {
-  background: transparent;
-  border-color: rgb(255 255 255 / 0.5);
+/* En la ficha, las noticias van dentro de un bloque: tarjetas con fondo propio, no otra capa de cristal */
+.anime-detail section .news-card {
+  background: var(--input-bg);
+  border-color: var(--border);
 }
 
 /* Esqueleto de carga */
 .news-skeleton {
   gap: 0.6rem;
   min-height: 150px;
-}
-
-.news-skeleton::before {
-  background: var(--border);
 }
 
 .skeleton-line {
@@ -223,7 +171,7 @@
 .skeleton-badge {
   width: 5rem;
   height: 1.1rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .skeleton-short {
@@ -244,22 +192,21 @@
 
 @media (prefers-reduced-motion: reduce) {
   .news-card,
-  .news-card-cta,
-  .skeleton-line {
+  .news-card-cta {
     transition: none;
+  }
+
+  .skeleton-line {
     animation: none;
   }
 
-  .news-card:hover {
+  .news-card:hover,
+  .news-card:hover .news-card-cta {
     transform: none;
   }
 }
 
 @media (min-width: 640px) {
-  .news-hero {
-    padding: 2rem 2rem;
-  }
-
   .news-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -275,7 +222,7 @@
   }
 
   /* En la ficha del anime la columna es más estrecha: máximo 2 */
-  .anime-detail-main .news-grid {
+  .anime-detail section .news-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -324,13 +271,14 @@
 }
 
 .latest-news-header h2 {
-  font-size: 1.15rem;
+  font-size: var(--fs-4);
   margin: 0;
 }
 
 .latest-news-all {
-  font-weight: 700;
-  font-size: 0.9rem;
+  font-weight: 600;
+  font-size: var(--fs-1);
+  color: var(--accent-text);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -359,12 +307,12 @@
 }
 
 .news-card-compact {
-  padding: 0.85rem 0.9rem 0.75rem 1.05rem;
+  padding: 0.85rem 0.95rem 0.75rem;
   gap: 0.4rem;
 }
 
 .news-card-compact .news-card-title {
-  font-size: 0.95rem;
+  font-size: var(--fs-2);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -381,58 +329,14 @@
   }
 }
 
-/* ---------- Pantalla principal: animes centrados y noticias destacadas ---------- */
-.home-main > h1,
-.home-subtitle {
-  text-align: center;
-}
-
+/* Portada: encabezado y buscador alineados a la izquierda, como el resto de bloques */
 .home-main > h1 {
-  font-size: clamp(1.7rem, 4.5vw, 2.4rem);
+  font-size: clamp(1.9rem, 5vw, var(--fs-6));
 }
 
 .home-main > .search-bar {
   width: 100%;
   max-width: 560px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.home-main > .tabs {
-  justify-content: center;
-}
-
-.home-main .pagination {
-  justify-content: center;
-}
-
-/* Cabecera de la columna de noticias con color, para que destaque */
-.latest-news-header {
-  padding: 0.7rem 0.9rem;
-  border-radius: 12px;
-  color: #fff;
-  background:
-    radial-gradient(circle at 90% 0%, rgb(255 255 255 / 0.2) 0, transparent 50%),
-    linear-gradient(135deg, #312e81 0%, #4f46e5 60%, #be185d 100%);
-}
-
-.latest-news-header h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.latest-news-header h2::before {
-  content: '';
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: #f472b6;
-  box-shadow: 0 0 0 3px rgb(244 114 182 / 0.35);
-}
-
-.latest-news-all {
-  color: #fff;
 }
 
 @media (min-width: 900px) {
@@ -454,13 +358,12 @@
     order: 0;
     grid-column: 2;
     position: sticky;
-    top: 1rem;
+    top: calc(var(--navbar-height, 4rem) + 1rem);
     margin: 0;
-    padding: 0.75rem;
+    padding: 0.9rem;
     background: var(--surface);
-    border: 2px solid color-mix(in srgb, var(--primary) 22%, var(--border));
-    border-radius: 18px;
-    box-shadow: 0 16px 32px -20px color-mix(in srgb, var(--primary) 55%, transparent);
+    border: 1px solid var(--block-border);
+    border-radius: var(--radius-block);
   }
 
   .latest-news-list {
@@ -470,6 +373,12 @@
     padding: 0;
   }
 
+  /* Las tarjetas dentro de la columna van sobre el bloque: sin superficie propia ni borde */
+  .latest-news .news-card {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
 }
 
 /* Pantallas bajas: 3 noticias para que la columna fija quepa en la ventana */
@@ -489,51 +398,37 @@
   }
 
   .home {
-    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-columns: minmax(0, 1fr) 300px;
     gap: 2.5rem;
   }
 
-  .latest-news {
-    padding: 0.6rem;
-    border-radius: 16px;
-  }
-
   .latest-news-header {
-    padding: 0.55rem 0.75rem;
     margin-bottom: 0.5rem;
   }
 
   .latest-news-header h2 {
-    font-size: 0.98rem;
+    font-size: var(--fs-3);
     white-space: nowrap;
   }
 
-  .latest-news-all {
-    font-size: 0.8rem;
-  }
-
   .latest-news-list {
-    gap: 0.5rem;
+    gap: 0.25rem;
   }
 
   .latest-news .news-card-compact {
-    padding: 0.6rem 0.7rem 0.55rem 0.85rem;
+    padding: 0.6rem 0.6rem 0.55rem;
     gap: 0.3rem;
-    border-radius: 12px;
+    border-radius: var(--radius);
   }
 
-  .latest-news .news-card-compact::before {
-    width: 4px;
+  .latest-news .news-card:hover {
+    background: color-mix(in srgb, var(--text) 6%, transparent);
+    transform: none;
   }
 
   .latest-news .news-card-title {
-    font-size: 0.86rem;
+    font-size: var(--fs-2);
     line-height: 1.3;
-  }
-
-  .latest-news .news-badge {
-    font-size: 0.64rem;
-    padding: 0.1rem 0.45rem;
   }
 
   /* En la columna estrecha: solo la categoría y sin "Leer →" */
@@ -544,6 +439,5 @@
 
   .latest-news .news-card-footer {
     padding-top: 0.15rem;
-    font-size: 0.74rem;
   }
 }
