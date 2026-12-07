@@ -19,6 +19,9 @@
 
 /* ---------- Barra de navegación ---------- */
 .navbar {
+  /* Por encima del resplandor fijo de la ficha (z-index negativo dentro de .anime-detail) */
+  position: relative;
+  z-index: 40;
   background: color-mix(in srgb, var(--bg) 80%, transparent);
 }
 

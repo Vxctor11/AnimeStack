@@ -127,7 +127,8 @@ body,
 :root[data-theme='dark'] .navbar-inner {
   padding: 0.4rem 0.6rem;
   border-radius: 28px;
-  background: rgb(255 255 255 / 0.08);
+  /* Base casi opaca: con un fondo claro o muy saturado detrás (portada de la ficha, tarjetas al hacer scroll) el texto de la barra se perdía */
+  background: color-mix(in srgb, var(--surface-solid) 82%, transparent);
   border: 1px solid rgb(255 255 255 / 0.14);
   -webkit-backdrop-filter: var(--block-blur);
   backdrop-filter: var(--block-blur);

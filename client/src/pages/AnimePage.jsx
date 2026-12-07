@@ -6,7 +6,7 @@ import ListControls from '../components/ListControls.jsx'
 import { useI18n } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import AnimeNews from '../components/AnimeNews.jsx'
-import { formatDuration, formatEpisodes, formatScore, formatSeason, formatType } from '../lib/format.js'
+import { formatDuration, formatScore, formatSeason, formatType } from '../lib/format.js'
 import { displayTitle, originalTitle } from '../lib/titles.js'
 
 export default function AnimePage() {
@@ -35,8 +35,6 @@ export default function AnimePage() {
     [t('detail.duration'), formatDuration(anime.durationMinutes, lang)],
     [t('detail.rank'), anime.rank ? `#${anime.rank}` : null],
   ].filter(([, value]) => value != null && value !== '')
-
-  const meta = [formatType(anime.type, lang), formatEpisodes(anime.episodes, lang)].filter(Boolean).join(' · ')
 
   return (
     <article className="page anime-detail">
@@ -76,7 +74,16 @@ export default function AnimePage() {
         ) : (
           <p className="anime-mal-meta">{t('detail.noScore')}</p>
         )}
-        <p className="anime-mal-meta">{meta}</p>
+        {facts.length > 0 && (
+          <dl className="facts" aria-label={t('detail.facts')}>
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
 
       <ListControls malId={anime.malId} />
@@ -90,20 +97,6 @@ export default function AnimePage() {
         )}
         <p className="muted small">{t('detail.synopsisSource')}</p>
       </section>
-
-      {facts.length > 0 && (
-        <section>
-          <h2>{t('detail.facts')}</h2>
-          <dl className="facts">
-            {facts.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
 
       <section>
         <h2>{t('detail.trailer')}</h2>
