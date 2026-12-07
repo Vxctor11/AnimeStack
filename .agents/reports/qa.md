@@ -992,3 +992,91 @@ Integración nueva sobre `852be04`; el worktree temporal ya se borró.
 | Contraste | Con los cuatro pósteres extremos, página entera, scroll, barra y menú móvil abierto: 0 textos por debajo de AA, a 375 y 1280. |
 
 **Sin verificar por QA:** el resplandor con portadas reales (lo revisa el Lead en producción), el lector de pantalla, Safari y Firefox.
+
+---
+
+## Ronda 10 · QA-25: recuperar la contraseña por correo (C-9)
+
+**Integración:** `feat/frontend` @ `96f337f` (código `43a9023`) + `feat/backend` @ `c7fb344` + mis pruebas, en un worktree temporal que ya se borró. La base `animestack_qa_test` quedó migrada con `password_resets`, y `password_resets` va en `TABLES` de `testDb.js`, antes de `users`.
+
+| Suite | Resultado |
+|---|---|
+| Servidor | **531/531** (474 + 57 nuevas). Las 52 de recuperar la contraseña, 3 veces seguidas en verde. |
+| Cliente | **207/207** (180 + 27 nuevas); lint (oxlint) sin avisos; build OK |
+| E2E (375 y 1280 px) | **66/66** (58 + 8 nuevas), sin saltadas ni flaky; `password-reset.spec` con `--repeat-each=3`: 24/24 |
+
+### Qué se verificó ejecutando
+
+- **forgot-password:**
+  - 204 vacío, con las mismas cabeceras, exista o no la cuenta; si no existe, no hay correo, ni fila, ni línea en el log;
+  - el email se normaliza;
+  - 400 con `fields.email`; 400 si sobran campos;
+  - con un transporte que tarda 800 ms la respuesta no lo espera: mediana < 300 ms en los dos casos y diferencia < 100 ms.
+- **Token:**
+  - en la base solo queda `sha256(token)`;
+  - caduca a los 30 min (1800 s, en UTC);
+  - cada petición da un token nuevo, que invalida los anteriores;
+  - 3 forgot a la vez dejan un solo token vivo.
+- **reset-password:**
+  - 204 sin cookie de sesión;
+  - `token_version` + 1: la sesión vieja da 401 en `/auth/me` y en `/me/list`;
+  - un solo uso;
+  - caducado, usado, desconocido o mal formado dan el mismo 400 en es y en, **sin `fields`**;
+  - contraseña floja: 400 **solo con `fields.password`**, y el token sigue vivo;
+  - 8 caracteres y 72 bytes se aceptan;
+  - concurrencia: 5 resets con el mismo token dan un solo 204 y ningún 500, y solo entra la contraseña de esa petición. Con 2 tokens distintos a la vez, solo uno da 204.
+- **Correo:**
+  - es (por defecto y es-MX) y en: asunto, saludo, para qué es, caducidad en 30 min, «ignóralo» si no lo pidió, el enlace en el texto y en el HTML, y `lang`;
+  - Resend con fetch simulado: Bearer, `from`, `to` en lista y timeout; su error no lleva el correo ni la clave.
+- **Logs:**
+  - si falla el envío, el error lleva `o***@example.com` sin el token ni el hash;
+  - el transporte `log` escribe una línea `[mail:log] reset-link <email> <url>`.
+- **Límites:**
+  - 3 por email, sin distinguir mayúsculas y también sin cuenta; luego 429 `limit.reset` en es y en;
+  - 10 por IP;
+  - reset-password tiene 10 por IP en un cupo aparte.
+- **Arranque:**
+  - producción sin `RESEND_API_KEY` (sin la variable, vacía o con solo espacios): una línea, código 1 y sin traza;
+  - con clave arranca;
+  - fuera de producción sin clave usa el transporte `log`.
+- **Cliente:**
+  - el enlace del login (es/en);
+  - `/recuperar`: el aviso neutro en `role="status"`, carga sin doble envío, email inválido sin petición, 429 y red;
+  - `/restablecer`:
+    - lee el token del fragmento y lo borra con `replaceState`, sin entrada nueva en el historial y sin el token en ninguna URL de petición;
+    - éxito con el foco en el h1 y «Iniciar sesión»;
+    - contraseña corta o que no coincide, sin petición;
+    - 400 con `fields`: el error va al campo; 400 sin `fields`: «Enlace no válido» con «Pedir otro enlace»;
+    - 429, red o 500: alerta y reintento con el mismo token;
+    - sin token o con el token vacío;
+    - con sesión abierta, no pierde el token.
+- **E2E**, contra el back real con el transporte `log`, cuyo enlace se lee de `e2e/.logs/back.log` con `support/back-with-log.js`:
+  - login → olvidé → enlace (43 caracteres base64url, en `PUBLIC_APP_URL`) → `/restablecer` sin el token en la URL ni en ninguna petición → contraseña nueva → «Iniciar sesión»;
+  - la vieja falla, la nueva entra y la sesión de otro navegador cae al login;
+  - el mismo enlace por segunda vez da «Enlace no válido»;
+  - con la sesión abierta en ese mismo navegador termina en el login;
+  - un correo sin cuenta da el mismo aviso y no deja enlace en el log;
+  - en inglés.
+
+**Suposición de FRONT sobre reset-password: coincide con BACK-21.**
+- Un token inválido da `HttpError(400, 'auth.resetInvalid')` sin `fields`; el cuerpo es exactamente `{ error }`.
+- Una contraseña floja pasa por `validate()` y da `400 { error, fields: { password } }`.
+- Queda fijado con pruebas en los dos lados.
+- Caso borde aceptable: un token inválido con una contraseña floja da primero el error de contraseña, y el de enlace sale al corregirla.
+
+### QA-13
+
+- **BACK-21 (`c7fb344`): APROBADO.** INFO:
+  - el registro sigue permitiendo saber si un correo tiene cuenta («ese email ya está en uso»); ya pasaba antes y queda fuera de C-9;
+  - un fallo de la base en `runInBackground` anota `err.message`, que en un error de MySQL podría llevar el hash del token, nunca el token.
+- **FRONT-21 (`96f337f`): APROBADO.** INFO:
+  - los 72 bytes no se comprueban en el navegador (igual que en el registro): el 400 del servidor se pinta en el campo y está probado;
+  - el texto de «Enlace no válido» es el del diccionario del front y no el del servidor (idéntico, con punto final).
+
+**Ajustes de mis pruebas, no de la app:**
+- el stub de `ResizeObserver` en jsdom;
+- en el E2E, el campo de email por `input[type=email]`, porque `/recuperar` carga en diferido y el login sigue en pantalla un instante;
+- `beforeAll` con llaves;
+- timeouts de las pruebas que lanzan el proceso.
+
+**Sin verificar por QA:** un correo real por Resend (lo prueba el Lead), lector de pantalla, Safari, producción.

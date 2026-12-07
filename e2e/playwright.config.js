@@ -21,10 +21,19 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'node src/index.js',
+      // Igual que `node src/index.js`, pero guarda la salida en e2e/.logs/back.log: el E2E de
+      // recuperar la contraseña lee ahí el enlace del transporte `log` del correo (C-9, QA-25).
+      command: 'node ../e2e/support/back-with-log.js',
       cwd: '../server',
       url: `http://localhost:${BACK_PORT}/api/health`,
-      env: { PORT: String(BACK_PORT), NODE_ENV: 'test', CATALOG_PROVIDER: 'fixture' },
+      env: {
+        PORT: String(BACK_PORT),
+        NODE_ENV: 'test',
+        CATALOG_PROVIDER: 'fixture',
+        // Sin clave → transporte `log` (nunca un correo real desde el E2E); el enlace apunta al front del E2E.
+        RESEND_API_KEY: '',
+        PUBLIC_APP_URL: `http://localhost:${FRONT_PORT}`,
+      },
       reuseExistingServer: false,
       timeout: 30_000,
       stdout: 'pipe',

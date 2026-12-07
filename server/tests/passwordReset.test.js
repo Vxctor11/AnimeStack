@@ -139,6 +139,8 @@ describe('reset-password con un token que no vale → 400 con un único mensaje 
     const res = await reset(token);
     expect(res.status).toBe(400);
     expect(res.body.error).toBe(INVALID_ES);
+    // Contrato con FRONT-21: 400 sin fields = enlace no válido; con fields = error de contraseña.
+    expect(res.body).not.toHaveProperty('fields');
     expect((await login(PASSWORD)).status).toBe(200);
   });
 
@@ -155,6 +157,7 @@ describe('reset-password con un token que no vale → 400 con un único mensaje 
     await newUser(app, 'otaku');
     const res = await reset(make());
     expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: INVALID_ES });
     expect((await login(PASSWORD)).status).toBe(200);
   });
 
@@ -202,6 +205,7 @@ describe('reset-password: reglas de la contraseña nueva = las del registro', ()
     const res = await reset(token, password);
     expect(res.status).toBe(400);
     expect(res.body.fields?.password).toBe(message);
+    expect(Object.keys(res.body.fields)).toEqual(['password']);
     expect((await resetRow(token)).used_at).toBeNull();
     // El usuario puede corregirla con el mismo enlace.
     expect((await reset(token)).status).toBe(204);
