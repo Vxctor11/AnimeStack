@@ -20,14 +20,14 @@ Base: `main` @ `bc8c8f5` (en producción). Siguen valiendo las reglas, la propie
 - Todo lo demás sigue igual (`/api/me/*`, `/api/users/*`, `/api/friends/*` → 401 sin sesión).
 - Límites:
   - Con sesión: `catalogLimiter` como hoy (60/min por usuario).
-  - Visitante: limitador nuevo **por IP** para las rutas abiertas del catálogo y noticias: **60 por hora**, con el mensaje `limit.catalog` (es/en ya existe). Clave distinta de la de usuarios (`ip:<ip>`). `trust proxy` ya está en producción.
+  - Visitante: limitador nuevo **por IP** para las rutas abiertas del catálogo y noticias: **60 por hora**, con el mensaje `limit.catalog` (es/en ya existe). Clave distinta de la de usuarios (`ip:<ip>`). **Un solo cupo** compartido por el catálogo y las noticias. Solo se aplica sin `req.user`: un usuario con sesión desde una IP agotada sigue entrando. `trust proxy` ya está en producción.
 - Las respuestas son las mismas con o sin sesión (ningún dato del usuario en estas rutas).
 
 ### Cliente
 
 - Rutas `/`, `/anime/:malId` y `/noticias` salen de `ProtectedRoute` a un grupo público que **espera a la sesión** (`SessionGate`) antes de pintar, para saber si hay usuario.
 - `/buscar` sigue protegida: sin sesión → `/login` con `state.from` = la búsqueda (`/buscar?q=…`).
-- **Barra de navegación del visitante:** Explorar y Noticias; botones «Iniciar sesión» y «Crear cuenta» (en lugar de Mi lista, Amigos y el menú del avatar). El selector ES/EN y el tema siguen. El buscador se ve; al enviar, un visitante va a `/login` con `from` = `/buscar?q=…`.
+- **Barra de navegación del visitante:** Explorar y Noticias; botones «Iniciar sesión» y «Crear cuenta» (en lugar de Mi lista, Amigos y el menú del avatar). El selector ES/EN y el tema siguen. El buscador se ve, pero **a un visitante no le pide sugerencias** a `/api/anime/search` (gastaría cuota y daría 401); al enviar, va a `/login` con `from` = `/buscar?q=…`.
 - **Ficha para el visitante:** el bloque «Mi lista» (estado, episodios, estrellas) se cambia por una tarjeta: «Crea una cuenta para guardar este anime en tu lista y puntuarlo» con «Crear cuenta» (`/registro`) e «Iniciar sesión» (`/login`), los dos con `state.from` = la ficha. **Ninguna** petición a `/api/me/*` sin sesión.
 - Cualquier otra acción de lista en Explorar (si existe) se comporta igual: lleva a crear cuenta, nunca un 401 a la vista.
 - **Volver a donde estaba:** login **y registro** respetan `state.from` (el registro hoy no lo hace). `from` solo se acepta si es una ruta interna (empieza por `/` y no por `//`); si no, `/`. El enlace entre login ↔ registro conserva `from`.
