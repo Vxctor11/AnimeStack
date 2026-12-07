@@ -3,10 +3,11 @@ import bcrypt from 'bcryptjs';
 import { pool } from '../db.js';
 import { config } from '../config.js';
 import { HttpError } from '../errors.js';
-import { authLimiter } from '../middleware/rateLimits.js';
+import { authLimiter, forgotEmailLimiter, forgotIpLimiter, resetLimiter } from '../middleware/rateLimits.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/requireAuth.js';
-import { registerSchema, loginSchema } from '../validators/auth.js';
+import { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from '../validators/auth.js';
+import { requestPasswordReset, resetPassword, runInBackground } from '../services/passwordReset.js';
 import { setSessionCookie, clearSessionCookie } from '../services/session.js';
 import { avatarUrl } from '../services/avatar.js';
 
@@ -70,6 +71,22 @@ authRouter.post('/login', authLimiter, validate(loginSchema), async (req, res) =
 
   setSessionCookie(res, user);
   res.json({ user: publicUser(user) });
+});
+
+// Pedir el enlace para recuperar la contraseña. Siempre 204 si el email es válido, exista o no
+// la cuenta. El trabajo (buscar la cuenta, guardar el token, enviar el correo) corre después de
+// responder, para que la respuesta tarde igual en los dos casos.
+authRouter.post('/forgot-password', forgotIpLimiter, validate(forgotPasswordSchema), forgotEmailLimiter, (req, res) => {
+  runInBackground(requestPasswordReset({ email: req.valid.body.email, lang: req.lang }));
+  res.status(204).end();
+});
+
+// Poner la contraseña nueva con el token del correo. No inicia sesión: va al login.
+authRouter.post('/reset-password', resetLimiter, validate(resetPasswordSchema), async (req, res) => {
+  const { token, password } = req.valid.body;
+  // Se calcula siempre, sirva o no el token, para que la respuesta tarde parecido.
+  await resetPassword({ token, passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS) });
+  res.status(204).end();
 });
 
 // Solo cierra la sesión de este dispositivo: no sube token_version, así que las demás siguen.

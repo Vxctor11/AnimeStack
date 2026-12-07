@@ -18,6 +18,7 @@ export const en = {
   'limit.friendRequests': 'You sent too many requests. Try again later.',
   'limit.avatar': 'You uploaded too many images. Try again later.',
   'limit.public': 'Too many visits in a row. Wait a minute and try again.',
+  'limit.reset': 'Too many recovery attempts. Wait a few minutes and try again.',
 
   'auth.loginRequired': 'You need to log in',
   'auth.usernameTaken': 'That username is already taken',
@@ -26,6 +27,15 @@ export const en = {
   'auth.duplicate': 'That username or email already exists',
   'auth.badCredentials': 'Wrong username, email or password',
   'auth.wrongPassword': 'The password is not correct',
+  'auth.resetInvalid': 'The link is not valid or has expired',
+
+  'mail.reset.subject': 'Reset your AnimeStack password',
+  'mail.reset.hello': 'Hi {username},',
+  'mail.reset.intro': 'We received a request to reset the password of your AnimeStack account. Open this link to choose a new one:',
+  'mail.reset.button': 'Reset password',
+  'mail.reset.linkHint': "If the button doesn't work, copy this link into your browser:",
+  'mail.reset.expires': 'The link expires in {minutes} minutes and can only be used once.',
+  'mail.reset.ignore': 'If you did not request this, you can ignore this email: your password will not change.',
 
   'avatar.empty': 'No image was received',
   'avatar.type': 'Upload a JPG, PNG or WebP image',

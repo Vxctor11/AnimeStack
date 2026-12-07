@@ -22,6 +22,17 @@ services:
       # URL del sitio de Netlify, p. ej. https://animestack.netlify.app
       - key: CLIENT_ORIGIN
         sync: false
+      # Correo de recuperación de contraseña (Resend). Sin RESEND_API_KEY el servidor no arranca.
+      # La clave se pega en el panel de Render: nunca en este archivo.
+      - key: RESEND_API_KEY
+        sync: false
+      # Remitente con el dominio verificado en Resend. Vacío = AnimeStack <noreply@animestack.online>.
+      - key: MAIL_FROM
+        sync: false
+      # Dirección del front en el enlace del correo (https://animestack.online, o la de Netlify
+      # mientras el dominio no esté listo). Vacío = CLIENT_ORIGIN.
+      - key: PUBLIC_APP_URL
+        sync: false
       - key: CATALOG_PROVIDER
         value: rapidapi
       - key: RAPIDAPI_HOST
