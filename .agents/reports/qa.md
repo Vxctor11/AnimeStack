@@ -968,3 +968,27 @@ Integración local sobre `main` @ `4b74d24`; el worktree temporal ya se borró.
 **Sin verificar por QA:**
 - si el resplandor «se ve más» con portadas reales (R9-L1 es una decisión visual del Lead: yo medí contraste, no estética);
 - el lector de pantalla, Safari y Firefox, y producción.
+
+### QA-13 · Veredicto final de FRONT-20, `feat/frontend` @ `852be04` (correcciones en `a3a1baa`) — **APROBADO**
+
+Integración nueva sobre `852be04`; el worktree temporal ya se borró.
+- **Pruebas:** en `visual.spec.js` se quitaron los `test.fixme` de R9-L3, R9-L4 y R9-L5, y la excepción de R9-L3 en la prueba de transparencia reducida. Las tres quedan como pruebas de regresión.
+- **Diff leído:**
+  - el selector pasa a `section:not(.list-controls)`;
+  - `@media (prefers-reduced-transparency: reduce)` da `var(--surface-solid)` a los bloques de la ficha en oscuro;
+  - el bloque MAL tiene un `h2` «Datos» / «Details» antes de `dl.facts`, que ya no lleva `aria-label`.
+
+| Suite | Resultado |
+|---|---|
+| Servidor | **474/474** |
+| Cliente | **180/180** |
+| E2E (375 y 1280 px) | **58/58**: 0 fixme, 0 fallos y ninguna anotación |
+
+| # | Estado |
+|---|---|
+| R9-L3 | ✅ Corregido. Con `prefers-reduced-transparency: reduce` emulado por CDP (FRONT no pudo activarlo en su navegador), los bloques de la ficha y de Mi lista quedan opacos y sin `backdrop-filter`. |
+| R9-L4 | ✅ Corregido: en oscuro, «Mi lista» tiene de nuevo el degradado del acento y la base opaca. |
+| R9-L5 | ✅ Corregido: el encabezado «Datos» / «Details» se ve, va antes de los datos y la lista no lleva `aria-label`, en es y en. |
+| Contraste | Con los cuatro pósteres extremos, página entera, scroll, barra y menú móvil abierto: 0 textos por debajo de AA, a 375 y 1280. |
+
+**Sin verificar por QA:** el resplandor con portadas reales (lo revisa el Lead en producción), el lector de pantalla, Safari y Firefox.

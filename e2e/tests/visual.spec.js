@@ -709,18 +709,12 @@ test('oscuro con prefers-reduced-transparency: bloques opacos y sin desenfoque d
     expect(reduced.length, path).toBeGreaterThan(0)
     for (const b of reduced) {
       expect(b.backdrop, `${path} ${b.cls}: sin desenfoque`).toBe('none')
-      // R9-L3 (bug conocido): los bloques de la ficha quedan al 78 %; prueba dedicada en test.fixme más abajo.
-      if (b.ficha && alpha(b.bg) < 1) {
-        test.info().annotations.push({ type: 'bug conocido R9-L3', description: `${path} ${b.cls}: ${b.bg}` })
-        continue
-      }
       expect(alpha(b.bg), `${path} ${b.cls}: fondo opaco (${b.bg})`).toBe(1)
     }
   }
 })
 
-test('R9-L3: con prefers-reduced-transparency, los bloques de la ficha en oscuro son opacos', async ({ page }, testInfo) => {
-  test.fixme(true, 'R9-L3: .anime-detail > (.anime-detail-main, .anime-mal, section) quedan con color-mix(… 78%, transparent) aunque se pida menos transparencia (FRONT-20)')
+test('R9-L3 (regresión): con prefers-reduced-transparency, los bloques de la ficha en oscuro son opacos', async ({ page }, testInfo) => {
   await seedUser(page, uniqueUser(testInfo, 'e2l3'))
   await useTheme(page, 'dark')
   const cdp = await page.context().newCDPSession(page)
@@ -736,8 +730,7 @@ test('R9-L3: con prefers-reduced-transparency, los bloques de la ficha en oscuro
   expect(translucent).toEqual([])
 })
 
-test('R9-L4: en oscuro, el bloque «Mi lista» de la ficha conserva el tinte del acento y su base opaca', async ({ page }, testInfo) => {
-  test.fixme(true, 'R9-L4: la regla nueva .anime-detail > section (FRONT-20) también toma .list-controls y le quita el degradado de acento y la base opaca de R9-Q2')
+test('R9-L4 (regresión): en oscuro, el bloque «Mi lista» de la ficha conserva el tinte del acento y su base opaca', async ({ page }, testInfo) => {
   await seedUser(page, uniqueUser(testInfo, 'e2l4'))
   await useTheme(page, 'dark')
   await page.goto('/anime/1')
@@ -750,4 +743,26 @@ test('R9-L4: en oscuro, el bloque «Mi lista» de la ficha conserva el tinte del
   expect(s.image).toMatch(/gradient\(.*255, 77, 94/)
   // R9-Q2: base opaca debajo del tinte.
   expect(s.color).not.toMatch(/\/\s*0?\.\d+\s*\)$|rgba\([^)]*,\s*0?\.\d+\)$/)
+})
+
+test('R9-L5 (regresión): los datos de la ficha tienen un encabezado real «Datos» / «Details» en el bloque MyAnimeList', async ({ page }, testInfo) => {
+  await seedUser(page, uniqueUser(testInfo, 'e2l5'))
+  for (const [locale, name] of [
+    ['es', 'Datos'],
+    ['en', 'Details'],
+  ]) {
+    await page.evaluate((l) => localStorage.setItem('animestack_lang', l), locale).catch(() => {})
+    await page.goto('/anime/1')
+    await page.evaluate((l) => localStorage.setItem('animestack_lang', l), locale)
+    await page.reload()
+    const block = page.locator('.anime-mal')
+    const heading = block.getByRole('heading', { name, exact: true })
+    await expect(heading).toBeVisible()
+    // El encabezado va antes de la lista de datos y la lista ya no lleva aria-label.
+    const facts = block.locator('dl.facts')
+    await expect(facts).toBeVisible()
+    await expect(facts).not.toHaveAttribute('aria-label', /.+/)
+    const before = await heading.evaluate((h, dl) => Boolean(h.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING), await facts.elementHandle())
+    expect(before, 'el encabezado va antes de los datos').toBe(true)
+  }
 })
