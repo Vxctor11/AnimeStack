@@ -512,3 +512,7 @@ Fecha: 2026-12-07 · Rama: `feat/frontend` (`git merge main` hasta `7d82082`, co
 
 **Verificado** (build, API simulada): lint, build, client tests 207/207. Chrome (es/en, claro/oscuro, 320/375/1280) y Firefox 375: `/buscar` sin sesión no redirige y muestra resultados; el visitante recibe sugerencias y pide `/anime/search`; Enter → `/buscar`; ficha con `score: null`, `scoredBy: null`, sin episodios, sinopsis con párrafos y una palabra de 190 caracteres: sin «NaN/undefined/null», sin scroll horizontal, contraste sin fallos, sin peticiones a `/me/*`.
 **No verificado:** contra el backend/AniList reales, E2E, Safari.
+
+## R11-Q1 (QA-26): restablecer con la sesión abierta
+
+Rama `fix/r11-q1` desde `4131425`, commit `[FRONT-22 R11-Q1]`, mergeada en `feat/frontend`. `ResetPasswordPage` llama a `checkSession()` al recibir el 204: el servidor revoca las sesiones de esa cuenta, así que `GET /auth/me` da 401, `user` pasa a `null` y «Iniciar sesión» muestra el formulario en vez de mandar a `/`. Si el restablecimiento era de otra cuenta, la sesión sigue valiendo y no se cierra. Verificado en Chrome y Firefox (API simulada): misma cuenta → `/login` con formulario; otra cuenta → `/`. Lint, build y 207/207 tests.
