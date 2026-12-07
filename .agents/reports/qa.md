@@ -1157,3 +1157,19 @@ Integración nueva sobre `852be04`; el worktree temporal ya se borró.
 - las pruebas viejas que esperaban 401 en las rutas que ahora son abiertas: `anime.routes`, `news.routes`, `news`, `airingStatus` y `session`.
 
 **Sin verificar por QA:** lector de pantalla, Safari, producción.
+
+### QA-13 · Veredicto final de FRONT-22 con R11-Q1 corregido (`fix/r11-q1` @ `04bcc66` + `feat/backend` @ `6e04a67`) — **APROBADO**
+
+- **Diff leído:** `ResetPasswordPage` llama a `checkSession()` tras el 204, en un solo archivo.
+- **Pruebas:** quité el `fixme` de `password-reset.spec` › «restablecer con la sesión abierta…» y añadí 2 pruebas del cliente:
+  - la misma cuenta: la sesión se revoca y «Iniciar sesión» muestra el formulario de `/login`, sin barra de usuario, y `/auth/me` se vuelve a pedir;
+  - otra cuenta: la sesión sigue y la barra de usuario se mantiene.
+
+| Suite | Resultado |
+|---|---|
+| Servidor | **561/561** |
+| Cliente | **258/258**; lint termina con código 0; build OK |
+| E2E completo (375 y 1280 px) | **76/76**, sin saltadas ni flaky |
+| `password-reset.spec` + `visitor.spec`, `--repeat-each=3` | **54/54** (R11-Q1: 3/3 a 375 y 3/3 a 1280) |
+
+**R11-Q1 ✅.** BACK-22 sigue APROBADO. Las notas INFO de arriba no cambian.
