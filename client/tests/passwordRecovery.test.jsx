@@ -31,7 +31,11 @@ function setup({ path, lang = 'es', session = null, api = {} }) {
   localStorage.setItem(LANGUAGE_STORAGE_KEY, lang)
   window.history.replaceState(null, '', path)
   const fetchMock = stubFetch((url, init) => {
-    if (url === '/api/auth/me') return session ? response({ user: session }) : response({ error: 'x' }, { status: 401 })
+    if (url === '/api/auth/me') {
+      // session puede ser una función: la sesión cambia entre una comprobación y la siguiente.
+      const current = typeof session === 'function' ? session() : session
+      return current ? response({ user: current }) : response({ error: 'x' }, { status: 401 })
+    }
     const handler = api[url]
     if (handler) return handler(init)
     return response({ error: `sin simular: ${url}` }, { status: 500 })
@@ -315,6 +319,50 @@ describe('rutas públicas (C-9)', () => {
     setup({ path: `/restablecer#token=${TOKEN}`, session: USER })
     await waitFor(() => expect(window.location.pathname).toBe('/restablecer'))
     expect((await screen.findAllByLabelText(/contraseña/i)).length).toBeGreaterThanOrEqual(2)
+  })
+})
+
+// R11-Q1 (FRONT-22, corregido en 04bcc66): tras el 204 se vuelve a comprobar la sesión.
+describe('restablecer con una sesión abierta en ese navegador (R11-Q1)', () => {
+  async function resetAndClickLogin(user) {
+    const [pass, repeat] = await screen.findAllByLabelText(/contraseña/i)
+    await user.type(pass, 'nueva-clave-456')
+    await user.type(repeat, 'nueva-clave-456')
+    await user.click(submitButton(pass.closest('form')))
+    const login = await (await card()).findByRole('link', { name: es['auth.loginTitle'] })
+    await user.click(login)
+  }
+
+  it('la misma cuenta (el servidor revocó la sesión): «Iniciar sesión» muestra el formulario, no un usuario viejo', async () => {
+    let revoked = false
+    const { fetchMock, user } = setup({
+      path: `/restablecer#token=${TOKEN}`,
+      session: () => (revoked ? null : USER),
+      api: {
+        '/api/auth/reset-password': () => {
+          revoked = true
+          return response(null, { status: 204 })
+        },
+      },
+    })
+    await resetAndClickLogin(user)
+    await waitFor(() => expect(window.location.pathname).toBe('/login'))
+    expect(await screen.findByRole('heading', { level: 1, name: es['auth.loginTitle'] })).toBeTruthy()
+    expect(document.querySelector('#login')).not.toBeNull()
+    expect(screen.queryByRole('link', { name: es['nav.myList'] })).toBeNull()
+    expect(calls(fetchMock, '/api/auth/me').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('otra cuenta (la sesión abierta sigue valiendo): la sesión se mantiene', async () => {
+    const { user } = setup({
+      path: `/restablecer#token=${TOKEN}`,
+      session: USER,
+      api: { '/api/auth/reset-password': () => response(null, { status: 204 }) },
+    })
+    await resetAndClickLogin(user)
+    // Con sesión, /login la manda a la portada (PublicOnlyRoute) y la barra sigue siendo la de usuario.
+    await waitFor(() => expect(window.location.pathname).toBe('/'))
+    expect(await screen.findByRole('link', { name: es['nav.myList'] })).toBeTruthy()
   })
 })
 

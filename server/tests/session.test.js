@@ -177,16 +177,13 @@ describe('token revocado en todas las rutas con sesión (BACK-09)', () => {
   const ROUTES = [
     ['get', '/api/auth/me'],
     ['get', '/api/anime/search?q=bebop'],
-    ['get', '/api/anime/season'],
-    ['get', '/api/anime/top'],
-    ['get', '/api/anime/1'],
-    ['get', '/api/anime/1/news'],
+    // season, top, la ficha, sus noticias y /api/news son abiertas desde BACK-22 (C-10): con un
+    // token revocado responden 200 como visitante. Eso se prueba en visitor.test.js (catálogo simulado).
     ['get', '/api/me/list'],
     ['get', '/api/me/list/1'],
     ['put', '/api/me/list/1', { status: 'watching' }],
     ['patch', '/api/me/list/1', { delta: 1 }],
     ['delete', '/api/me/list/1'],
-    ['get', '/api/news'],
     ['get', '/api/users/search?q=be'],
     ['get', '/api/users/beto'],
     ['get', '/api/users/beto/list'],

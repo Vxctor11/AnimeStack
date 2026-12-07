@@ -210,7 +210,8 @@ describe('API /api/anime (C-6)', () => {
     expect(list.body.items[0]).not.toHaveProperty('airingStatus');
   });
 
-  it('sin sesión el catálogo sigue pidiendo login', async () => {
-    expect((await request(app).get('/api/anime/season')).status).toBe(401);
+  // Desde BACK-22 (C-10) season/top/ficha son abiertas; la búsqueda sigue pidiendo login.
+  it('sin sesión la búsqueda sigue pidiendo login', async () => {
+    expect((await request(app).get('/api/anime/search?q=bebop')).status).toBe(401);
   });
 });

@@ -70,7 +70,10 @@ describe('GET /api/news (QA-03)', () => {
     expect(res.body.error).toMatch(/noticias/i);
   });
 
-  it('sin sesión → 401', async () => {
-    expect((await request(app).get('/api/news')).status).toBe(401);
+  // Abierta para visitantes desde BACK-22 (C-10): la misma respuesta que con sesión.
+  it('sin sesión → 200 como visitante, igual que con sesión', async () => {
+    const anon = await request(app).get('/api/news?page=2');
+    expect(anon.status).toBe(200);
+    expect(anon.body).toEqual((await get('/api/news?page=2')).body);
   });
 });

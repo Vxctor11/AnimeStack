@@ -129,6 +129,7 @@ test('recuperar la contraseña: correo (log) → restablecer → entra con la nu
 })
 
 // El enlace del correo abierto en el mismo navegador donde ya hay sesión (ruta fuera de PublicOnlyRoute).
+// Regresión de R11-Q1 (FRONT-22, corregido en 04bcc66): tras el 204 el front vuelve a comprobar la sesión.
 test('restablecer con la sesión abierta en ese navegador: cambia la contraseña y termina en el login', async ({ page }, testInfo) => {
   const username = uniqueUser(testInfo)
   await register(page, username)

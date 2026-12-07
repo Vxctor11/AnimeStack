@@ -1080,3 +1080,96 @@ Integración nueva sobre `852be04`; el worktree temporal ya se borró.
 - timeouts de las pruebas que lanzan el proceso.
 
 **Sin verificar por QA:** un correo real por Resend (lo prueba el Lead), lector de pantalla, Safari, producción.
+
+---
+
+## Ronda 11 · QA-26: ver sin cuenta (C-10)
+
+**Integración:** `feat/frontend` @ `4131425` + `feat/backend` @ `6e04a67` (exactos, sin BACK-23) + mis pruebas, en un worktree temporal que ya se borró.
+
+| Suite | Resultado |
+|---|---|
+| Servidor | **561/561** (30 nuevas; las de visitante, 3 veces seguidas en verde) |
+| Cliente | **256/256** (49 nuevas); lint (oxlint) termina con código 0; build OK |
+| E2E (375 y 1280 px) | 74 pasan, **1 regresión real (R11-Q1)** marcada `fixme` (2 saltadas); `visitor.spec` + `password-reset.spec` con `--repeat-each=3`: 48 pasan, 6 saltadas (el fixme) y 0 fallos |
+
+### Hallazgo
+
+- **R11-Q1 (FRONT-22, regresión de C-9). CAMBIOS PEDIDOS.**
+  - **Cómo se reproduce:** con la sesión abierta en un navegador, se abre ahí mismo el enlace del correo y se restablece la contraseña. El servidor sube `token_version` y la sesión de ese navegador queda revocada. Luego se pulsa «Iniciar sesión».
+  - **Qué pasa:** `PublicOnlyRoute` todavía ve al usuario viejo del `AuthContext` y lleva a `/`. Como `/` ya es abierta y no da 401, la página se queda ahí con la barra de usuario («@…», «Mi lista», «Cerrar sesión») de una sesión que ya no vale.
+  - **Antes de la ronda 11** `/` era privada: su 401 llevaba al login y la prueba pasaba 24/24. Ahora falló en 4 de 6 corridas (a 375 px siempre).
+  - **Arreglo sugerido:** que `ResetPasswordPage` limpie la sesión del front al terminar con 204, por ejemplo con `checkSession()` o poniendo `user = null`, para que «Iniciar sesión» muestre el formulario.
+  - **Prueba:** `password-reset.spec.js` › «restablecer con la sesión abierta…» queda `test.fixme` con R11-Q1.
+
+### Qué se verificó ejecutando
+
+- **Servidor:**
+  - las 5 rutas abiertas responden 200 sin cookie, con el mismo cuerpo que con sesión y sin datos del usuario; los parámetros se siguen validando con 400;
+  - search, `/me/*`, users, friends y `/auth/me` dan 401 traducido; `/search` sin sesión da 401 (no 400) y no llama al proveedor;
+  - cookie basura, firmada con otra clave, alg none, caducada, revocada o de un usuario borrado: 200 en las abiertas, sin Set-Cookie y sin cambios en la base; 401 en las privadas;
+  - límites:
+    - usuario: 60 por minuto;
+    - lo que gastan los usuarios no cuenta para el visitante;
+    - visitante: 60 por hora por IP, la 61.ª da 429 `limit.catalog` en es y en;
+    - un solo cupo para el catálogo y las noticias;
+    - con la IP agotada, un usuario con sesión sigue entrando, también en search;
+    - una cookie basura cuenta como visitante;
+    - search sin sesión da 401 y no 429.
+- **Cliente:**
+  - `/`, la ficha y `/noticias` se abren sin cuenta y sin peticiones a `/api/me/*`; `/mi-lista`, `/amigos` y `/u/…` van al login;
+  - barra del visitante en es y en;
+  - buscador: sin sugerencias para el visitante y Enter lleva al login con `from` = la búsqueda;
+  - tarjeta de la ficha: h2, «Crear cuenta» e «Iniciar sesión» con `from`, sin estrellas ni el h2 «Mi lista»;
+  - con sesión, `ListControls`; un 401 en `/me/*` deja la ficha como visitante;
+  - `from`:
+    - vuelve a la ficha, a la búsqueda y a Noticias;
+    - lleva a `/` con `//evil.com`, `//evil.com/x`, `https://…`, `http://localhost.evil.com/`, `javascript:`, `evil.com`, `/\evil.com`, una cadena vacía, un número, un objeto y las pantallas de cuenta;
+    - lo mismo en el registro;
+    - login ↔ registro conserva `from`;
+    - el aviso sale solo con `from`, en es y en;
+  - regresión de FRONT: `PublicOnlyRoute` con sesión va a `from` (solo interno);
+  - cerrar sesión: en una ficha se queda como visitante; en Mi lista va al login;
+  - `robots.txt` bloquea `/api/` y `/anime/`;
+  - claves en es y en.
+- **E2E:**
+  - visitante: Explorar → ficha → tarjeta → «Crear cuenta» → registro con aviso → vuelve a la misma ficha y puntúa 4★ (se guarda 8). Hasta registrarse, 0 peticiones a `/api/me/*` y a `/api/anime/search`, y 0 respuestas 401 salvo `GET /api/auth/me` (decisión del Lead);
+  - `/buscar` → login → búsqueda;
+  - buscador de la barra sin sugerencias → login → búsqueda;
+  - cerrar sesión en una ficha y en Mi lista;
+  - cookie revocada en Noticias y en una ficha: se ve como visitante;
+  - sin scroll horizontal en Explorar ni en la ficha del visitante.
+
+### QA-13
+
+- **BACK-22 (`6e04a67`): APROBADO.** INFO: un `/api/anime/*` desconocido de un visitante gasta cupo antes de dar 404, lo que es inofensivo. `/api/news` con sesión sigue sin límite por usuario, como antes.
+- **FRONT-22 (`4131425`): CAMBIOS PEDIDOS por R11-Q1.** El resto está bien:
+  - `safeFrom` es estricto;
+  - la tarjeta no hace peticiones;
+  - el buscador del visitante no gasta la cuota;
+  - el logout respeta las páginas abiertas.
+  - INFO: la barra del visitante lleva Explorar y Noticias dentro del `<nav aria-label="Cuenta">`; quizá «Principal» sería más exacto, pero no bloquea.
+
+**Ajustes de mis pruebas, no de la app:**
+- el usuario del caso 5 de los límites heredaba el cupo `user:1` porque `TRUNCATE` reinicia los id;
+- esperar al login, que carga en diferido;
+- `robots.txt` con `?raw`;
+- las pruebas viejas que esperaban 401 en las rutas que ahora son abiertas: `anime.routes`, `news.routes`, `news`, `airingStatus` y `session`.
+
+**Sin verificar por QA:** lector de pantalla, Safari, producción.
+
+### QA-13 · Veredicto final de FRONT-22 con R11-Q1 corregido (`fix/r11-q1` @ `04bcc66` + `feat/backend` @ `6e04a67`) — **APROBADO**
+
+- **Diff leído:** `ResetPasswordPage` llama a `checkSession()` tras el 204, en un solo archivo.
+- **Pruebas:** quité el `fixme` de `password-reset.spec` › «restablecer con la sesión abierta…» y añadí 2 pruebas del cliente:
+  - la misma cuenta: la sesión se revoca y «Iniciar sesión» muestra el formulario de `/login`, sin barra de usuario, y `/auth/me` se vuelve a pedir;
+  - otra cuenta: la sesión sigue y la barra de usuario se mantiene.
+
+| Suite | Resultado |
+|---|---|
+| Servidor | **561/561** |
+| Cliente | **258/258**; lint termina con código 0; build OK |
+| E2E completo (375 y 1280 px) | **76/76**, sin saltadas ni flaky |
+| `password-reset.spec` + `visitor.spec`, `--repeat-each=3` | **54/54** (R11-Q1: 3/3 a 375 y 3/3 a 1280) |
+
+**R11-Q1 ✅.** BACK-22 sigue APROBADO. Las notas INFO de arriba no cambian.
