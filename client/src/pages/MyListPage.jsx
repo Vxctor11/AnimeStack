@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
 import EntryEditor from '../components/EntryEditor.jsx'
-import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
+import { EmptyState, ErrorMessage } from '../components/Feedback.jsx'
+import { MyListSkeleton } from '../components/Skeletons.jsx'
 import ShareLinksPanel from '../components/ShareLinksPanel.jsx'
 import Tabs from '../components/Tabs.jsx'
 import { useT } from '../context/LanguageContext.jsx'
@@ -46,7 +47,7 @@ export default function MyListPage() {
         <ShareLinksPanel />
       </div>
 
-      {loading && <Loader text={t('list.loading')} />}
+      {loading && <MyListSkeleton text={t('list.loading')} />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
       {data && data.items.length === 0 && (
         <EmptyState title={t(`list.empty.${current.value}`)}>

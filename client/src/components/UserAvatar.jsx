@@ -27,7 +27,7 @@ export default function UserAvatar({ username, src, size = 40 }) {
   for (const ch of username) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
   const hue = HUES[hash % HUES.length]
   return (
-    <span className="user-avatar" aria-hidden="true" style={{ ...style, fontSize: size * 0.45, background: `hsl(${hue} 65% 52%)` }}>
+    <span className="user-avatar" aria-hidden="true" style={{ ...style, fontSize: size * 0.45, background: `hsl(${hue} 65% 30%)` }}>
       {username[0].toUpperCase()}
     </span>
   )

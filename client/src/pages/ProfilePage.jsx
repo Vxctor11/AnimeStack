@@ -1,9 +1,10 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useI18n } from '../context/LanguageContext.jsx'
-import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
+import { EmptyState, ErrorMessage } from '../components/Feedback.jsx'
 import FriendshipButton from '../components/FriendshipButton.jsx'
 import ProfileSettings from '../components/ProfileSettings.jsx'
+import { ProfileHeaderSkeleton, ProfileListSkeleton } from '../components/Skeletons.jsx'
 import Tabs from '../components/Tabs.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useApi } from '../hooks/useApi.js'
@@ -41,7 +42,7 @@ function ProfileList({ username }) {
           count: data?.counts[s.value],
         }))}
       />
-      {loading && <Loader text={t('profile.listLoading')} />}
+      {loading && <ProfileListSkeleton text={t('profile.listLoading')} />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
       {data?.items.length === 0 && <EmptyState title={t('profile.emptyStatus', { status: statusLabel(current.value, t) })} />}
       {data?.items.length > 0 && (
@@ -82,7 +83,7 @@ export default function ProfilePage() {
 
   return (
     <section className="page">
-      {loading && <Loader text={t('profile.loading')} />}
+      {loading && <ProfileHeaderSkeleton text={t('profile.loading')} />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
       {data && (
         <>

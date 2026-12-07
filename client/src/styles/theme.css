@@ -67,11 +67,32 @@
 .auth-card,
 .share-panel,
 .latest-news,
-.news-card {
+.news-card,
+.friends-card,
+.profile-header,
+.profile-entry,
+.compat-hero,
+.genre-column,
+.settings-block {
   border: 1px solid var(--block-border);
 }
 
-:root[data-theme='dark'] :is(.block, .list-controls, .my-list-item, .auth-card, .share-panel, .latest-news, .news-card) {
+:root[data-theme='dark']
+  :is(
+    .block,
+    .list-controls,
+    .my-list-item,
+    .auth-card,
+    .share-panel,
+    .latest-news,
+    .news-card,
+    .friends-card,
+    .profile-header,
+    .profile-entry,
+    .compat-hero,
+    .genre-column,
+    .settings-block
+  ) {
   -webkit-backdrop-filter: var(--block-blur);
   backdrop-filter: var(--block-blur);
 }

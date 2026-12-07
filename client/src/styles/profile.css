@@ -11,9 +11,9 @@
 
 .settings-block {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1rem;
+  border: 1px solid var(--block-border);
+  border-radius: var(--radius-block);
+  padding: 1.1rem 1.25rem;
   min-width: 0;
 }
 
@@ -52,8 +52,8 @@
   width: min(22rem, calc(100vw - 1rem));
   padding: 1rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: var(--radius-block);
+  background: var(--surface-solid);
   color: var(--text);
   text-align: center;
 }
@@ -86,7 +86,7 @@
 }
 
 .cropper-view:focus-visible {
-  outline: 3px solid var(--primary-text);
+  outline: 3px solid var(--accent-text);
   outline-offset: 2px;
 }
 
@@ -116,7 +116,7 @@
 .cropper-zoom input {
   flex: 1;
   min-width: 0;
-  accent-color: var(--primary);
+  accent-color: var(--accent);
 }
 
 .cropper-zoom .btn {

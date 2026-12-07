@@ -15,9 +15,9 @@
 
 .share-create select,
 .share-link-actions input {
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
   background: var(--input-bg);
   color: var(--text);
   min-height: 40px;
@@ -25,14 +25,14 @@
 
 .share-panel {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0 1rem;
+  border: 1px solid var(--block-border);
+  border-radius: var(--radius-block);
+  padding: 0 1.25rem;
   min-width: 0;
 }
 
 .share-panel[open] {
-  padding-bottom: 1rem;
+  padding-bottom: 1.1rem;
 }
 
 .share-panel summary {

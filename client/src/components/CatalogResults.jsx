@@ -2,7 +2,8 @@ import { Link, useSearchParams } from 'react-router'
 import { useT } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
 import AnimeGrid from './AnimeGrid.jsx'
-import { EmptyState, ErrorMessage, Loader } from './Feedback.jsx'
+import { EmptyState, ErrorMessage } from './Feedback.jsx'
+import { CatalogSkeleton } from './Skeletons.jsx'
 import Pagination, { usePageParam } from './Pagination.jsx'
 
 // Para salir de un ?pagina= que ya no tiene contenido, conservando el resto de la URL.
@@ -21,7 +22,7 @@ export default function CatalogResults({ endpoint, emptyTitle, emptyText }) {
   const separator = endpoint.includes('?') ? '&' : '?'
   const { data, error, loading, reload } = useApi(`${endpoint}${separator}page=${page}`)
 
-  if (loading) return <Loader text={t('catalog.loading')} />
+  if (loading) return <CatalogSkeleton text={t('catalog.loading')} />
   if (error) {
     return (
       <>

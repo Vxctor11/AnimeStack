@@ -1,0 +1,70 @@
+/* ---------- Esqueletos de carga (ver components/Skeletons.jsx) ---------- */
+/* Se importa al final: sus fondos mandan sobre los de las clases reales que reutilizan. */
+.skeleton-box {
+  background: linear-gradient(90deg, var(--border) 25%, var(--skeleton-shine) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-box {
+    animation: none;
+  }
+}
+
+/* En el bloque oscuro de «Mi lista» (tema claro) el brillo es una luz tenue, no un blanco pleno */
+:root:not([data-theme='dark']) .list-controls {
+  --skeleton-shine: rgb(255 255 255 / 0.3);
+}
+
+.skeleton-line + .skeleton-line {
+  margin-top: 0.6rem;
+}
+
+.skeleton-lines {
+  display: grid;
+  gap: 0.5rem;
+  align-content: center;
+}
+
+.skeleton-lines .skeleton-line + .skeleton-line,
+.skeleton-lines .skeleton-faint {
+  margin-top: 0;
+}
+
+.skeleton-heading {
+  height: 1.6rem;
+  width: 60%;
+  margin-bottom: 0.6rem;
+}
+
+.skeleton-card-title {
+  height: 1rem;
+  width: 85%;
+  margin-top: 0.6rem;
+}
+
+.skeleton-card-meta {
+  height: 0.8rem;
+}
+
+.skeleton-row {
+  height: 2.2rem;
+  border-radius: var(--radius);
+}
+
+.skeleton-score {
+  height: 2rem;
+  width: 40%;
+}
+
+.skeleton-avatar {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+
+.anime-detail > section .skeleton-line:not(.skeleton-heading) {
+  margin-top: 0.6rem;
+}

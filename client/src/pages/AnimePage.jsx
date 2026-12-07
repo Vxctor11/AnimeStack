@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 import AiringBadge from '../components/AiringBadge.jsx'
-import { EmptyState, ErrorMessage, Loader } from '../components/Feedback.jsx'
+import { EmptyState, ErrorMessage } from '../components/Feedback.jsx'
+import { AnimeDetailSkeleton } from '../components/Skeletons.jsx'
 import ListControls from '../components/ListControls.jsx'
 import { useI18n } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
@@ -23,7 +24,7 @@ export default function AnimePage() {
       </section>
     )
   }
-  if (loading) return <Loader text={t('detail.loading')} />
+  if (loading) return <AnimeDetailSkeleton text={t('detail.loading')} />
   if (error) return <ErrorMessage message={error.message} onRetry={reload} />
 
   const { anime } = data
