@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useT } from '../context/LanguageContext.jsx'
 import FormField from '../components/FormField.jsx'
+import { safeFrom } from '../lib/redirect.js'
 import { EMAIL_RE, USERNAME_RE } from '../lib/validation.js'
 
 // Validación rápida en el navegador; la definitiva la hace el backend.
@@ -20,6 +21,8 @@ export default function RegisterPage() {
   const { register } = useAuth()
   const t = useT()
   const navigate = useNavigate()
+  // A dónde volver tras crear la cuenta (solo rutas internas; si no, la portada).
+  const from = safeFrom(useLocation().state?.from)
   const [form, setForm] = useState({ username: '', email: '', password: '', confirm: '' })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState(null)
@@ -39,7 +42,7 @@ export default function RegisterPage() {
     setSubmitting(true)
     try {
       await register(form.username.trim(), form.email.trim(), form.password)
-      navigate('/', { replace: true })
+      navigate(from ?? '/', { replace: true })
     } catch (err) {
       setErrors(err.fields ?? {})
       setFormError(err.message)
@@ -50,6 +53,7 @@ export default function RegisterPage() {
   return (
     <section className="auth-card">
       <h1>{t('auth.registerTitle')}</h1>
+      {from && <p className="auth-notice">{t('auth.fromNotice')}</p>}
       <form onSubmit={handleSubmit} noValidate>
         {formError && (
           <p className="form-error" role="alert">
@@ -98,7 +102,7 @@ export default function RegisterPage() {
         </button>
       </form>
       <p className="auth-switch">
-        {t('auth.haveAccount')} <Link to="/login">{t('auth.signIn')}</Link>
+        {t('auth.haveAccount')} <Link to="/login" state={from ? { from } : null}>{t('auth.signIn')}</Link>
       </p>
     </section>
   )

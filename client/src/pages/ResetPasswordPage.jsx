@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useT } from '../context/LanguageContext.jsx'
 
 // El token llega en el fragmento (#token=...): no viaja al servidor de la web ni en el Referer.
@@ -23,6 +24,7 @@ function validateForm({ password, confirm }) {
 // Elige la contraseña nueva con el enlace del correo. No inicia sesión: al terminar se va al login.
 export default function ResetPasswordPage() {
   const t = useT()
+  const { checkSession } = useAuth()
   // Se lee una sola vez: después se quita de la URL y solo queda en memoria.
   const [token, setToken] = useState(readToken)
   const [form, setForm] = useState({ password: '', confirm: '' })
@@ -74,6 +76,9 @@ export default function ResetPasswordPage() {
       await api('/auth/reset-password', { method: 'POST', body: { token, password: form.password } })
       setToken(null)
       setDone(true)
+      // El servidor revoca las sesiones de esa cuenta: se vuelve a comprobar la de este navegador
+      // para que «Iniciar sesión» muestre el formulario y no un usuario que ya no vale (R11-Q1).
+      checkSession()
     } catch (err) {
       if (Object.keys(err.fields).length) {
         // Contraseña rechazada por el servidor: se queda en el formulario.

@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useT } from '../context/LanguageContext.jsx'
+import { safeFrom } from '../lib/redirect.js'
 import { ErrorMessage, Loader } from './Feedback.jsx'
 
 function SessionGate({ children }) {
@@ -22,8 +23,20 @@ export function ProtectedRoute() {
   )
 }
 
-// Login y registro: si ya hay sesión, a la portada.
+// Páginas que se ven sin cuenta (explorar, ficha, noticias): esperan a saber si hay sesión,
+// para no pintar un instante como visitante a quien sí la tiene, pero nunca redirigen.
+export function OpenRoute() {
+  return (
+    <SessionGate>
+      <Outlet />
+    </SessionGate>
+  )
+}
+
+// Login y registro: si ya hay sesión, a donde iba (state.from, solo interno) o a la portada.
+// Así, al iniciar sesión o registrarse no compite con la navegación de la propia página.
 export function PublicOnlyRoute() {
   const { user } = useAuth()
-  return <SessionGate>{user ? <Navigate to="/" replace /> : <Outlet />}</SessionGate>
+  const location = useLocation()
+  return <SessionGate>{user ? <Navigate to={safeFrom(location.state?.from) ?? '/'} replace /> : <Outlet />}</SessionGate>
 }

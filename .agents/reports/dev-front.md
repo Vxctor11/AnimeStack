@@ -468,3 +468,30 @@ Fecha: 2026-12-07 · Rama: `feat/frontend` (`git merge --ff-only main` desde `12
 **No verificado:** contra el backend real de BACK-21 (la API estaba simulada), lector de pantalla, Safari ni el E2E. Supongo que un 400 de `reset-password` con `fields` es un error de contraseña y sin `fields` es enlace no válido; si BACK-21 devuelve otra forma, hay que ajustarlo.
 
 **Cómo probar a mano:** en `/login`, pulsar «¿Olvidaste tu contraseña?», enviar un email → aviso neutro. Abrir `/restablecer#token=<token del correo/log>`: la URL queda en `/restablecer`; elegir contraseña nueva → «Contraseña cambiada» → «Iniciar sesión». Repetir el mismo enlace → «Enlace no válido».
+
+
+---
+
+# Ronda 11
+
+Fecha: 2026-12-07 · Rama: `feat/frontend` (`git merge --ff-only main` hasta `8abf26c`). Plan: `.agents/PLAN-R11.md` (contrato C-10, apartado Cliente).
+
+## FRONT-22: ver sin cuenta
+
+- **Rutas:** `/`, `/anime/:malId` y `/noticias` van en un grupo nuevo `OpenRoute` (`RouteGuards.jsx`): espera a saber si hay sesión (`SessionGate`, para no pintar un instante como visitante a quien sí la tiene) y nunca redirige. `/buscar`, `/mi-lista`, `/amigos…` y `/u/:username` siguen en `ProtectedRoute` (sin sesión → `/login` con `state.from`).
+- **Barra del visitante:** Explorar, Noticias, selector ES/EN y tema, y los botones «Iniciar sesión» / «Crear cuenta» (clases `.nav-cta`, `.nav-cta-primary`). Sigue siendo un solo `<nav>` con la misma etiqueta de antes (`nav.account`: «Cuenta» / «Account»), así que `App.boundary.test.jsx` no cambia. En móvil, dentro del menú desplegable.
+- **Ficha:** `GuestListCard` (`section.list-controls.guest-card`, título «Crea una cuenta», texto «Crea una cuenta para guardar este anime en tu lista y puntuarlo.» y botones «Crear cuenta» → `/registro`, «Iniciar sesión» → `/login`, ambos con `state.from` = la ficha) sustituye a `ListControls` cuando no hay usuario. `AnimePage` decide con `useAuth()`, de modo que `ListControls` (y su `GET /me/list/:id`) ni se monta para el visitante.
+- **Buscador de la barra:** un visitante no pide sugerencias a `/anime/search` (`enabled: open && Boolean(user)` y sin panel); al enviar va a `/login` con `from` = `/buscar?q=…`.
+- **`from` en login y registro:** `lib/redirect.js` → `safeFrom()` acepta solo rutas internas: empieza por `/`, no por `//` ni `/\`, sin caracteres de control y que no sea `/login`, `/registro`, `/recuperar` ni `/restablecer` (evita bucles). Si no pasa, se usa `/`. Login y registro vuelven a `from`; el enlace login↔registro lo conserva; con `from` se muestra el aviso «Inicia sesión o crea una cuenta para continuar» (`auth.fromNotice`).
+- **`PublicOnlyRoute`** ahora redirige a `safeFrom(state.from) ?? '/'` cuando ya hay sesión. Antes mandaba siempre a `/` y competía con el `navigate(from)` de la propia página: al registrarse desde una ficha llegaba a `/anime/1` y un instante después a `/` (lo vi en el navegador).
+- **Cerrar sesión:** `NavBar` solo va a `/login` si la página actual es privada; en `/`, `/noticias`, `/anime/:id`, `/compartida/…`, `/recuperar` y `/restablecer` (`isOpenPath`) se queda ahí como visitante.
+- **401 en página abierta:** `AuthContext` ya pone `user = null` con `SESSION_EXPIRED_EVENT`; como esas rutas no tienen `ProtectedRoute`, la página se queda y pasa a mostrar la tarjeta de visitante. En una privada, `ProtectedRoute` manda al login como antes.
+- **`client/public/robots.txt`:** `User-agent: *`, `Disallow: /api/`, `Disallow: /anime/`.
+- **Textos** (es y en, mismas claves): `auth.fromNotice`, `guest.title`, `guest.prompt`. Los botones reutilizan `nav.login` / `nav.register`.
+- **Archivos:** `App.jsx`, `components/{RouteGuards,NavBar,SearchBar,GuestListCard}.jsx`, `pages/{AnimePage,LoginPage,RegisterPage}.jsx`, `lib/redirect.js`, `i18n/{es,en}.js`, `styles/{layout,catalog}.css`, `public/robots.txt`.
+
+**Verificado** (sobre el build, con la API simulada): lint, build y client tests 207/207 (sin tocar tests). Chrome (es/en, claro/oscuro, 320/375/1280 px) y Firefox (375, es/en): visitante en `/`, `/noticias` y `/anime/1` sin redirección; barra con los cuatro enlaces y sin Mi lista; tarjeta en la ficha y **ninguna petición a `/me/*` ni a `/anime/search` mientras es visitante**; «Crear cuenta» → `/registro` con aviso → registro → vuelve a `/anime/1` con «Mi lista»; enlace login↔registro conserva `from`; en el buscador no hay sugerencias, Enter lleva a `/login` y tras entrar vuelve a `/buscar?q=naruto`; cerrar sesión en la ficha la deja como visitante, en `/mi-lista` va a `/login`; `/buscar` y `/amigos` sin sesión → `/login`; un 401 en `/me/list/1` deja la ficha como visitante; `safeFrom` rechaza `//evil.com`, `https://…`, `javascript:`, `/\evil.com`, `\evil.com`, caracteres de control y las pantallas de acceso. Sin scroll horizontal y contraste (texto frente a su fondo compuesto) sin fallos en todas las combinaciones.
+
+**No verificado:** contra el backend real de BACK-22 (API simulada), E2E, Safari, lector de pantalla. Al arrancar, el cliente sigue llamando a `GET /api/auth/me` y un visitante recibe 401 ahí (es la comprobación de sesión; si QA exige «ninguna respuesta 401» hasta registrarse, hay que decidir si `/auth/me` responde 200 con `user: null`, que sería un cambio de contrato).
+
+**Cómo probar a mano:** sin sesión, abrir `/`, entrar a una ficha: aparece «Crea una cuenta» en lugar de «Mi lista». Pulsar «Crear cuenta», registrarse: se vuelve a la misma ficha y se puede puntuar. Escribir en el buscador (sin sugerencias) y Enter → login → resultados. Cerrar sesión en una ficha: se queda ahí. `/login` con `state.from` = `//evil.com` → tras entrar va a `/`.

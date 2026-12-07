@@ -1,0 +1,4 @@
+# Las fichas y la API no se rastrean: cada ficha consulta el catálogo externo y gasta cuota.
+User-agent: *
+Disallow: /api/
+Disallow: /anime/

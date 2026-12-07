@@ -5,6 +5,7 @@ import { useT } from '../context/LanguageContext.jsx'
 import LanguageSelector from './LanguageSelector.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import UserAvatar from './UserAvatar.jsx'
+import { isOpenPath } from '../lib/redirect.js'
 
 export default function NavBar() {
   const { user, logout } = useAuth()
@@ -72,7 +73,8 @@ export default function NavBar() {
     setError(null)
     try {
       await logout()
-      navigate('/login')
+      // En una página abierta (explorar, ficha, noticias…) se queda como visitante; en una privada, al login.
+      if (!isOpenPath(location.pathname)) navigate('/login')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -118,9 +120,17 @@ export default function NavBar() {
           </nav>
         ) : (
           <nav id="nav-menu" className={menuClass} aria-label={t('nav.account')}>
-            <NavLink to="/login">{t('nav.login')}</NavLink>
-            <NavLink to="/registro">{t('nav.register')}</NavLink>
+            <NavLink to="/" end>
+              {t('nav.explore')}
+            </NavLink>
+            <NavLink to="/noticias">{t('nav.news')}</NavLink>
             {preferences}
+            <NavLink to="/login" className="nav-cta">
+              {t('nav.login')}
+            </NavLink>
+            <NavLink to="/registro" className="nav-cta nav-cta-primary">
+              {t('nav.register')}
+            </NavLink>
           </nav>
         )}
       </div>

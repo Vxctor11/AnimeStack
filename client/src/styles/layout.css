@@ -110,6 +110,33 @@
   padding-inline: 0.5rem 0.75rem;
 }
 
+/* Visitante: «Iniciar sesión» y «Crear cuenta» como botones (la activa no se rellena de tinta) */
+.nav-links > a.nav-cta,
+.nav-links > a.nav-cta.active {
+  justify-content: center;
+  padding-inline: 1.1rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.nav-links > a.nav-cta:hover {
+  border-color: var(--text-muted);
+}
+
+.nav-links > a.nav-cta-primary,
+.nav-links > a.nav-cta-primary.active {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.nav-links > a.nav-cta-primary:hover {
+  background: var(--primary-hover);
+  color: var(--on-primary);
+}
+
 .nav-user {
   color: var(--text-muted);
   font-size: var(--fs-1);
