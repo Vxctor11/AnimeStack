@@ -310,3 +310,106 @@ Fecha: 2026-12-04 · Rama: `feat/frontend` (`git merge --ff-only main` desde `e0
 **Aviso:** a 320 px en Mi lista no caben 5 estrellas de 40 px: se quedan en 36 px de ancho (cada mitad 18 px, 40 de alto). A 375 px y en la ficha miden 40.
 
 **Cómo probar a mano:** en `/mi-lista`, con un anime que no sea «Quiero ver»: clic en la mitad izquierda de la cuarta estrella → «3,5 / 5»; recargar → se mantiene; «Quitar nota» → «Sin puntuar». Con Tab y las flechas, subir y bajar de media en media.
+
+---
+
+# Ronda 9
+
+Fecha: 2026-12-07 · Rama: `feat/frontend` (`git merge --ff-only main` desde `364a49f`). Plan: `.agents/PLAN-R9.md` (contrato C-8).
+
+## FRONT-18: tokens, fuentes, barra, ficha, catálogo y noticias (`8763848`)
+
+- **Tokens** en `index.css`: claro «Bento» (`--bg #f2f1ee`, bloques blancos de radio 22) y oscuro «Póster» (`--bg #100e1a`, superficies de cristal con `backdrop-filter`). Los nombres antiguos (`--primary`, `--primary-text`, `--on-primary`, `--brand-red`) siguen como alias de `--accent*`.
+- **Fuentes autoalojadas** (sin CDN) en `client/public/fonts/`: Bricolage Grotesque (700/800) y Onest (400/600), variables, `latin` y `latin-ext` con `unicode-range` y `font-display: swap`. Preload con `crossorigin` de las dos `latin` en `index.html`. Licencias OFL de las dos familias en `LICENSE-OFL.txt`.
+- **Barra:** en claro, barra plana con enlaces en píldora; en oscuro, píldora de cristal flotante. Sticky solo desde 900 px (en móvil sigue en el flujo).
+- **Ficha** en bloques (título, MyAnimeList, Mi lista, sinopsis, datos, tráiler, noticias). En oscuro, la portada desenfocada va detrás (`.anime-backdrop`, `aria-hidden`, `alt=""`; no se pinta en claro ni con `prefers-reduced-transparency`). «Mi lista» es un bloque de tinta en claro y de cristal con tinte en oscuro, con barra de progreso de episodios.
+- **Catálogo:** tarjetas como bloque en claro y portada sola en oscuro; pestañas y buscador en píldora.
+- **Noticias:** sin degradados, categorías en minúscula, «Ver todas» / «See all» sin flecha (`news.seeAll`).
+
+### Tabla de contrastes (WCAG, medida con los valores de los tokens)
+
+Texto: mínimo 4,5:1. Elementos de interfaz (bordes de campo, estrellas): mínimo 3:1.
+
+| Par | Ratio |
+|---|---|
+| CLARO texto `#16151a` / `#fff` | 18,16 |
+| CLARO texto / fondo `#f2f1ee` | 16,08 |
+| CLARO atenuado `#6c6a72` / `#fff` | 5,33 |
+| CLARO atenuado / fondo `#f2f1ee` | 4,72 |
+| CLARO acento-texto `#be123c` / `#fff` | 6,29 |
+| CLARO acento-texto / fondo `#f2f1ee` | 5,56 |
+| CLARO botón: blanco / `#e11d48` | 4,70 |
+| CLARO borde de campo `#8a8791` / `#fff` (UI) | 3,53 |
+| CLARO borde de campo / campo `#f7f6f3` (UI) | 3,26 |
+| CLARO peligro `#c0262d` / `#fdecec` | 5,17 |
+| CLARO estrella `#b45309` / `#fff` (UI) | 5,02 |
+| CLARO bloque tinta: `#fff` / `#16151a` | 18,16 |
+| CLARO bloque tinta: atenuado `#c9c7d1` | 10,87 |
+| CLARO bloque tinta: acento `#ff8a95` | 8,06 |
+| CLARO bloque tinta: estrella `#fbbf24` (UI) | 10,88 |
+| CLARO bloque tinta: borde `#8e8ba3` (UI) | 5,51 |
+| OSCURO texto `#f5f4fa` / fondo `#100e1a` | 17,46 |
+| OSCURO texto / cristal `#1e1c28` | 15,34 |
+| OSCURO atenuado `#b9b6cc` / fondo | 9,66 |
+| OSCURO atenuado / cristal | 8,49 |
+| OSCURO atenuado / cristal doble `#2c2a35` | 7,13 |
+| OSCURO acento `#ff4d5e` / fondo | 5,89 |
+| OSCURO acento / cristal | 5,17 |
+| OSCURO botón: `#16151a` / `#ff4d5e` | 5,60 |
+| OSCURO botón hover `#16151a` / `#ff7280` | 6,89 |
+| OSCURO borde de campo `#7c7a94` / fondo (UI) | 4,61 |
+| OSCURO peligro `#ff8a95` / `#3a1a1f` | 6,92 |
+| OSCURO estrella `#ffd166` / cristal (UI) | 11,63 |
+| Insignias de categoría (peor caso de las 12) claro / oscuro | 6,77 / 5,86 |
+| Avatar: blanco sobre `hsl(h 65% 30%)` (peor tono, 160) | 5,02 |
+
+Como pedía el Lead, el blanco sobre `#ff4d5e` no llega a 4,5 (≈3,0): en oscuro los botones con acento llevan texto oscuro (`--on-accent #16151a`, 5,60). En claro el blanco sobre `#e11d48` da 4,70.
+
+Además de la tabla de tokens, un escáner dentro del navegador compara el color de cada texto visible con su fondo compuesto (capas de cristal incluidas): 0 textos bajo AA en Explorar, Top, ficha y Noticias, en Chrome y Firefox, es/en, claro/oscuro, 320/375/1280 px, también con un póster blanco en la ficha oscura. Encontró dos fallos reales que ya están corregidos: el bloque «Mi lista» en claro quedaba blanco sobre blanco (`background: var(--text)` con `--text` redefinido dentro de la misma regla) y las tarjetas de noticias de la ficha en oscuro daban 4,38:1 por apilar dos capas de cristal.
+
+Las insignias de categoría de QA (`#847eed` sobre `#21234f`, 4,36:1 en oscuro) quedan resueltas: el texto pasa a `color-mix(accent 55%, tinta)`.
+
+### Peso de las fuentes
+
+| Archivo | Bytes |
+|---|---|
+| `bricolage-grotesque-latin.woff2` | 41.344 |
+| `bricolage-grotesque-latin-ext.woff2` | 18.668 |
+| `onest-latin.woff2` | 33.760 |
+| `onest-latin-ext.woff2` | 28.452 |
+| Total woff2 | 122.224 (≈ 119 KB) |
+| `LICENSE-OFL.txt` | 8.843 |
+
+El navegador solo descarga las `latin-ext` si la página lleva caracteres de ese rango; con el preload, el arranque pide 75.104 bytes (las dos `latin`).
+
+## FRONT-19: resto de pantallas y esqueletos de carga (`1a11969`)
+
+- **Pantallas con el sistema nuevo:** Mi lista (filas en bloque, panel de enlaces), perfil propio y ajeno (cabecera, ajustes, lista), lista compartida, Amigos, Comparar gustos, inicio de sesión, registro, 404 y el recortador de avatar. Bloques de radio 22, bordes de campo con `--control-border`, píldoras, y los bloques de Amigos/Perfil/Comparar entran en el grupo de bloques de `theme.css` (borde y, en oscuro, cristal). El medidor de compatibilidad usa `--surface-solid` por dentro (con el cristal translúcido se veía el relleno cónico a través).
+- **Avatares:** el fondo de la inicial baja a 30 % de luminosidad (blanco sobre 52 % daba 1,89:1 en verdes).
+- **Esqueletos** (`components/Skeletons.jsx`, `styles/skeleton.css`): catálogo, lista compartida (cuadrícula de tarjetas), ficha (bloques), Mi lista (filas), cabecera y lista del perfil. Cada uno es un `role="status"` con el texto de carga de siempre (mismas claves `*.loading`) oculto a la vista y el dibujo con `aria-hidden`. Usan las clases reales (`anime-grid`, `anime-card-cover`, `my-list-item`…), así que la cuadrícula y las portadas ocupan lo mismo que el contenido. El brillo solo se anima sin `prefers-reduced-motion`.
+- **El spinner se queda** en: comprobación de sesión, `Suspense` de rutas, búsqueda de amigos, panel de enlaces, comparación, amigos y los controles de lista de la ficha.
+
+## Verificado
+
+- Lint, build y client tests 149/149 en verde en cada punta. Sin cambios de dependencias, esquema ni servidor.
+- Sobre el build, con la API simulada, Chrome y Firefox (Firefox sin 320 px): 9 pantallas en FRONT-19 y 4 en FRONT-18, es/en, claro/oscuro, 320/375/1280 px: sin scroll horizontal, 0 textos bajo AA, 0 errores de página.
+- Esqueletos con la API lenta (1,5 s), en 3 combinaciones de idioma/tema/ancho y en Chrome y Firefox: aparecen, anuncian «Cargando…»/«Loading…», sin spinner en las pantallas que los llevan, sin desbordar.
+- Nombres accesibles y roles sin cambios; no toqué `client/tests`, `server/tests` ni `e2e`.
+
+## No verificado
+
+- Contra el backend real, lector de pantalla ni Safari. No corrí el E2E.
+- `backdrop-filter` y `prefers-reduced-transparency` los revisé con la emulación del navegador, no en un dispositivo con la opción activada del sistema.
+
+## Avisos
+
+- La barra solo es sticky desde 900 px; en móvil sigue en el flujo, a propósito (la píldora flotante tapa el contenido en pantallas bajas).
+- A 375 px las pestañas de estado de Mi lista se desplazan en horizontal dentro de su contenedor (el documento no desborda).
+- En la ficha, el bloque «MyAnimeList» se estira hasta la altura de «Mi lista»: queda aire dentro; es consecuencia de la rejilla de C-8.
+
+## Cómo probar a mano
+
+1. `cd client && npm run build && npm run preview`. Cambiar entre claro y oscuro con el botón de la barra y entre ES y EN.
+2. Ficha `/anime/:id`: en oscuro se ve la portada desenfocada detrás y en claro no; «Mi lista» es oscuro en claro.
+3. Con DevTools → Network → «Slow 3G»: ver los esqueletos en catálogo, ficha, `/mi-lista`, `/u/:usuario` y `/compartida/:token`.
+4. Con `prefers-reduced-motion` en DevTools → Rendering: los esqueletos no se animan. Con `prefers-reduced-transparency`: los bloques de cristal pasan a opacos y la ficha pierde la portada de fondo.
