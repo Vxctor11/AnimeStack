@@ -40,3 +40,5 @@ Integrada en `main` y en producción: feat/frontend (`2673e61`, FRONT-17) y feat
 Verificación en `main`: server 474/474 (sin cambios), client 149/149, lint (client y server) y build OK, E2E 26/26 (3,5 estrellas → `score: 7` en Mi lista y en la ficha, sobrevive a recargar, «Quitar nota» → `null`; 375 y 1280 px). Colores: `--star` #b45309 (claro) y #fbbf24 (oscuro), por encima del 3:1 que pide un elemento gráfico; la estrella vacía usa `--text-muted`.
 
 Abiertos (INFO, aceptados): R8-Q1 (cada flecha guarda; con la flecha derecha en 5 estrellas pasa a 0,5, comportamiento nativo del grupo de radios) y R8-Q2 (a 320 px las estrellas de Mi lista miden 36 px; el mínimo del proyecto es 375).
+
+Siguiente: `.agents/PLAN-R9.md` (ronda 9: estilo nuevo «Bento + Póster» y esqueletos de carga).
