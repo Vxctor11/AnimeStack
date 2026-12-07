@@ -77,3 +77,5 @@ FRONT-20 (agregada por el Lead al ver producción): R9-L1, el resplandor del pó
 Verificación en `main` @ `9119125`: server 474/474, client 180/180, lint y build OK, E2E 58/58 (375 y 1280 px; contraste AA medido en píxeles con cuatro pósters extremos, claro/oscuro, reduced-motion y reduced-transparency emulados, fuentes del mismo origen). Producción: capturas con portadas reales en claro y oscuro a 1280 y 375 px; usuario temporal borrado.
 
 Abiertos (INFO, aceptados): R9-Q3 (inicial del avatar, ya en AA), R9-Q4 (spinner en los controles de lista de la ficha), la barra es fija solo desde 900 px, y la etiqueta «Powered by Netlify» la inyecta Netlify (no es código nuestro). Sin verificar: lector de pantalla real y Safari.
+
+Siguiente: `.agents/PLAN-R10.md` (ronda 10: recuperar la contraseña por correo).
