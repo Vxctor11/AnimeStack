@@ -214,6 +214,7 @@ describe('AniList: normalización (C-11)', () => {
       rank: 46,
       scoredBy: null,
       trailerYoutubeId: 'qig4KOK2R2g',
+      streaming: [], // sin externalLinks en la respuesta: lista vacía (C-17)
     });
   });
 
