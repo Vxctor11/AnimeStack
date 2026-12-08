@@ -50,8 +50,17 @@ export function createCache({ maxEntries = 500, now = Date.now, staleWaitMs = 50
     return Promise.race([reload, waited]).finally(() => clearTimeout(timer));
   }
 
+  // Valor vigente o undefined, sin cargar nada (para cachés por lote).
+  function peek(key) {
+    const entry = store.get(key);
+    return entry && entry.expiresAt > now() ? entry.value : undefined;
+  }
+
   return {
     getOrLoad,
+    peek,
+    set: remember,
+    clear: () => store.clear(),
     get size() {
       return store.size;
     },
