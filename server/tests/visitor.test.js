@@ -27,9 +27,9 @@ useTestDb();
 
 const COOKIE = config.cookieName;
 const page = (items) => ({ items, pagination: { page: 1, lastPage: 1, hasNextPage: false } });
-const OPEN = ['/api/anime/season', '/api/anime/top', '/api/anime/5114', '/api/anime/5114/news', '/api/news'];
+// La búsqueda de anime es abierta desde BACK-23 (C-11).
+const OPEN = ['/api/anime/search?q=bebop', '/api/anime/season', '/api/anime/top', '/api/anime/5114', '/api/anime/5114/news', '/api/news'];
 const PRIVATE = [
-  ['get', '/api/anime/search?q=bebop'],
   ['get', '/api/me/list'],
   ['get', '/api/me/list/5114'],
   ['put', '/api/me/list/5114', { status: 'watching' }],
@@ -111,12 +111,18 @@ describe('visitante: lo demás sigue pidiendo sesión (C-10)', () => {
     expect(res.body).toEqual({ error: 'Necesitas iniciar sesión' });
   });
 
-  it('la búsqueda se resuelve antes que /:malId: sin sesión 401 (no 400 por «search» como id) y sin llamar al proveedor', async () => {
+  it('la búsqueda sin sesión (C-11) se resuelve antes que /:malId: 200, llama a search y nunca a detail', async () => {
     const res = await request(app).get('/api/anime/search?q=bebop').set('Accept-Language', 'en');
-    expect(res.status).toBe(401);
-    expect(res.body).toEqual({ error: 'You need to log in' });
-    expect(catalog.search).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(res.body.items[0]).toMatchObject({ malId: 1, title: 'Cowboy Bebop' });
+    expect(catalog.search).toHaveBeenCalledWith('bebop', 1);
     expect(catalog.detail).not.toHaveBeenCalled();
+  });
+
+  it('la búsqueda sin sesión valida igual: q vacía → 400 sin llamar al proveedor', async () => {
+    const res = await request(app).get('/api/anime/search?q=%20');
+    expect(res.status).toBe(400);
+    expect(catalog.search).not.toHaveBeenCalled();
   });
 
   it('con sesión la búsqueda funciona', async () => {

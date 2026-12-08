@@ -1,5 +1,6 @@
 // QA-26: ver sin cuenta en el front (contrato C-10, PLAN-R11 §1; FRONT-22).
-// Abiertas: /, /anime/:malId y /noticias. /buscar y lo personal piden cuenta. El visitante ve una
+// QA-27: desde FRONT-23 (C-11) /buscar también es abierta y el visitante recibe sugerencias.
+// Abiertas: /, /buscar, /anime/:malId y /noticias. Lo personal pide cuenta. El visitante ve una
 // barra con «Iniciar sesión» y «Crear cuenta», en la ficha una tarjeta en lugar de «Mi lista», y no
 // hace ninguna petición a /api/me/*. Login y registro vuelven a `from` solo si es una ruta interna.
 // Se monta con BrowserRouter sobre el history de jsdom, como en main.jsx.
@@ -74,7 +75,7 @@ function setup({ path, state, lang = 'es', session = null, api = {} }) {
     if (path === '/anime/1') return response({ anime: ANIME })
     if (path === '/anime/1/news') return response({ items: [] })
     if (path.startsWith('/news')) return response(NEWS)
-    if (path.startsWith('/anime/search')) return current ? response(PAGE) : response({ error: 'Necesitas iniciar sesión' }, { status: 401 })
+    if (path.startsWith('/anime/search')) return response(PAGE) // abierta desde BACK-23 (C-11)
     if (path.startsWith('/me/')) {
       if (!current) return response({ error: 'Necesitas iniciar sesión' }, { status: 401 })
       if (path === '/me/list/1') return response({ error: 'No está en tu lista' }, { status: 404 })
@@ -142,15 +143,24 @@ describe('rutas abiertas para el visitante (C-10)', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/login'))
   })
 
-  it('/buscar sin cuenta → /login con el aviso, y tras entrar vuelve a la misma búsqueda', async () => {
-    const { user } = setup({ path: '/buscar?q=bebop' })
-    await waitFor(() => expect(window.location.pathname).toBe('/login'))
-    expect(await screen.findByText(inLang('es', NOTICE_ES))).toBeTruthy()
+  it('/buscar sin cuenta (C-11): se queda en /buscar y muestra los resultados, sin el aviso de login ni /api/me/*', async () => {
+    const { fetchMock } = setup({ path: '/buscar?q=bebop' })
+    const result = await screen.findByRole('link', { name: /Cowboy Bebop/ })
+    expect(new URL(result.href).pathname).toBe('/anime/1')
+    expect(window.location.pathname + window.location.search).toBe('/buscar?q=bebop')
+    expect(screen.queryByText(inLang('es', NOTICE_ES))).toBeNull()
+    expect(urls(fetchMock).some((u) => u.startsWith('/api/anime/search?') && u.includes('q=bebop'))).toBe(true)
+    await settle()
+    expect(meCalls(fetchMock)).toEqual([])
+  })
 
-    await user.type(document.querySelector('#login'), 'otaku')
-    await user.type(document.querySelector('#password'), 'contraseña123')
-    await user.click(document.querySelector('form button[type="submit"]'))
-    await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/buscar?q=bebop'))
+  it('/buscar con la búsqueda fallando (p. ej. 429 del cupo de visitante) muestra el error, no el login', async () => {
+    setup({
+      path: '/buscar?q=bebop',
+      api: { '/anime/search': () => response({ error: 'Demasiadas búsquedas, espera un poco' }, { status: 429 }) },
+    })
+    expect(await screen.findByText('Demasiadas búsquedas, espera un poco')).toBeTruthy()
+    expect(window.location.pathname).toBe('/buscar')
   })
 })
 
@@ -168,17 +178,25 @@ describe('barra de navegación del visitante (C-10)', () => {
     expect(nav.queryByRole('button', { name: dict['nav.logout'] })).toBeNull()
   })
 
-  it('el buscador se ve; escribir no pide sugerencias sin cuenta y enviar lleva al login con from = la búsqueda', async () => {
+  it('el buscador (C-11): el visitante recibe sugerencias y Enter lleva a /buscar?q=…, no al login', async () => {
     const { fetchMock, user } = setup({ path: '/' })
     const search = await screen.findByRole('combobox')
     await user.type(search, 'bebop')
-    await settle()
-    await new Promise((r) => setTimeout(r, 400)) // más que el retardo de las sugerencias
-    expect(urls(fetchMock).filter((u) => u.startsWith('/api/anime/search')), 'el visitante no debe gastar la cuota de búsqueda').toEqual([])
+    expect(await screen.findByRole('option', { name: /Cowboy Bebop/ })).toBeTruthy()
+    expect(urls(fetchMock).some((u) => u.startsWith('/api/anime/search?'))).toBe(true)
+    await user.keyboard('{Escape}')
+    search.focus()
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(window.location.pathname).toBe('/login'))
-    expect(window.history.state?.usr?.from).toBe('/buscar?q=bebop')
-    expect(screen.queryByText(es['auth.loginRequired'] ?? '\u0000')).toBeNull()
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/buscar?q=bebop'))
+    await settle()
+    expect(meCalls(fetchMock)).toEqual([])
+  })
+
+  it('una sugerencia elegida por el visitante abre la ficha', async () => {
+    const { user } = setup({ path: '/' })
+    await user.type(await screen.findByRole('combobox'), 'bebop')
+    await user.click(await screen.findByRole('option', { name: /Cowboy Bebop/ }))
+    await waitFor(() => expect(window.location.pathname).toBe('/anime/1'))
   })
 
   it('con sesión la barra es la de siempre', async () => {

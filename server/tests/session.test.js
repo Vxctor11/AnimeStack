@@ -176,8 +176,7 @@ describe('enlaces públicos: el token distingue mayúsculas (BACK-09, collation 
 describe('token revocado en todas las rutas con sesión (BACK-09)', () => {
   const ROUTES = [
     ['get', '/api/auth/me'],
-    ['get', '/api/anime/search?q=bebop'],
-    // season, top, la ficha, sus noticias y /api/news son abiertas desde BACK-22 (C-10): con un
+    // La búsqueda de anime (abierta desde BACK-23, C-11), season, top, la ficha, sus noticias y /api/news son abiertas desde BACK-22 (C-10): con un
     // token revocado responden 200 como visitante. Eso se prueba en visitor.test.js (catálogo simulado).
     ['get', '/api/me/list'],
     ['get', '/api/me/list/1'],
