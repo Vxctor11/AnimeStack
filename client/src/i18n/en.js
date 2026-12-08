@@ -93,6 +93,13 @@ export default {
   'explore.sections': 'Catalog sections',
   'explore.emptyTitle': 'No anime to show',
   'explore.emptyText': 'The catalog returned no results for this section.',
+  'recommendations.title': 'Recommended for you',
+  'recommendations.loading': 'Finding recommendations…',
+  'recommendations.needsList': 'Rate a few anime in your list to get recommendations',
+  'recommendations.empty': "We don't have recommendations for you yet.",
+  'recommendations.goToList': 'Go to My list',
+  'recommendations.because': 'Because you liked {title}',
+  'recommendations.becauseTwo': 'Because you liked {a} and {b}',
 
   'news.title': 'News',
   'news.intro': 'Premieres, announcements, reviews and everything happening in the anime world. Updated every 30 minutes.',

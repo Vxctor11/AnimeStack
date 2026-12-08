@@ -534,3 +534,27 @@ Fecha: 2026-12-08 · Rama: `feat/frontend` (`git merge main` @ `3462ef3`). Plan:
 🧪 **Verificado:** `npm run lint` (0), `npm run build`, `npx vitest run` 274/274 (ninguna prueba vieja rota). Con una prueba temporal (no commiteada, API simulada): PATCH con `{ emailNotifications: false }`, estados guardando → guardado, error → vuelve al valor y alerta, doble clic → un solo PATCH; selector con sesión → PATCH `{ lang: 'en' }`, un 500 no deshace ni muestra error, repetir el mismo idioma no manda nada; visitante → ningún PATCH.
 
 ⚠️ **No verificado:** contra el backend real de BACK-24; en navegador (375 px, claro/oscuro) solo por revisión del CSS (bloque de una columna por debajo de 720 px, texto que se parte, colores por tokens). **Ruta:** el Lead fijó `PATCH /api/me/account/preferences`; `PREFERENCES_PATH` = `/me/account/preferences` (commit aparte).
+
+---
+
+# Ronda 15
+
+Fecha: 2026-12-08 · Rama: `feat/frontend` (`git merge main`). Plan: `.agents/PLAN-R15.md` (C-15, «Front»).
+
+## FRONT-26: «Te puede gustar»
+
+- ✅ **`components/Recommendations.jsx`** (nuevo), montado en `ExplorePage` solo si hay `user`, entre el buscador y las pestañas. `useApi('/me/recommendations')`.
+  - Sección `<section data-testid="recommendations" aria-labelledby="reco-title">` con `<h2>` «Te puede gustar» / «Recommended for you».
+  - Fila deslizable `ul.reco-row` (grid de una fila, `overflow-x: auto`, snap; 9,5 rem por tarjeta, 10,5 rem desde 640 px) con la tarjeta del catálogo.
+  - Cada tarjeta: enlace `/anime/:malId` y `p.reco-because`: «Porque te gustó X» / «Because you liked X»; con dos semillas «Porque te gustaron X y Y» / «Because you liked X and Y» (`displayTitle`, máx. 2 líneas).
+  - Carga: esqueleto de 4 tarjetas con `role="status"` y texto oculto «Buscando recomendaciones…» / «Finding recommendations…».
+  - Error: `ErrorMessage` (`role="alert"`, mensaje del servidor) + «Reintentar».
+  - `reason: "needsList"` (o lista vacía): `EmptyState` «Puntúa algunos animes de tu lista para recibir recomendaciones» / «Rate a few anime in your list to get recommendations», con enlace «Ir a Mi lista» / «Go to My list» → `/mi-lista`. Para `items: []` sin `reason` el texto es «Todavía no tenemos recomendaciones para ti.» / «We don't have recommendations for you yet.».
+  - **501:** el componente devuelve `null` (no se ve ni el título).
+- **Visitante:** `ExplorePage` no monta el componente → ninguna petición a `/api/me/*`.
+- **`components/AnimeCard.jsx`** (nuevo): la tarjeta salió de `AnimeGrid.jsx` (sin cambios de aspecto) y acepta `children`; `AnimeGrid` la importa.
+- **Textos** (es y en, mismas claves): `recommendations.{title,loading,needsList,empty,goToList,because,becauseTwo}`. **CSS:** `styles/catalog.css` (`.reco`, `.reco-row`, `.reco-because`).
+
+🧪 **Verificado:** lint 0, build, `vitest run` 324/324. En Chromium sobre el build, API simulada, 375 y 1280 px, claro y oscuro: ok (6 tarjetas, sin scroll horizontal de la página), needsList, error 502, 501 (sin sección), carga (4 esqueletos) y visitante (0 peticiones `/me/*`, sin sección).
+
+⚠️ **Notas:** no probado contra el back real de BACK-27 ni en Safari/iPhone. En móvil la sección sale después de «Últimas noticias» y antes de las pestañas (el orden móvil de `.home` ya intercalaba las noticias tras el buscador; no lo toqué). El reporte va en `dev-front.md` (el archivo que ya existía), no en `front.md`.
