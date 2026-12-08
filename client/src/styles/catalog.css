@@ -392,6 +392,8 @@
 
 .synopsis {
   white-space: pre-line;
+  /* Las sinopsis de AniList pueden traer enlaces largos sin espacios */
+  overflow-wrap: anywhere;
   margin: 0 0 0.25rem;
 }
 

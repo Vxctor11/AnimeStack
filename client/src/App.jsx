@@ -53,11 +53,11 @@ export default function App() {
               {/* Se ven sin cuenta (C-10); con sesión muestran además lo personal */}
               <Route element={<OpenRoute />}>
                 <Route path="/" element={<ExplorePage />} />
+                <Route path="/buscar" element={<SearchPage />} />
                 <Route path="/anime/:malId" element={<AnimePage />} />
                 <Route path="/noticias" element={<NewsPage />} />
               </Route>
               <Route element={<ProtectedRoute />}>
-                <Route path="/buscar" element={<SearchPage />} />
                 <Route path="/mi-lista" element={<MyListPage />} />
                 <Route path="/amigos" element={<FriendsPage />} />
                 <Route path="/amigos/:username/comparar" element={<ComparePage />} />
