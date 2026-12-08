@@ -126,6 +126,8 @@ export const en = {
   'validation.deltaOrEpisodes': 'Use delta or episodesWatched, not both',
   'validation.search.required': 'Type what you want to search for',
   'validation.search.long': 'The search is too long',
+  'validation.search.genres': 'Pick up to 3 different genres from the list',
+  'search.genresUnavailable': 'Genre filtering is not available with this catalog',
   'validation.userSearch.required': 'Type a username',
   'validation.userSearch.min': 'Type at least 2 characters',
   'validation.userSearch.max': 'Maximum 30 characters',

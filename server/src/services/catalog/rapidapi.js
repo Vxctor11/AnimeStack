@@ -91,7 +91,9 @@ export function createRapidApiProvider({ host, key, fetchImpl, sleep, now } = {}
 
   return {
     name: 'rapidapi',
-    search(q, page = 1) {
+    search(q, page = 1, genres = []) {
+      // No filtran por género (C-16): lo dice la API en vez de devolver resultados que no son.
+      if (genres?.length) throw new HttpError(501, 'search.genresUnavailable');
       const query = q.trim();
       return cache.getOrLoad(`search:${query.toLowerCase()}:${page}`, MAX_TTL, async () => {
         try {
