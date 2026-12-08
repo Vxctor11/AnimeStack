@@ -74,7 +74,8 @@ describe('límites del catálogo con y sin sesión (C-10)', () => {
 
   it('2) lo que gastaron los usuarios no cuenta para el visitante de la misma IP: tiene sus 60', async () => {
     // Las 61 peticiones del caso 1 salieron de esta IP con sesión.
-    const urls = ['/api/anime/season', '/api/anime/top', '/api/anime/5114', '/api/anime/5114/news', '/api/news'];
+    // Desde BACK-23 (C-11) la búsqueda también es abierta y gasta este mismo cupo.
+    const urls = ['/api/anime/season', '/api/anime/top', '/api/anime/5114', '/api/anime/5114/news', '/api/news', '/api/anime/search?q=bebop'];
     const s = await statuses(60, (i) => anon(urls[i % urls.length]));
     expect(s.every((x) => x === 200), `estados: ${s}`).toBe(true);
   });
@@ -109,7 +110,13 @@ describe('límites del catálogo con y sin sesión (C-10)', () => {
     expect(res.status).toBe(429);
   });
 
-  it('7) la búsqueda sin sesión sigue siendo 401, no 429 (no gasta cupo de visitante)', async () => {
-    expect((await anon('/api/anime/search?q=bebop')).status).toBe(401);
+  it('7) la búsqueda sin sesión es del mismo cupo (C-11): con la IP agotada → 429 sin llamar al proveedor', async () => {
+    const calls = catalog.search.mock.calls.length;
+    const res = await anon('/api/anime/search?q=bebop', 'en');
+    expect(res.status).toBe(429);
+    expect(res.body).toEqual({ error: en['limit.catalog'] });
+    // Una búsqueda inválida tampoco llega a validarse: el límite va antes.
+    expect((await anon('/api/anime/search?q=')).status).toBe(429);
+    expect(catalog.search.mock.calls.length).toBe(calls);
   });
 });

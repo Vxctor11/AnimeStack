@@ -1,6 +1,7 @@
 // QA-26: ver sin cuenta de punta a punta (contrato C-10, PLAN-R11; BACK-22 + FRONT-22), a 375 y 1280 px.
 // Visitante: Explorar → ficha → «Crear cuenta» → registro → vuelve a la misma ficha y puntúa.
-// Visitante en /buscar → login → vuelve a la búsqueda. Cerrar sesión en una ficha la deja como visitante.
+// QA-27 (C-11): el visitante busca sin cuenta (sugerencias, /buscar y la ficha del resultado).
+// Cerrar sesión en una ficha la deja como visitante.
 // En ningún momento un visitante pide /api/me/* ni ve un 401.
 import { test, expect } from '@playwright/test'
 
@@ -96,10 +97,9 @@ test('visitante: Explorar → ficha → «Crear cuenta» → registro → vuelve
     await expect(page.getByText(CARD)).toHaveCount(0)
   })
 
-  // Hasta aquí era visitante: ni una petición a /api/me/* ni a la búsqueda, ni un 401 en las rutas
-  // abiertas. GET /api/auth/me (la comprobación de sesión al arrancar) sí da 401: decisión del Lead.
+  // Hasta aquí era visitante: ni una petición a /api/me/* ni un 401 en las rutas abiertas.
+  // GET /api/auth/me (la comprobación de sesión al arrancar) sí da 401: decisión del Lead.
   expect(seen.me, 'peticiones a /api/me/* siendo visitante').toEqual([])
-  expect(seen.search, 'peticiones a /api/anime/search siendo visitante').toEqual([])
   expect(seen.unauthorized, 'respuestas 401 siendo visitante').toEqual([])
 
   await test.step('ya con cuenta: la guarda y la puntúa', async () => {
@@ -116,44 +116,58 @@ test('visitante: Explorar → ficha → «Crear cuenta» → registro → vuelve
   })
 })
 
-test('visitante en /buscar → login con el aviso → vuelve a la búsqueda', async ({ page }, testInfo) => {
-  const username = uniqueUser(testInfo, 'vsb')
-  // Cuenta creada por API, sin sesión en la página.
-  const api = page.context().request
-  expect((await api.post('/api/auth/register', { data: { username, email: `${username}@example.com`, password: PASSWORD } })).status()).toBe(201)
-  await page.context().clearCookies()
-
-  await page.goto('/buscar?q=bebop')
-  await expect(page).toHaveURL(/\/login$/)
-  await expect(page.getByText(NOTICE)).toBeVisible()
-  await page.locator('#login').fill(username)
-  await page.locator('#password').fill(PASSWORD)
-  await page.locator('form button[type="submit"]').click()
-  await expect(page).toHaveURL(/\/buscar\?q=bebop$/)
-  await expect(page.locator('.anime-grid').getByRole('link', { name: /Cowboy Bebop/ })).toBeVisible()
-})
-
-test('visitante usa el buscador de la barra → login → vuelve a esa búsqueda, sin gastar búsquedas sin cuenta', async ({ page }, testInfo) => {
-  const username = uniqueUser(testInfo, 'vsn')
-  const searches = []
-  page.on('request', (r) => {
-    if (new URL(r.url()).pathname === '/api/anime/search') searches.push(r.url())
-  })
-  const api = page.context().request
-  expect((await api.post('/api/auth/register', { data: { username, email: `${username}@example.com`, password: PASSWORD } })).status()).toBe(201)
-  await page.context().clearCookies()
-
+// Desde BACK-23 + FRONT-23 (C-11) la búsqueda es abierta: el visitante busca sin pasar por el login.
+test('visitante busca y ve resultados: sugerencias en la barra, Enter → /buscar, abre la ficha', async ({ page }) => {
+  const seen = watchApi(page)
   await page.goto('/')
   const search = page.getByRole('combobox', { name: 'Buscar anime' })
   await search.fill('bebop')
-  await page.waitForTimeout(800) // más que el retardo de las sugerencias
-  expect(searches, 'el visitante no debe pedir sugerencias').toEqual([])
+  const option = page.getByRole('option', { name: /Cowboy Bebop/ })
+  await expect(option).toBeVisible()
+  expect(seen.search.length, 'el visitante recibe sugerencias').toBeGreaterThan(0)
+
+  await search.press('Escape')
   await search.press('Enter')
-  await expect(page).toHaveURL(/\/login$/)
-  await page.locator('#login').fill(username)
-  await page.locator('#password').fill(PASSWORD)
-  await page.locator('form button[type="submit"]').click()
   await expect(page).toHaveURL(/\/buscar\?q=bebop$/)
+  await expect(page.getByText(NOTICE)).toHaveCount(0)
+  const result = page.locator('.anime-grid').getByRole('link', { name: /Cowboy Bebop/ }).first()
+  await expect(result).toBeVisible()
+  await expectNoHorizontalScroll(page, 'búsqueda (visitante)')
+
+  await result.click()
+  await expect(page).toHaveURL(/\/anime\/\d+$/)
+  await expect(page.getByText(CARD)).toBeVisible()
+  expect(seen.me, 'peticiones a /api/me/* siendo visitante').toEqual([])
+  expect(seen.unauthorized, 'respuestas 401 siendo visitante').toEqual([])
+})
+
+test('visitante entra directo a /buscar?q=… y ve los resultados (sin login)', async ({ page }) => {
+  const seen = watchApi(page)
+  await page.goto('/buscar?q=bebop')
+  await expect(page.locator('.anime-grid').getByRole('link', { name: /Cowboy Bebop/ }).first()).toBeVisible()
+  await expect(page).toHaveURL(/\/buscar\?q=bebop$/)
+  const res = await page.context().request.get('/api/anime/search?q=bebop')
+  expect(res.status()).toBe(200)
+  expect(seen.unauthorized).toEqual([])
+})
+
+test('ficha con datos al estilo AniList: sin nota ni episodios y sinopsis con un enlace larguísimo, sin scroll horizontal', async ({ page }) => {
+  const longUrl = `https://example.com/${'a'.repeat(400)}`
+  await page.route('**/api/anime/1', async (route) => {
+    const res = await route.fetch()
+    const body = await res.json()
+    body.anime = { ...body.anime, score: null, scoredBy: null, episodes: null, rank: null, synopsis: `Mira ${longUrl}
+Segunda línea.` }
+    await route.fulfill({ response: res, json: body })
+  })
+  await page.goto('/anime/1')
+  await expect(page.locator('.synopsis')).toContainText(longUrl)
+  await expect(page.getByText('Sin puntuación todavía')).toBeVisible()
+  await expect(page.locator('dl.facts')).toContainText('Desconocido')
+  await expect(page.locator('body')).not.toContainText('MyAnimeList')
+  await expectNoHorizontalScroll(page, 'ficha con sinopsis larga')
+  const box = await page.locator('.synopsis').boundingBox()
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width)
 })
 
 test('cerrar sesión en una ficha la deja como visitante; en Mi lista va al login', async ({ page }, testInfo) => {

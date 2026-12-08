@@ -1173,3 +1173,108 @@ Integración nueva sobre `852be04`; el worktree temporal ya se borró.
 | `password-reset.spec` + `visitor.spec`, `--repeat-each=3` | **54/54** (R11-Q1: 3/3 a 375 y 3/3 a 1280) |
 
 **R11-Q1 ✅.** BACK-22 sigue APROBADO. Las notas INFO de arriba no cambian.
+
+## Ronda 12 · QA-27: catálogo AniList y búsqueda abierta (C-11)
+
+**Base:** `feat/qa-tests` con `main` @ `ef219c7` ya fusionado (merge rápido, sin conflictos).
+
+**Integración temporal:** `feat/backend` @ `b98330c` (BACK-23) fusionado con `feat/frontend` @ `34a4f68` (FRONT-23 + merge de R11-Q1). Sin conflictos; se le copiaron mis pruebas y se corrieron en ese árbol, que ya se borró. En el E2E el proveedor sigue siendo `fixture`.
+
+### Pruebas nuevas y adaptadas (solo carpetas de pruebas)
+
+- **`server/tests/anilist.test.js`** (nuevo, 77 pruebas, `fetch` simulado, nada sale a la red):
+  - **Petición:**
+    - POST a `graphql.anilist.co` con JSON y sin clave;
+    - el texto del usuario va solo en `variables`, también uno malicioso con comillas, llaves, `$` y otra `query`;
+    - la consulta es idéntica para dos búsquedas distintas;
+    - `isAdult: false` y `type: ANIME` en las 4 consultas;
+    - `perPage: 24`, `pageInfo` y los órdenes `SEARCH_MATCH`, `POPULARITY_DESC` y `SCORE_DESC`;
+    - la ficha usa `Media(idMal: $id)`;
+    - `currentSeason` en UTC, en los límites de cada estación.
+  - **Listas:**
+    - descarta los resultados con `idMal` null, ausente, de texto o decimal, y los repetidos;
+    - `lastPage: null`; `Page` null da una página vacía;
+    - las tarjetas no llevan campos del detalle.
+  - **Normalización:**
+    - la ficha completa de Cowboy Bebop;
+    - los 7 formatos, incluido `TV_SHORT`→TV, y uno desconocido da null;
+    - nota 0–100 → 0–10 con un decimal; 0, null o negativa dan null;
+    - los 5 estados → `airingStatus`/`airing`/`status`, y uno desconocido da null;
+    - título en romaji; el inglés vacío da null;
+    - año desde `seasonYear` → `startDate.year` → null;
+    - 0 episodios o minutos dan null; `javascript:` en la imagen da null;
+    - `rank` solo del RATED `allTime`; tráiler solo si viene de YouTube; temporada en minúsculas.
+  - **Sinopsis (`plainText`):**
+    - `<br>` se convierte en salto de línea y las demás etiquetas se quitan (también `<script>`);
+    - entidades con nombre y numéricas;
+    - **una sola pasada**: `&amp;lt;` queda `&lt;`;
+    - las entidades desconocidas se dejan tal cual;
+    - como mucho una línea en blanco seguida;
+    - si queda vacía, null.
+  - **Errores:**
+    - `Media` null o sin `idMal` da 404;
+    - HTTP 404 con «Not Found.», que es lo que devuelve AniList, da 404 sin reintentar;
+    - `errors` «Not Found» en un 200 da 404;
+    - otros `errors`, sin `data`, una respuesta que no es JSON, un fallo de red o un 500 dan 502, sin filtrar el mensaje de AniList;
+    - un error no queda en la caché.
+  - **Límites:**
+    - un 429 con `Retry-After: 7` espera 7 s; un `Retry-After` muy grande se acota a 10 s;
+    - un 429 sin `Retry-After` reintenta tras 1, 2 y 4 s y luego da 502;
+    - la cola deja ≥ 2 s entre consultas y como mucho 30 por minuto (32 consultas medidas).
+  - **Caché:**
+    - la misma búsqueda, sin importar mayúsculas ni espacios, se pide una sola vez;
+    - otra página se pide aparte;
+    - los resultados duran 30 min;
+    - dos fichas iguales pedidas a la vez generan una sola consulta;
+    - `createCatalog({ provider: 'anilist' })` no tiene `animeNews`, así que las noticias salen del RSS.
+- **Búsqueda abierta (servidor):**
+  - `visitor.test.js`: la búsqueda pasa de PRIVATE a OPEN; sin sesión da 200, llama a `search` y nunca a `detail`; `q` vacía sigue dando 400.
+  - `visitorLimits.test.js`:
+    - el caso 2 gasta el cupo de visitante también con búsquedas;
+    - el caso 7 ahora espera 429, también para una búsqueda inválida porque el límite va antes que la validación, y no se llama al proveedor.
+  - `anime.routes`, `airingStatus` y `session`: sin el 401 de la búsqueda.
+- **Cliente:**
+  - `visitor.test.jsx`:
+    - `/buscar` sin cuenta se queda y muestra resultados, sin aviso de login y sin `/api/me/*`;
+    - un 429 en la búsqueda muestra el error, no el login;
+    - la barra da sugerencias al visitante y Enter lleva a `/buscar?q=…`;
+    - elegir una sugerencia abre la ficha.
+  - **`anilistDetail.test.jsx`** (nuevo):
+    - los textos de C-11 en es/en, sin «MyAnimeList» en los diccionarios ni en la página;
+    - una ficha sin nota, `scoredBy`, episodios ni puesto muestra «Sin puntuación todavía» y «Desconocido», sin fila de puesto y sin «null», `undefined` ni NaN;
+    - las tarjetas con datos nulos en Explorar y en la búsqueda del visitante se ven bien.
+  - **`synopsisWrap.test.js`** (nuevo, entorno node): la regla `.synopsis` tiene `overflow-wrap: anywhere` y `white-space: pre-line`.
+- **E2E (`visitor.spec.js`):**
+  - «/buscar → login» y «barra → login» se reemplazaron por «el visitante busca y ve resultados»: sugerencias, Enter, resultados y la ficha con la tarjeta, sin `/api/me/*` ni 401;
+  - se añadió «entra directo a `/buscar?q=`»;
+  - **una ficha al estilo AniList** (respuesta interceptada: sin nota, episodios ni puesto, con una sinopsis que trae una URL de 400 caracteres) se ve **sin scroll horizontal a 375 y 1280 px** y no muestra «MyAnimeList».
+
+### Resultados (árbol temporal `b98330c` + `34a4f68`)
+
+| Suite | Resultado |
+|---|---|
+| Servidor | **639/639**, 33 archivos |
+| Cliente | **271/271**, 16 archivos; lint termina con código 0 en servidor, cliente y e2e; build OK |
+| E2E completo (375 y 1280 px), proveedor `fixture` | **78/78** en la 2.ª corrida; sin saltadas ni flaky |
+| `visitor.spec`, `--repeat-each=3` | **36/36** |
+
+En la 1.ª corrida del E2E falló 1 de 78: `visual.spec` › «dark: …contraste AA» a 375 px, por el h1 «Buscar» medido a `#363637`, que parece el texto a mitad del fundido de entrada. Ese caso a 375 px pasó **6/6** con `--repeat-each=6`. Lo anoto como intermitente de la prueba, no de la app.
+
+En la 1.ª corrida del cliente fallaron 5 pruebas por tiempo en el arranque en frío (la primera transformación de Vite en el árbol nuevo). La 2.ª corrida pasó entera sin tocar nada.
+
+### Comprobación manual contra AniList real (4 consultas, ~6 s por la cola de 2 s)
+
+- `detail(1)` → Cowboy Bebop: TV, 26 episodios, nota 8.6, finalizado, `season` spring, 24 min, puesto 54, tráiler de YouTube y `scoredBy` null. La sinopsis llega sin etiquetas ni entidades.
+- `search('frieren')` → 4 resultados con `idMal`. Uno es «Sousou no Frieren 3rd Season», en `upcoming`, con nota y episodios null: el caso nulo existe de verdad.
+- `seasonNow(1)` → FALL 2026: 24 resultados y `hasNextPage: true`.
+- `detail(99999999)` → 404 `catalog.notFound`.
+
+### QA-13
+
+- **BACK-23 (`b98330c`): APROBADO.** Cumple la tabla de C-11. Notas INFO, que no bloquean:
+  - La cola hacia AniList no tiene tope. Con la búsqueda abierta a cualquiera, muchas búsquedas distintas a la vez esperan en fila, ~2 s cada una; el temporizador de 10 s solo empieza con el `fetch`. La caché y el cupo de 60/hora por IP lo atenúan. [sin verificar con carga real]
+  - Un HTTP 400 de AniList, que solo ocurriría con una consulta mal escrita en el código, se traduce a `catalog.badSearch` («La búsqueda no es válida») también en la ficha y en el top.
+  - Las sugerencias del visitante gastan el mismo cupo de 60/hora que Explorar, la ficha y Noticias. Es lo que pide C-11, pero conviene vigilar que no haga falta subirlo.
+- **FRONT-23 (`34a4f68`): APROBADO.** `/buscar` es pública, la barra da sugerencias al visitante y Enter va a `/buscar?q=`. La ficha se ve bien sin nota, `scoredBy` ni episodios, y las sinopsis largas se parten sin scroll a 375 px. Los textos no nombran MyAnimeList en la interfaz; solo quedan comentarios en el CSS y en `format.js`.
+
+**Sin verificar por QA:** el cambio de `CATALOG_PROVIDER` en Render y en el `.env` local (lo hace el Lead), producción, lector de pantalla y Safari.

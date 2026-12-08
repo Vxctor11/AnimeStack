@@ -210,8 +210,11 @@ describe('API /api/anime (C-6)', () => {
     expect(list.body.items[0]).not.toHaveProperty('airingStatus');
   });
 
-  // Desde BACK-22 (C-10) season/top/ficha son abiertas; la búsqueda sigue pidiendo login.
-  it('sin sesión la búsqueda sigue pidiendo login', async () => {
-    expect((await request(app).get('/api/anime/search?q=bebop')).status).toBe(401);
+  // Desde BACK-23 (C-11) la búsqueda también es abierta: el visitante recibe airingStatus igual.
+  it('sin sesión la búsqueda responde 200 con airingStatus', async () => {
+    const res = await request(app).get('/api/anime/search?q=a');
+    expect(res.status).toBe(200);
+    expect(res.body.items.length).toBeGreaterThan(0);
+    for (const item of res.body.items) expect(item).toHaveProperty('airingStatus');
   });
 });

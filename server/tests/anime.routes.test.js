@@ -36,24 +36,23 @@ beforeEach(async () => {
 });
 
 describe('/api/anime: sesión (QA-03; C-10 desde BACK-22)', () => {
-  const OPEN = ['/api/anime/season', '/api/anime/top', '/api/anime/5114', '/api/anime/5114/news'];
+  // Desde BACK-23 (C-11) la búsqueda también es abierta.
+  const OPEN = ['/api/anime/search?q=bebop', '/api/anime/season', '/api/anime/top', '/api/anime/5114', '/api/anime/5114/news'];
 
-  it('sin cookie: la búsqueda responde 401 y no llama al proveedor; el resto es abierto (200)', async () => {
-    expect((await request(app).get('/api/anime/search?q=bebop')).status).toBe(401);
-    expect(catalog.search).not.toHaveBeenCalled();
+  it('sin cookie: todo /api/anime es abierto (200), búsqueda incluida', async () => {
     for (const url of OPEN) expect((await request(app).get(url)).status, url).toBe(200);
+    expect(catalog.search).toHaveBeenCalledWith('bebop', 1);
   });
 
-  it('cookie basura, firmada con otra clave, con alg none o vencida → 401 en la búsqueda, 200 como visitante en el resto', async () => {
+  it('cookie basura, firmada con otra clave, con alg none o vencida → 200 como visitante, también en la búsqueda', async () => {
     const forged = jwt.sign({ sub: '1', username: 'x' }, 'otra-clave-de-al-menos-32-caracteres!!');
     const none = jwt.sign({ sub: '1' }, null, { algorithm: 'none' });
     const expired = jwt.sign({ sub: '1', exp: Math.floor(Date.now() / 1000) - 10 }, process.env.JWT_SECRET);
     for (const token of ['basura', forged, none, expired]) {
       const cookie = `animestack_session=${token}`;
-      expect((await request(app).get('/api/anime/search?q=bebop').set('Cookie', cookie)).status).toBe(401);
+      expect((await request(app).get('/api/anime/search?q=bebop').set('Cookie', cookie)).status).toBe(200);
       expect((await request(app).get('/api/anime/top').set('Cookie', cookie)).status).toBe(200);
     }
-    expect(catalog.search).not.toHaveBeenCalled();
   });
 });
 
