@@ -1496,3 +1496,49 @@ Cubre `client/functions/api/[[path]].js` (`proxyRequest`, `buildTarget`, `buildU
 **Hallazgos:** ninguno en la función ni en el proveedor. El 404 de AniList se cubre con el nuevo caso de lote partido (el comportamiento anterior, alias `null` tolerado, ya no existe y su prueba se sustituyó).
 
 **Sin verificar aquí:** la comprobación de mutación (aflojar la lógica y ver que fallan pruebas) no se hizo para QA-32. El 404 real de AniList solo se verificó con el `fetch` simulado; lo comprobó el Lead contra la API real.
+
+## Ronda 16 · QA-33: filtro por géneros (contrato C-16)
+
+**Base:** `feat/qa-tests` con `main` fusionado (`0f511cb`: BACK-28 y FRONT-27). **Archivos:** `server/tests/search.genres.routes.test.js` (nuevo, 28), `server/tests/anilist.genres.test.js` (nuevo, 10), `server/tests/anilist.test.js` (una prueba actualizada), `client/tests/genreFilter.test.jsx` (nuevo, 25), `e2e/tests/genre-filter.spec.js` (nuevo, 3 × 2 viewports).
+
+**Prueba rota actualizada** (`anilist.test.js`, «el texto del usuario va solo en variables…»): ahora espera `variables` = `{ page, q, genres: null, sort: ['SEARCH_MATCH'] }`. Sigue verificando lo mismo: el texto del usuario (con comillas, llaves y `$`) no aparece en la consulta. Además comprueba `genre_in: $genres` y `sort: $sort`, y que `SEARCH_MATCH` no está escrito en el texto.
+
+**Servidor: validación** (`GET /api/anime/search`, con la ruta real):
+- Sin `q` ni `genres` (también `genres=` vacío o solo espacios) → 400, motivo `validation.search.required` en `fields.q`.
+- Género desconocido, `Hentai`, más de 3, repetidos (también `action,ACTION`), vacío en la lista (`Action,`) o parámetro repetido → 400, motivo `validation.search.genres` en `fields.genres`. No llega a llamar al proveedor.
+- Mayúsculas normalizadas al nombre exacto (`action,SCI-FI,slice of life` → `Action`, `Sci-Fi`, `Slice of Life`). Los 18 géneros de la lista son válidos.
+- Solo géneros, sin texto → 200 y `search('', 1, ['Action'])`. Solo texto → `search(q, page)` sin tercer argumento, como antes.
+
+**Servidor: AniList** (`fetch` simulado y reloj que avanza):
+- Solo géneros: `q` null, `genres` ordenados, `sort: ['POPULARITY_DESC']`. Con texto: `SEARCH_MATCH`. Texto y géneros: los dos. Array vacío = `genres` null.
+- La consulta es la misma con y sin géneros, con `$genres: [String]` y `$sort: [MediaSort]`. Un nombre como «Slice of Life» nunca aparece literal en la consulta.
+- Caché: `Drama,Action` y `Action,Drama` comparten entrada (una sola petición). Otro conjunto, otra página u otro texto sí piden. `Bebop` y `bebop` comparten.
+
+**Servidor: fixture y proveedores** (ruta real):
+- Lógica Y: `Action` → 1, 21, 5114; `Action,Adventure` → 21, 5114; `Action,Drama` → 5114; `Mecha` → vacío. `q` + género filtra los dos.
+- Misma forma de respuesta (`items` y `pagination`).
+- `jikan` con géneros → **501** `search.genresUnavailable` por HTTP (con `es` y `en`); `jikan` sin géneros sigue funcionando. `rapidapi` con géneros → 501 y ninguna petición a la red.
+
+**Servidor: cupo de visitante:** sin sesión, 60 búsquedas por géneros dan 200 y la 61.ª da 429 `limit.catalog`. La búsqueda por texto de la misma IP también da 429, es decir, comparten el cupo.
+
+**Cliente** (`genreFilter.test.jsx`, idioma `es`):
+- `lib/genres`: 18 géneros sin Hentai, máximo 3; `parseGenres` (mayúsculas, repetidos, desconocidos, máximo 3); `searchPath` (cada parámetro solo si tiene valor, comas literales).
+- Panel: el icono es un `button` con nombre y `aria-expanded`; al abrirlo aparecen los 18 chips con `aria-pressed` y `aria-controls` apuntando al panel. Con 3 elegidos los demás quedan deshabilitados y sale «Máximo 3 géneros».
+- Contador visible y texto oculto («Géneros elegidos: N») enlazado con `aria-describedby`.
+- Escape cierra el panel y el foco vuelve al icono; Escape desde el campo de texto también lo cierra. Clic fuera cierra y devuelve el foco. Limpiar vacía la selección sin cerrar.
+- Ver resultados navega a `?generos=Action,Drama` y cierra el panel; al aplicar, el foco vuelve al icono. Solo géneros → `?generos=Mecha`; texto + géneros → `?q=bebop&generos=Action`. Sin texto ni géneros → «Escribe el nombre de un anime», sin navegar.
+- `SearchPage`: pide `/anime/search?genres=Action,Drama&page=1` (sin `q`) y `q` + `genres` cuando hay los dos. Subtítulos «Animes de Action + Drama» y «Resultados para «bebop» en Action». Chips activos en su lista, × con enlace a la URL sin ese género (conserva el texto). URL con `Foo,action,Action,Hentai` → solo `Action` (saneado). Más de 3 → los 3 primeros. 501 → `role="alert"` con el aviso y sin «Reintentar». Sin `q` ni géneros → no llama al catálogo.
+
+**E2E** (`fixture`, 375 y 1280 px):
+- Visitante: abre el icono, elige Action sin texto y pulsa Ver resultados → URL `?generos=Action` y 3 animes (1, 21, 5114). Añade Drama → `Action,Drama` y 1 anime (5114). Quitar el chip Drama con su × → vuelve a 3.
+- Action + Adventure → 2 animes (sin el 1).
+- Con el panel abierto no hay scroll horizontal; a 375 px el panel cabe dentro de la pantalla.
+
+**Resultados:**
+- `server: npm test`: **797/797**, 41 archivos (759 de la base + 28 + 10).
+- `client: npx vitest run`: **358/358**, 21 archivos (333 + 25). `npm run lint`: sin avisos. `npm run build`: correcto.
+- `e2e: npx playwright test`: **98/98** (92 + 6).
+
+**Hallazgos:** ninguno en producción. Todo lo que pide C-16 se cumple en las pruebas.
+
+**Sin verificar aquí:** la consulta contra AniList real (`genre_in` con `$genres` y `sort` con `$sort`), que solo se probó con `fetch` simulado. No se hizo la comprobación de mutación. No se probó en Safari.
