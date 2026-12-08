@@ -558,3 +558,25 @@ Fecha: 2026-12-08 · Rama: `feat/frontend` (`git merge main`). Plan: `.agents/PL
 🧪 **Verificado:** lint 0, build, `vitest run` 324/324. En Chromium sobre el build, API simulada, 375 y 1280 px, claro y oscuro: ok (6 tarjetas, sin scroll horizontal de la página), needsList, error 502, 501 (sin sección), carga (4 esqueletos) y visitante (0 peticiones `/me/*`, sin sección).
 
 ⚠️ **Notas:** no probado contra el back real de BACK-27 ni en Safari/iPhone. En móvil la sección sale después de «Últimas noticias» y antes de las pestañas (el orden móvil de `.home` ya intercalaba las noticias tras el buscador; no lo toqué). El reporte va en `dev-front.md` (el archivo que ya existía), no en `front.md`.
+
+---
+
+# Ronda 16
+
+Fecha: 2026-12-08 · Rama: `feat/frontend` (`git merge main` @ `03182c5`). Plan: `.agents/PLAN-R16.md` (C-16, «Front»).
+
+## FRONT-27: filtro por géneros en la búsqueda
+
+- ✅ **`lib/genres.js`** (nuevo): `GENRES` (los 18 de C-16, en inglés), `MAX_GENRES = 3`, `parseGenres(valor)` (nombres exactos, sin mayúsculas/repetidos/desconocidos, máx. 3) y `searchPath(q, géneros)` (`/buscar?q=…&generos=A,B`, cada parámetro solo si tiene valor, comas literales).
+- ✅ **`SearchBar`** (props nuevas `initialGenres`): botón-icono de «sliders» (SVG en línea, 44×44, en píldora) entre el campo y «Buscar». Panel en línea debajo de la barra (ancho completo) con chips, aviso, «Limpiar» y «Ver resultados». Se cierra con Escape (desde cualquier control de la barra), clic fuera o al aplicar; el foco vuelve al icono (tras el clic fuera, solo si no se pulsó otro control; tras aplicar, el icono de la página nueva recibe el foco con `location.state.focusFilter`). «Buscar» también aplica los géneros elegidos, y se puede buscar solo por géneros; sin texto ni géneros sigue saliendo `search.required`. Las sugerencias por texto no cambian y abrir el panel cierra su lista.
+- ✅ **`SearchPage`**: lee `q` y `generos` (los desconocidos o repetidos se descartan sin error, máx. 3), chips activos con × (enlace que quita ese género, `replace`), subtítulo según el caso y `CatalogResults` con `/anime/search?q=&genres=` (cada parámetro solo si tiene valor). `CatalogResults` ganó la prop opcional `unavailableText`: con 501 muestra ese aviso (sin «Reintentar»).
+- **i18n** (es y en, mismas claves): `search.{filter,filterCount,genres,genresMax,genresClear,genresApply,activeGenres,removeGenre,resultsForWithGenres,animesOf,noResultsGenres,genresUnavailable}`. **CSS:** `styles/catalog.css` (`.search-filter-btn`, `.search-filter-count`, `.genre-panel`, `.genre-chip`, `.active-genres`, `.active-genre`).
+
+**Para el E2E / pruebas** (nombres en es / en):
+- Icono: `button` «Filtrar por género» / «Filter by genre», con `aria-expanded` y `aria-controls` (el id del panel, solo con el panel abierto). Contador: `.search-filter-count` (aria-hidden; el botón lleva `aria-describedby` a un texto oculto «Géneros elegidos: N» / «Selected genres: N»).
+- Panel: `group` «Géneros» / «Genres» (`.genre-panel`). Chips: `button` con el nombre del género (`Action`…), `aria-pressed`; al llegar a 3 los demás quedan `disabled` y `role="status"` dice «Máximo 3 géneros» / «Up to 3 genres». Botones «Limpiar» / «Clear» y «Ver resultados» / «Show results».
+- `/buscar`: lista «Géneros activos» / «Active genres» con items `.active-genre`; cada × es un enlace «Quitar el género Action» / «Remove genre Action». Subtítulos: «Resultados para «x»», «Animes de Action + Drama», «Resultados para «x» en Action» / «Results for “x” in Action», «Anime in Action + Drama». Vacío: «Sin resultados» + «Ningún anime reúne todos esos géneros. Prueba con menos.». 501: `role="alert"` «El filtro por género no está disponible ahora.» / «Genre filtering isn’t available right now.».
+
+🧪 **Verificado:** lint 0, build, `vitest run` 333/333. En Chromium sobre el build con la API simulada, 375 y 1280 px, claro y oscuro: abrir/cerrar, 3 elegidos (15 deshabilitados, aviso, contador), Escape y clic fuera (foco en el icono), aplicar → `/buscar?generos=Action,Drama,Comedy` con foco en el icono, petición `/anime/search?genres=Action,Drama,Comedy&page=1`, quitar × → URL sin ese género, 501, URL con géneros inválidos saneada, `q` + género. Sin scroll horizontal a 375 px.
+
+⚠️ **No verificado:** contra el back real de BACK-28, Safari/iPhone, E2E. Arreglé de paso un fallo visto en pruebas: el chip elegido con el ratón encima se quedaba con el texto del color del fondo (el `:hover` ganaba al estado elegido).
