@@ -610,6 +610,61 @@
   opacity: 0.7;
 }
 
+/* La lista que se abre: en Chrome/Edge recientes se dibuja con el estilo de la página.
+   Safari (iOS) y los navegadores sin soporte siguen con su selector nativo. */
+@supports (appearance: base-select) {
+  .entry-row select,
+  .share-create select {
+    appearance: base-select;
+    min-width: 10.5rem; /* base-select se ajusta al texto: ancho fijo para que no salte entre opciones */
+  }
+
+  .entry-row select::picker-icon,
+  .share-create select::picker-icon {
+    display: none; /* ya dibujamos la flecha */
+  }
+
+  .entry-row select::picker(select),
+  .share-create select::picker(select) {
+    appearance: base-select;
+    margin-top: 6px;
+    padding: 0.35rem;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface-solid);
+    color: var(--text);
+    box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.45);
+  }
+
+  .entry-row select option,
+  .share-create select option {
+    padding: 0.5rem 0.9rem;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .entry-row select option::checkmark,
+  .share-create select option::checkmark {
+    display: none;
+  }
+
+  .entry-row select option:hover,
+  .entry-row select option:focus-visible,
+  .share-create select option:hover,
+  .share-create select option:focus-visible {
+    background: rgb(225 29 72 / 0.12);
+    color: var(--accent-text);
+    outline: none;
+  }
+
+  .entry-row select option:checked,
+  .share-create select option:checked {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
 .episode-counter {
   display: flex;
   align-items: center;
