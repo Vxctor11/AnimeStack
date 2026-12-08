@@ -85,3 +85,16 @@ Orden: BACK-27 y FRONT-26 en paralelo, programando contra el contrato. QA-32 emp
 ## 3. Terminado
 
 `server: npm test`, `client: npm run lint && npm run build && npx vitest run` y `e2e: npx playwright test` en verde. Reportes ✅ / 🧪 / ⚠️ en `.agents/reports/<agente>.md`. Nadie hace merge ni push a `main`.
+
+## 4. Cierre (2026-12-08)
+
+- BACK-27 `653d22e`, FRONT-26 `f0eb762`, QA-32 `3ff02f4`, integrados en `main`.
+- **Fix del Lead `c7b48fa`.** Probado contra AniList real: si un id del lote no existe, AniList responde **HTTP 404** y pone en `null` **todos** los alias. Ahora el lote se parte en mitades hasta aislar ese id, que se guarda como `[]` durante 24 h. Con 3 semillas reales la consulta tarda ~350 ms y trae 10 recomendaciones por semilla.
+- **Desviaciones aceptadas:**
+  - `needsList` no lleva `generatedAt`.
+  - `status` no va en el resumen, igual que siempre.
+  - Las semillas sin nota solo salen de entradas con `score` nulo.
+  - Si el resultado guardado está vencido y AniList falla, se entrega el vencido en lugar de un 502.
+  - En móvil la sección va después de «Últimas noticias».
+  - Hay un texto para `items: []` sin `reason`.
+- 🧪 server 759/759 · client 333/333 · e2e 92/92.
