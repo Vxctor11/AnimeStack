@@ -1,9 +1,9 @@
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import CatalogResults from '../components/CatalogResults.jsx'
 import { EmptyState } from '../components/Feedback.jsx'
 import SearchBar from '../components/SearchBar.jsx'
 import { useT } from '../context/LanguageContext.jsx'
-import { parseGenres, searchPath } from '../lib/genres.js'
+import { parseGenres } from '../lib/genres.js'
 
 export default function SearchPage() {
   const t = useT()
@@ -25,21 +25,9 @@ export default function SearchPage() {
   return (
     <section className="page">
       <h1>{t('search.title')}</h1>
-      <SearchBar key={`${q}|${genresKey}`} initialQuery={q} initialGenres={genres} />
+      <SearchBar key={q} initialQuery={q} />
       {q || hasGenres ? (
         <>
-          {hasGenres && (
-            <ul className="active-genres" aria-label={t('search.activeGenres')}>
-              {genres.map((genre) => (
-                <li key={genre} className="active-genre">
-                  <span>{genre}</span>
-                  <Link to={searchPath(q, genres.filter((g) => g !== genre))} aria-label={t('search.removeGenre', { genre })} replace>
-                    <span aria-hidden="true">×</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
           <p className="muted">{subtitle}</p>
           <CatalogResults
             key={`${q}|${genresKey}`}

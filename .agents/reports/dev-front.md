@@ -580,3 +580,19 @@ Fecha: 2026-12-08 · Rama: `feat/frontend` (`git merge main` @ `03182c5`). Plan:
 🧪 **Verificado:** lint 0, build, `vitest run` 333/333. En Chromium sobre el build con la API simulada, 375 y 1280 px, claro y oscuro: abrir/cerrar, 3 elegidos (15 deshabilitados, aviso, contador), Escape y clic fuera (foco en el icono), aplicar → `/buscar?generos=Action,Drama,Comedy` con foco en el icono, petición `/anime/search?genres=Action,Drama,Comedy&page=1`, quitar × → URL sin ese género, 501, URL con géneros inválidos saneada, `q` + género. Sin scroll horizontal a 375 px.
 
 ⚠️ **No verificado:** contra el back real de BACK-28, Safari/iPhone, E2E. Arreglé de paso un fallo visto en pruebas: el chip elegido con el ratón encima se quedaba con el texto del color del fondo (el `:hover` ganaba al estado elegido).
+
+---
+
+## FRONT-28: fila de chips de género (reemplaza el icono con panel de FRONT-27)
+
+Rama `feat/frontend` (`git merge main` @ `1becea1`). Contrato: `.agents/PLAN-R16.md` §5.
+
+- ✅ **Quitado:** de `SearchBar`, el icono, el panel, el contador, «Limpiar» y «Ver resultados» (y el estado y el foco que los acompañaban); de `SearchPage`, la lista de géneros activos con ×; del CSS, todo el panel (incluido el ajuste `4abb907`); de es/en, `search.{filter,filterCount,genresClear,genresApply,activeGenres,removeGenre}`.
+- ✅ **`components/GenreChips.jsx`** (nuevo), pintado por `SearchBar` al final de su `<form>` (así sale en la portada y en `/buscar`, con el orden móvil de la portada intacto). El estado vive en la URL: lee `q` y `generos`; un toque en un género lo quita o lo agrega y navega a `/buscar?q=…&generos=…` (máx. 3, lógica Y; quitar el último con `q` → `/buscar?q=…`, sin `q` → `/buscar`). «Todos» está `aria-pressed` sin géneros y los quita todos. Con 3, los demás `disabled` y `role="status"` «Máximo 3 géneros» (el sitio se reserva, no salta el diseño).
+- **Fila:** una línea con `overflow-x: auto`, `scroll-snap`, sin barra de scroll, degradados en el borde con más contenido (`--bg`) y, desde 720 px, flechas ‹ › (`aria-hidden`, `tabindex=-1`) solo si hay desbordamiento por ese lado. En móvil llega al borde de la pantalla (margen negativo del contenedor). Al montar, el chip elegido se pone a la vista con `scrollIntoView({ inline: 'nearest', block: 'nearest' })`. «Todos» activo: `--text` sobre `--bg`; elegido: acento.
+- `SearchBar` conserva los géneros de la URL al buscar un texto (`/buscar?q=naruto&generos=Action`); con géneros y sin texto, «Buscar» también busca. `SearchPage` ahora usa `key={q}` en la barra para que la fila no pierda su desplazamiento al cambiar de género.
+- **i18n:** `search.genresAll` («Todos» / «All»); se reutilizan `search.genres` (etiqueta del grupo) y `search.genresMax`.
+
+🧪 **Verificado:** lint 0, build. En Chromium sobre el build (API simulada), claro y oscuro, 375 y 1280 px: «Todos» activo al inicio, 19 botones en el grupo, toque → URL correcta y petición `genres=…`, 3 elegidos (15 deshabilitados + status), quitar uno, «Todos» → `/buscar` con su estado vacío, `q` conservado al quitar el último, el elegido se desplaza a la vista al montar (p. ej. Thriller a 375 px), la fila conserva su desplazamiento al cambiar de género, degradados y flechas (solo a 1280 px, aparecen/desaparecen según el borde), sin scroll horizontal de la página en ningún caso.
+
+⚠️ **`vitest run`:** 343 pasan y fallan 15, todas de `tests/genreFilter.test.jsx` (12 de «SearchBar: panel de géneros»: icono, abrir, elegir/quitar, máximo 3, contador, Escape, clic fuera, Limpiar, Ver resultados, solo géneros, texto + géneros y Escape desde el campo; y 3 de «SearchPage: chips activos, subtítulos y 501»: chips activos con ×, quitar con ×, quitar el último). Las de `lib/genres` y el resto de «SearchPage» (subtítulos, 501) siguen en verde. No las toqué (QA-34). No verificado: back real, Safari/iPhone, E2E.
