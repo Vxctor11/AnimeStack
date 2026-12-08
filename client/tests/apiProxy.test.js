@@ -266,3 +266,51 @@ describe('errores: 502 en JSON, sin detalles del fallo', () => {
     expect((await res.json()).error).toBe('El servidor no responde ahora mismo. Prueba de nuevo en un momento.')
   })
 })
+
+// C-14 (BACK-26): la IP del visitante firmada para el back. Las dos cabeceras x-animestack-* que
+// manda el navegador se descartan siempre; el Worker pone las suyas solo con PROXY_SECRET y con
+// CF-Connecting-IP.
+describe('C-14: IP firmada para el back', () => {
+  const CLIENT = 'x-animestack-client-ip'
+  const SECRET_H = 'x-animestack-proxy-secret'
+
+  it('las cabeceras x-animestack-* del navegador se descartan aunque no haya secreto', () => {
+    const h = buildUpstreamHeaders(new Headers({ [CLIENT]: '1.2.3.4', [SECRET_H]: 'lo-que-sea', 'x-custom': 'ok' }), {})
+    expect(h.has(CLIENT)).toBe(false)
+    expect(h.has(SECRET_H)).toBe(false)
+    expect(h.get('x-custom')).toBe('ok')
+  })
+
+  it('con env.PROXY_SECRET y CF-Connecting-IP salen las dos cabeceras: la IP y el secreto del Worker', () => {
+    const h = buildUpstreamHeaders(
+      new Headers({ 'cf-connecting-ip': '203.0.113.9', [CLIENT]: '1.2.3.4', [SECRET_H]: 'falso' }),
+      { PROXY_SECRET: 'secreto-del-worker' },
+    )
+    expect(h.get(CLIENT)).toBe('203.0.113.9')
+    expect(h.get(SECRET_H)).toBe('secreto-del-worker')
+  })
+
+  it('sin secreto en env no sale ninguna de las dos, aunque haya CF-Connecting-IP', () => {
+    const h = buildUpstreamHeaders(new Headers({ 'cf-connecting-ip': '203.0.113.9' }), {})
+    expect(h.has(CLIENT)).toBe(false)
+    expect(h.has(SECRET_H)).toBe(false)
+  })
+
+  it('con secreto pero sin CF-Connecting-IP no sale ninguna, ni la que pudo mandar el navegador', () => {
+    const h = buildUpstreamHeaders(new Headers({ [CLIENT]: '1.2.3.4' }), { PROXY_SECRET: 'secreto-del-worker' })
+    expect(h.has(CLIENT)).toBe(false)
+    expect(h.has(SECRET_H)).toBe(false)
+  })
+
+  it('llega así al backend: fetch recibe la IP firmada y ninguna cabecera falsa', async () => {
+    const f = fakeFetch(ok())
+    await proxyRequest(
+      new Request(`${SITE}/api/auth/login`, { method: 'POST', body: '{}', headers: { [CLIENT]: '1.2.3.4', [SECRET_H]: 'falso', 'cf-connecting-ip': '203.0.113.9' } }),
+      { PROXY_SECRET: 'secreto-del-worker' },
+      f,
+    )
+    const headers = firstCall(f)[1].headers
+    expect(headers.get(CLIENT)).toBe('203.0.113.9')
+    expect(headers.get(SECRET_H)).toBe('secreto-del-worker')
+  })
+})
