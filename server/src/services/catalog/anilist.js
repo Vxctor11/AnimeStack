@@ -193,15 +193,11 @@ export function createAniListProvider({ fetchImpl, sleep, now } = {}) {
   });
 
   // Una consulta fija con sus variables. Los errores GraphQL vienen en el cuerpo: «Not Found» es 404.
-  async function query(text, variables, { partial = false } = {}) {
+  async function query(text, variables) {
     const json = await request('', { method: 'POST', body: { query: text, variables } });
     if (Array.isArray(json?.errors) && json.errors.length) {
-      const isNotFound = (e) => e?.status === 404 || /not found/i.test(String(e?.message));
-      // En un lote, un id desconocido llega como alias null + error «Not Found»: se tolera.
-      if (!(partial && json.data && json.errors.every(isNotFound))) {
-        const notFound = json.errors.some(isNotFound);
-        throw new HttpError(notFound ? 404 : 502, notFound ? 'catalog.notFound' : 'catalog.unavailable');
-      }
+      const notFound = json.errors.some((e) => e?.status === 404 || /not found/i.test(String(e?.message)));
+      throw new HttpError(notFound ? 404 : 502, notFound ? 'catalog.notFound' : 'catalog.unavailable');
     }
     if (!json?.data) throw new HttpError(502, 'catalog.unavailable');
     return json.data;
@@ -247,16 +243,30 @@ export function createAniListProvider({ fetchImpl, sleep, now } = {}) {
         if (cached) result.set(id, cached);
         else missing.push(id);
       }
-      for (let i = 0; i < missing.length; i += REC_BATCH) {
-        const chunk = missing.slice(i, i + REC_BATCH);
+      // Si un id del lote no existe en AniList, la respuesta es 404 y TODOS los alias vienen null:
+      // se parte el lote en mitades hasta aislarlo. El id desconocido se guarda como [] (24 h).
+      const load = async (chunk) => {
         const variables = Object.fromEntries(chunk.map((id, n) => [`id${n}`, id]));
-        const data = await query(recommendationsQuery(chunk.length), variables, { partial: true });
+        let data;
+        try {
+          data = await query(recommendationsQuery(chunk.length), variables);
+        } catch (err) {
+          if (err?.status !== 404) throw err;
+          if (chunk.length === 1) data = {};
+          else {
+            const half = Math.ceil(chunk.length / 2);
+            await load(chunk.slice(0, half));
+            await load(chunk.slice(half));
+            return;
+          }
+        }
         chunk.forEach((id, n) => {
           const recs = toRecommendations(data[`m${n}`]);
           cache.set(`rec:${id}`, recs, REC_TTL);
           result.set(id, recs);
         });
-      }
+      };
+      for (let i = 0; i < missing.length; i += REC_BATCH) await load(missing.slice(i, i + REC_BATCH));
       return result;
     },
     clearCache: () => cache.clear(),
