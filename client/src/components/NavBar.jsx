@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+import { savePreferences } from '../api/preferences.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useT } from '../context/LanguageContext.jsx'
 import LanguageSelector from './LanguageSelector.jsx'
@@ -8,7 +9,7 @@ import UserAvatar from './UserAvatar.jsx'
 import { isOpenPath } from '../lib/redirect.js'
 
 export default function NavBar() {
-  const { user, logout } = useAuth()
+  const { user, logout, updateUser } = useAuth()
   const t = useT()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
@@ -40,9 +41,18 @@ export default function NavBar() {
 
   const menuClass = menuOpen ? 'nav-links nav-menu open' : 'nav-links nav-menu'
   // Idioma y tema, juntos en los dos menús.
+  // Con sesión, el idioma también se guarda en la cuenta (para los correos, C-12).
+  // Si falla no se avisa ni se deshace: se vuelve a guardar en el próximo login.
+  function saveLanguage(lang) {
+    if (!user) return
+    const id = user.id
+    savePreferences({ lang })
+      .then((data) => updateUser((prev) => (prev?.id === id ? data.user : prev)))
+      .catch(() => {})
+  }
   const preferences = (
     <div className="nav-prefs">
-      <LanguageSelector />
+      <LanguageSelector onChange={saveLanguage} />
       <ThemeToggle />
     </div>
   )

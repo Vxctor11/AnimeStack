@@ -135,3 +135,25 @@
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
+
+/* ---------- Avisos por correo ---------- */
+.check-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+
+.check-field input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.settings-status {
+  min-height: 1.25em;
+  margin: 0.5rem 0 0;
+}
