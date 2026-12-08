@@ -385,3 +385,27 @@ Rama `feat/backend` con `main` @ `d10106c`. Sin dependencias nuevas ni cambios d
 - Lo pone el usuario: el mismo valor en el secret `PROXY_SECRET` del Worker y en `PROXY_SECRET` de Render. Primero Render (el back ignora las cabeceras si no hay secreto), después el Worker; en cualquier orden no rompe nada.
 - Netlify no trae el secreto: sigue con `req.ip` como hoy. `TRUST_PROXY` se queda en 2.
 - Tras el deploy: el `pk` de `RateLimit-Policy` debe ser estable entre peticiones desde la misma IP al entrar por el Worker.
+
+---
+
+# BACK-27: «Te puede gustar» (ronda 15, C-15)
+
+Rama `feat/backend` con `main` @ `2d78dbf`. Sin dependencias nuevas ni cambios de esquema. Sin push. (El Lead pidió `back.md`; lo dejé aquí, en `dev-back.md`, donde están los reportes anteriores.)
+
+**✅ Hecho**
+- `anilist.js`: `recommendations(malIds)` → `Map<malId, [{ rating, anime }]>`. Una consulta por lote de hasta 10 semillas, con alias fijos `m0…m9` y los ids enteros solo en `variables`. Descarta `isAdult`, sin `idMal` y `rating <= 0`. Un id que AniList no conoce llega como alias `null` + «Not Found» y se tolera (semilla sin recomendaciones). Caché por semilla de 24 h compartida entre usuarios: las que ya están no se piden. Usa la cola y los reintentos de siempre; cualquier otro error → 502 `catalog.unavailable`.
+- `fixture.js`: recomendaciones fijas y un `EXTRA` de animes que solo aparecen como recomendación (con ficha, pero no en temporada/top/búsqueda, para no alterar el E2E actual).
+- `services/recommendations.js`: semillas, favoritos, puntos, desempates, `because` (hasta 2), 12 items, `needsList` (sin llamar al catálogo), caché de resultado de 6 h por usuario con la huella de la lista en la clave, y `clearRecommendationCaches(provider)` para las pruebas.
+- `routes/recommendations.js`, montada en `/api/me/recommendations`: 401 sin sesión, 501 `recommendations.unavailable` si el proveedor no tiene el método (jikan, rapidapi), 502 si falla AniList.
+- `cache.js`: `peek`, `set` y `clear` nuevos (no cambian el comportamiento anterior). i18n es/en: `recommendations.unavailable`.
+
+**🧪 Verificado**
+- `npm test` 692/692, `oxlint` sin avisos.
+- Pruebas temporales (borradas): con `fetch` simulado, el texto de la consulta, los ids solo en `variables`, el descarte de adultos/sin idMal/rating 0, el alias null y que la segunda llamada no hace `fetch`. Con la ruta y el fixture: 401, `needsList` sin llamar al proveedor, exclusión de lo que ya está en la lista y del adulto, orden, caché del resultado, recálculo al cambiar una nota, 501, 502 y semillas sin nota.
+
+**⚠️ Notas y desviaciones**
+- `needsList` responde exactamente `{ items: [], seeds: 0, reason }`, sin `generatedAt` (el contrato no lo lista ahí).
+- El resumen que devuelve `toAnimeSummary` no incluye `status` (nunca lo tuvo); las recomendaciones son ese resumen + `genres`, como el resto del catálogo.
+- «Sin nota» para completar semillas es `score IS NULL` con `watched`/`watching`; una entrada con nota < 7 no es semilla.
+- Si hay un valor vencido en la caché del resultado y AniList falla, `getOrLoad` entrega el vencido (comportamiento de `cache.js`) en vez de un 502; la clave lleva la huella de la lista, así que solo ocurre con la lista sin cambios pasadas 6 h.
+- Una semilla cuyo lote falla no deja nada en caché; el 502 se reintenta en la próxima petición.

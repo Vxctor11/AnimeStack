@@ -82,6 +82,7 @@ export const en = {
   'share.limit': 'You already have {max} active links. Revoke one to create another.',
   'share.publicNotFound': 'This link does not exist or is no longer available',
 
+  'recommendations.unavailable': 'Recommendations are not available with this catalog',
   'catalog.unavailable': "The anime catalog isn't responding right now. Try again in a moment.",
   'catalog.notFound': "We couldn't find that anime",
   'catalog.quota': 'The monthly quota of the anime catalog is used up. Try again later.',

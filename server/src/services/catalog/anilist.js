@@ -9,6 +9,9 @@ import { TTL } from './ttl.js';
 
 const MAX_TTL = Math.max(...Object.values(TTL));
 const PER_PAGE = 24;
+const REC_TTL = 24 * 60 * 60 * 1000; // recomendaciones por semilla: 24 h, compartidas entre usuarios
+const REC_BATCH = 10; // semillas por consulta
+const REC_PER_SEED = 10;
 
 // Mismos textos que muestran los otros proveedores.
 const TYPES = { TV: 'TV', TV_SHORT: 'TV', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA', SPECIAL: 'Special', MUSIC: 'Music' };
@@ -70,6 +73,50 @@ const DETAIL_QUERY = `query ($id: Int) {
   Media(idMal: $id, ${LIST_ARGS}) {${DETAIL_FIELDS}
   }
 }`;
+
+// Recomendaciones de usuarios de AniList para varias semillas en una sola consulta: un alias fijo por
+// semilla (m0…m9) y los ids solo en `variables`. El texto depende solo de cuántas semillas hay.
+const REC_FIELDS = `
+    idMal
+    recommendations(sort: RATING_DESC, perPage: ${REC_PER_SEED}) {
+      nodes {
+        rating
+        mediaRecommendation {
+          idMal
+          isAdult
+          title { romaji english }
+          coverImage { large }
+          format
+          episodes
+          averageScore
+          seasonYear
+          startDate { year }
+          status
+          genres
+        }
+      }
+    }`;
+const recQueries = [];
+function recommendationsQuery(count) {
+  const vars = Array.from({ length: count }, (_, i) => `$id${i}: Int`).join(', ');
+  const aliases = Array.from({ length: count }, (_, i) => `  m${i}: Media(idMal: $id${i}, type: ANIME) {${REC_FIELDS}
+  }`);
+  recQueries[count] ??= `query (${vars}) {\n${aliases.join('\n')}\n}`;
+  return recQueries[count];
+}
+
+// Nodos de recomendación → [{ rating, anime }], sin adultos, sin idMal y sin votos netos positivos.
+export function toRecommendations(media) {
+  const out = [];
+  for (const node of media?.recommendations?.nodes ?? []) {
+    const m = node?.mediaRecommendation;
+    if (!m || m.isAdult === true || !Number.isInteger(m.idMal)) continue;
+    const rating = Number(node.rating);
+    if (!(rating > 0)) continue;
+    out.push({ rating, anime: { ...toAnimeSummary(m), genres: Array.isArray(m.genres) ? m.genres : [] } });
+  }
+  return out;
+}
 
 export function currentSeason(date = new Date()) {
   const seasons = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
@@ -146,11 +193,15 @@ export function createAniListProvider({ fetchImpl, sleep, now } = {}) {
   });
 
   // Una consulta fija con sus variables. Los errores GraphQL vienen en el cuerpo: «Not Found» es 404.
-  async function query(text, variables) {
+  async function query(text, variables, { partial = false } = {}) {
     const json = await request('', { method: 'POST', body: { query: text, variables } });
     if (Array.isArray(json?.errors) && json.errors.length) {
-      const notFound = json.errors.some((e) => e?.status === 404 || /not found/i.test(String(e?.message)));
-      throw new HttpError(notFound ? 404 : 502, notFound ? 'catalog.notFound' : 'catalog.unavailable');
+      const isNotFound = (e) => e?.status === 404 || /not found/i.test(String(e?.message));
+      // En un lote, un id desconocido llega como alias null + error «Not Found»: se tolera.
+      if (!(partial && json.data && json.errors.every(isNotFound))) {
+        const notFound = json.errors.some(isNotFound);
+        throw new HttpError(notFound ? 404 : 502, notFound ? 'catalog.notFound' : 'catalog.unavailable');
+      }
     }
     if (!json?.data) throw new HttpError(502, 'catalog.unavailable');
     return json.data;
@@ -185,6 +236,30 @@ export function createAniListProvider({ fetchImpl, sleep, now } = {}) {
         return toAnimeDetail(Media);
       });
     },
+    // Opcional (C-15): Map<malId, [{ rating, anime }]> con las recomendaciones de cada semilla.
+    // Una semilla en caché no se vuelve a pedir; las demás van en lotes de hasta 10 por consulta.
+    async recommendations(malIds) {
+      const ids = [...new Set(malIds)].filter(Number.isInteger);
+      const result = new Map();
+      const missing = [];
+      for (const id of ids) {
+        const cached = cache.peek(`rec:${id}`);
+        if (cached) result.set(id, cached);
+        else missing.push(id);
+      }
+      for (let i = 0; i < missing.length; i += REC_BATCH) {
+        const chunk = missing.slice(i, i + REC_BATCH);
+        const variables = Object.fromEntries(chunk.map((id, n) => [`id${n}`, id]));
+        const data = await query(recommendationsQuery(chunk.length), variables, { partial: true });
+        chunk.forEach((id, n) => {
+          const recs = toRecommendations(data[`m${n}`]);
+          cache.set(`rec:${id}`, recs, REC_TTL);
+          result.set(id, recs);
+        });
+      }
+      return result;
+    },
+    clearCache: () => cache.clear(),
     // Sin animeNews: el servicio de noticias usa el RSS de ANN filtrado por título.
   };
 }

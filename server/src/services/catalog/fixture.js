@@ -60,6 +60,35 @@ const ANIME = [
   },
 ];
 
+// Animes que solo aparecen como recomendaciones (no salen en temporada, top ni búsqueda, para no
+// cambiar lo que ya ve el E2E), pero sí tienen ficha. El 99001 es para adultos: nunca se recomienda.
+const EXTRA = [
+  { malId: 9253, title: 'Steins;Gate', titleEnglish: 'Steins;Gate', episodes: 24, score: 9.07, year: 2011, genres: ['Drama', 'Sci-Fi', 'Suspense'] },
+  { malId: 11061, title: 'Hunter x Hunter (2011)', titleEnglish: 'Hunter x Hunter', episodes: 148, score: 9.03, year: 2011, genres: ['Action', 'Adventure', 'Fantasy'] },
+  { malId: 1535, title: 'Death Note', titleEnglish: 'Death Note', episodes: 37, score: 8.62, year: 2006, genres: ['Mystery', 'Supernatural', 'Suspense'] },
+  { malId: 30, title: 'Neon Genesis Evangelion', titleEnglish: 'Neon Genesis Evangelion', episodes: 26, score: 8.36, year: 1995, genres: ['Action', 'Sci-Fi', 'Drama'] },
+  { malId: 99001, title: 'Fixture Adult', titleEnglish: null, episodes: 12, score: 7, year: 2020, genres: ['Hentai'], adult: true },
+].map((a) => ({
+  ...base,
+  ...a,
+  airing: false,
+  airingStatus: 'finished',
+  synopsis: 'Anime de prueba.',
+  status: 'Finished Airing',
+  season: 'spring',
+  rank: null,
+  scoredBy: null,
+}));
+
+// Recomendaciones fijas por semilla (C-15): [malId recomendado, votos]. Las semillas 1, 21 y 5114
+// se solapan (9253 y 11061 salen en varias); la de 1 incluye al 21, que el usuario de prueba ya
+// tiene en su lista, y al 99001 (adulto), que se descarta.
+const RECOMMENDATIONS = {
+  1: [[9253, 80], [21, 70], [1535, 40], [99001, 95]],
+  21: [[11061, 90], [9253, 60], [5114, 30]],
+  5114: [[11061, 70], [9253, 50], [30, 20]],
+};
+
 const toSummary = ({ malId, title, titleEnglish, imageUrl, type, episodes, score, year, airing, airingStatus }) => ({
   malId,
   title,
@@ -80,7 +109,7 @@ const toPage = (list, page) => ({
 });
 
 function find(malId) {
-  const anime = ANIME.find((a) => a.malId === malId);
+  const anime = [...ANIME, ...EXTRA.filter((a) => !a.adult)].find((a) => a.malId === malId);
   if (!anime) throw new HttpError(404, 'catalog.notFound');
   return { ...anime, genres: [...anime.genres] };
 }
@@ -101,6 +130,23 @@ export function createFixtureProvider() {
     async detail(malId) {
       return find(malId);
     },
+    // Recomendaciones (C-15): Map<malId, [{ rating, anime }]>. Una semilla desconocida no tiene ninguna.
+    async recommendations(malIds) {
+      const everyone = [...ANIME, ...EXTRA];
+      const result = new Map();
+      for (const id of new Set(malIds)) {
+        const recs = [];
+        for (const [recId, rating] of RECOMMENDATIONS[id] ?? []) {
+          const anime = everyone.find((a) => a.malId === recId);
+          // Igual que con AniList: sin adultos y sin votos netos positivos.
+          if (!anime || anime.adult || !(rating > 0)) continue;
+          recs.push({ rating, anime: { ...toSummary(anime), genres: [...anime.genres] } });
+        }
+        result.set(id, recs);
+      }
+      return result;
+    },
+    clearCache() {},
     // Sin noticias propias, y así tampoco se descarga el RSS de ANN para un anime.
     async animeNews(malId) {
       find(malId);

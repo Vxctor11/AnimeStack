@@ -8,6 +8,7 @@ import { listRouter } from './routes/list.js';
 import { newsRouter } from './routes/news.js';
 import { usersRouter } from './routes/users.js';
 import { friendsRouter } from './routes/friends.js';
+import { recommendationsRouter } from './routes/recommendations.js';
 import { accountRouter } from './routes/account.js';
 import { shareLinksRouter } from './routes/shareLinks.js';
 import { publicRouter } from './routes/public.js';
@@ -34,6 +35,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/anime', animeRouter);
 app.use('/api/me/list', listRouter);
+app.use('/api/me/recommendations', recommendationsRouter);
 app.use('/api/news', newsRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/friends', friendsRouter);
