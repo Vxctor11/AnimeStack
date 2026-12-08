@@ -435,3 +435,32 @@ Rama `feat/backend` con `main` @ `03182c5`. Sin dependencias nuevas ni cambios d
 - Falla 1 prueba vieja de QA, por el cambio de contrato: `anilist.test.js` «el texto del usuario va solo en variables…» espera `variables` exactamente `{ page, q }`; ahora también llevan `genres: null` y `sort`. Hay que actualizarla (QA-33); no la toqué.
 - El orden va como variable `$sort` (el texto de la consulta sigue siendo fijo) en vez de dos consultas distintas.
 - `jikan.search` lanza el 501 de forma síncrona (la ruta ya lo recoge); no he probado el 501 de jikan/rapidapi por HTTP, solo que lanzan.
+
+---
+
+# BACK-29: «Dónde verlo» en la ficha (ronda 17, C-17)
+
+Rama `feat/backend` con `main` @ `fb7b358`. Sin dependencias nuevas ni cambios de esquema. Sin push.
+
+**✅ Hecho**
+- La ficha (`GET /api/anime/:malId`) suma `streaming: [{ site, url, color }]`.
+- `http.js`: `streamingLinks(links)` aplica las reglas comunes: solo https, sin repetir el sitio (sin distinguir mayúsculas, se queda el primero), máximo 10, `site` recortado de 1 a 60 caracteres, y `color` solo si cumple `/^#[0-9a-f]{6}$/i` (si no, `null`). `streamingFromExternalLinks(links)` añade el filtro de AniList: `type === 'STREAMING'` y `isDisabled !== true`.
+- `anilist`: `externalLinks { site url type isDisabled color }` dentro de `DETAIL_FIELDS`, es decir, en la misma consulta y en la misma caché de la ficha. Sin consultas nuevas.
+- `jikan`: mapea `streaming [{ name, url }]` de `/full` con `color: null`; si no viene, `[]`. `rapidapi`: `[]`.
+- `fixture`: guarda los enlaces en formato AniList y la ficha los pasa por el mismo filtro. `externalLinks` no sale en la respuesta.
+
+**Datos del fixture** (lo que devuelve la ficha)
+- **1 Cowboy Bebop:** Crunchyroll `https://www.crunchyroll.com/series/GYQ4MW246/cowboy-bebop` `#F47521` y Netflix `https://www.netflix.com/title/80001` `#E50914`. Se descartan: «Sitio inseguro» (`http:`), «Sitio caído» (`isDisabled`) y «Official Site» (`INFO`).
+- **21 One Piece:** Crunchyroll `https://www.crunchyroll.com/series/GRMG8ZQZR/one-piece` `#F47521`.
+- **5114 y los extras de recomendaciones (9253, 11061…):** `[]`.
+
+**🧪 Verificado**
+- `oxlint` limpio. `npm test`: 796/797.
+- Comprobado con scripts (sin dejar archivos): fixture (1 → 2, 21 → 1, 5114 → `[]`, y no aparece `externalLinks`); AniList con 15 enlaces STREAMING → 10, `isDisabled`, `javascript:`, SOCIAL y color «red» (→ `null`) correctos, nombre con espacios recortado, y sin `externalLinks` → `[]`; Jikan con duplicado, `http:` y nombre vacío descartados, y sin `streaming` → `[]`.
+
+**⚠️ Prueba vieja que falla (QA)**
+- `tests/anilist.test.js` → «AniList: normalización (C-11) > detalle completo de Cowboy Bebop» compara la ficha con `toEqual` campo por campo. Ahora recibe también `streaming: []`. Es la única; hay que añadirle ese campo (y ampliar la consulta/fixture de la prueba con `externalLinks` en QA-34).
+
+**Notas**
+- `safeUrl` normaliza la URL (por ejemplo `https://n.com` → `https://n.com/`).
+- Al recortar `site` a 60 caracteres se vuelve a hacer `trim()`, así que nunca queda con un espacio al final.

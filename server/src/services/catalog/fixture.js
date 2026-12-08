@@ -2,6 +2,7 @@
 // Mismo modelo que Jikan y RapidAPI. Sin imágenes ni tráiler para que el navegador
 // tampoco salga a internet. config.js no deja usarlo en producción.
 import { HttpError } from '../../errors.js';
+import { streamingFromExternalLinks } from './http.js';
 
 const base = { imageUrl: null, type: 'TV', durationMinutes: 24, trailerYoutubeId: null };
 
@@ -22,6 +23,14 @@ const ANIME = [
     season: 'spring',
     rank: 46,
     scoredBy: 1000000,
+    externalLinks: [
+      { site: 'Crunchyroll', url: 'https://www.crunchyroll.com/series/GYQ4MW246/cowboy-bebop', type: 'STREAMING', isDisabled: false, color: '#F47521' },
+      { site: 'Netflix', url: 'https://www.netflix.com/title/80001', type: 'STREAMING', isDisabled: false, color: '#E50914' },
+      // Se descartan: no es https, está desactivado y no es de streaming.
+      { site: 'Sitio inseguro', url: 'http://example.com/bebop', type: 'STREAMING', isDisabled: false, color: null },
+      { site: 'Sitio caído', url: 'https://example.com/bebop', type: 'STREAMING', isDisabled: true, color: '#112233' },
+      { site: 'Official Site', url: 'https://example.com/info', type: 'INFO', isDisabled: false, color: null },
+    ],
   },
   {
     ...base,
@@ -39,6 +48,7 @@ const ANIME = [
     season: 'fall',
     rank: 55,
     scoredBy: 1400000,
+    externalLinks: [{ site: 'Crunchyroll', url: 'https://www.crunchyroll.com/series/GRMG8ZQZR/one-piece', type: 'STREAMING', isDisabled: false, color: '#F47521' }],
   },
   {
     ...base,
@@ -111,7 +121,9 @@ const toPage = (list, page) => ({
 function find(malId) {
   const anime = [...ANIME, ...EXTRA.filter((a) => !a.adult)].find((a) => a.malId === malId);
   if (!anime) throw new HttpError(404, 'catalog.notFound');
-  return { ...anime, genres: [...anime.genres] };
+  const { externalLinks, adult: _adult, ...detail } = anime;
+  // Con las mismas reglas que AniList (C-17): solo STREAMING, activos y https.
+  return { ...detail, genres: [...anime.genres], streaming: streamingFromExternalLinks(externalLinks) };
 }
 
 export function createFixtureProvider() {

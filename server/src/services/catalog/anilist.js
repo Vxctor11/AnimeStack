@@ -4,7 +4,7 @@
 // escribe el usuario va solo en `variables`. Sin noticias por anime: salen del RSS de ANN.
 import { HttpError } from '../../errors.js';
 import { createCache } from '../cache.js';
-import { airingStatusFrom, createHttpClient, dedupeById, safeUrl } from './http.js';
+import { airingStatusFrom, createHttpClient, dedupeById, safeUrl, streamingFromExternalLinks } from './http.js';
 import { TTL } from './ttl.js';
 
 const MAX_TTL = Math.max(...Object.values(TTL));
@@ -41,7 +41,8 @@ const DETAIL_FIELDS = `${SUMMARY_FIELDS}
   season
   duration
   rankings { rank type allTime }
-  trailer { id site }`;
+  trailer { id site }
+  externalLinks { site url type isDisabled color }`;
 
 const LIST_ARGS = 'type: ANIME, isAdult: false';
 
@@ -174,6 +175,7 @@ export function toAnimeDetail(a) {
     rank: rated?.rank ?? null,
     scoredBy: null,
     trailerYoutubeId: a.trailer?.site === 'youtube' && a.trailer.id ? String(a.trailer.id) : null,
+    streaming: streamingFromExternalLinks(a.externalLinks),
   };
 }
 
