@@ -662,9 +662,9 @@
 /* Claro: como en oscuro, degradado del rojo de acento (más fuerte arriba) sobre base opaca.
    Textos un poco más oscuros para que sigan en AA sobre el tinte. */
 :root:not([data-theme='dark']) .list-controls {
-  background: linear-gradient(rgb(225 29 72 / 0.16), rgb(225 29 72 / 0.05)), var(--surface-solid);
-  border-color: rgb(225 29 72 / 0.22);
-  --text-muted: #57545c;
+  background: linear-gradient(rgb(225 29 72 / 0.26), rgb(225 29 72 / 0.1)), var(--surface-solid);
+  border-color: rgb(225 29 72 / 0.3);
+  --text-muted: #4d4a52;
   --accent-text: #9f1239;
   --primary-text: #9f1239;
   --danger: #9f1239;
