@@ -1373,3 +1373,55 @@ Causa: la comprobación de la línea 102 se evaluaba justo al cambiar la URL, y 
 - **Prueba negativa del E2E:** «no sale correo para Beto» depende de una señal en segundo plano (la solicitud a Carla). Es determinista en la práctica (3/3 repeticiones), pero no es una garantía formal. El caso exacto está cubierto en el servidor con `whenIdle()`.
 
 **Sin verificar por QA:** Resend con clave real (el transporte `log` es el de las pruebas), y Safari.
+
+## Ronda 14 · QA-30 parte 1: pruebas unitarias de la función de Cloudflare (C-13)
+
+**Base:** `feat/qa-tests` con `main` @ `4dcd031` (lo de R14 y BACK-25) fusionado. Archivo nuevo: `client/tests/apiProxy.test.js` (entorno `node`, `fetch` simulado, sin dependencias nuevas).
+
+Cubre `client/functions/api/[[path]].js` (`proxyRequest`, `buildTarget`, `buildUpstreamHeaders`, `onRequest`):
+- **Destino:** solo `API_ORIGIN` con el mismo pathname y query; una ruta en `API_ORIGIN` se ignora; sin `env`, el origen de Render.
+- **Sin proxy abierto:** `/api`, `/no-api/x`, `/apiario/x`, `//otro-host/api/x` y `/api/../x` → 404 sin llamar a `fetch`; nunca cambia de host.
+- **Método y cuerpo:** POST JSON llega igual (`ArrayBuffer`, `content-type`); PUT, PATCH y DELETE llevan cuerpo; GET y HEAD sin cuerpo; `redirect: 'manual'` y un 302 se devuelve con su `Location`, sin seguirlo.
+- **Cabeceras de la petición:** se copian `cookie`, `content-type` y `accept-language`; se quitan `host`, `connection`, `keep-alive`, `transfer-encoding`, `upgrade`, `te`, `trailer`, `content-length`, `forwarded` y `proxy-*`; el `X-Forwarded-For` del navegador se reemplaza por `CF-Connecting-IP`; sin ella no queda ninguno; `x-forwarded-proto: https`.
+- **Respuesta:** status y cuerpo intactos; dos `Set-Cookie` llegan separadas (`getSetCookie()`); `no-store` si el back no manda `Cache-Control`, y se respeta si lo manda.
+- **Errores:** `fetch` que lanza, o `API_ORIGIN` que no es URL → 502 `{ error }` solo con esa clave, en es (sin cabecera, `es-MX`) o en (`en-US`), `Content-Language` correcto, y sin trazas ni detalles del fallo en el cuerpo.
+
+**Comprobación de la propia suite:** con la función alterada (sin el reemplazo de `X-Forwarded-For` y con `redirect: 'follow'`) fallan 2 pruebas, así que sí detectan esos cambios. La función se restauró sin diferencias.
+
+**Resultados:**
+- `client: npx vitest run`: **319/319** (19 archivos; 285 de la base + 34 nuevas).
+- `npm run lint`: sin avisos (exit 0).
+
+**Hallazgos:** ninguno en la función. Todo lo que pide C-13 se cumple.
+
+**Sin verificar aquí:** el comportamiento real de Pages (`Request`/`Response` de Workers); se cubre con el smoke E2E de la parte 2, contra la URL `*.pages.dev`.
+
+## Ronda 14 · QA-30 parte 2: smoke contra la copia de Cloudflare (Worker)
+
+**Base:** `feat/qa-tests` con `main` fusionado (Worker en `wrangler.jsonc` y `client/worker/index.js`). **URL:** `https://animestack.victorortiz928.workers.dev` (producción: TiDB detrás de Render).
+
+**Archivos:** `e2e/smoke/smoke.spec.js` (nuevo), `e2e/playwright.smoke.config.js` (nuevo; falla al arrancar si no hay `BASE_URL`), script `npm run smoke` en `e2e/package.json` y una sección en `e2e/README.md`. No entra en `npx playwright test` (la suite normal sigue sin salir a internet).
+
+**Qué comprueba** (solo lectura, sin cuentas), a 375 y 1280 px:
+- Portada: «Animes del momento» con tarjetas.
+- Ficha `/anime/52991` por enlace directo y recarga en la misma ruta (título «Frieren», tarjeta «Crea una cuenta…»).
+- `/buscar?q=frieren` con resultados.
+- `/noticias`.
+- `/amigos` y `/mi-lista` → `/login`.
+- Ruta inventada: texto «Esta página no existe», y el documento no es un 404.
+- `robots.txt`: 200, con `Disallow: /api/` y `Disallow: /anime/`.
+- Fuentes: ninguna desde otro origen, y al menos una cargada.
+- Sin scroll horizontal en las páginas comprobadas.
+- Consola: sin errores ni excepciones, salvo el 401 de `GET /api/auth/me` para visitantes.
+
+**Comprobación del filtro de la consola:** sin filtrar, la portada, la ficha, la búsqueda, noticias, `/amigos` y la ruta inventada dan 8 entradas de error, todas `401` de `/api/auth/me`. Además hay 2 avisos (`warning`), no errores: uno de Chrome sobre `powerPreference` y otro del iframe de YouTube del tráiler («No available adapters»). El filtro solo excusa el 401 de esa URL, así que no tapa otros errores.
+
+**Resultados:** `BASE_URL=https://animestack.victorortiz928.workers.dev npm run smoke`: **16/16** (8 pruebas × 2 tamaños), en 26 s. Render estaba despierto (la primera petición respondió en ~0,2 s).
+
+**Hallazgos:** ninguno. La copia de Cloudflare cumple lo que pide el smoke. El Worker sirve `/robots.txt`, `/anime/52991` y la ruta inventada, y `/api/health` responde 200 vía proxy.
+
+**Observaciones (no bloquean):**
+- La ruta inventada devuelve un estado HTTP distinto de 404 (SPA, 200). Es lo esperado con `not_found_handling: single-page-application`, pero significa que buscadores podrían indexarla. Si importa, Cloudflare puede servir un 404 real para rutas que no son de la app.
+- El smoke no prueba sesión ni escritura (decisión del Lead: el Lead ya lo hizo con `curl`).
+
+**Sin verificar aquí:** Safari, y la cookie de sesión desde el navegador en el dominio `*.workers.dev` (lo probó el Lead con `curl`).
