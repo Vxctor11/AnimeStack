@@ -217,6 +217,8 @@ export default {
   'auth.email': 'Email',
   'auth.emailInvalid': 'El email no es válido',
   'auth.password': 'Contraseña',
+  'auth.showPassword': 'Mostrar',
+  'auth.hidePassword': 'Ocultar',
   'auth.passwordHint': 'Mínimo 8 caracteres.',
   'auth.passwordShort': 'La contraseña debe tener al menos 8 caracteres',
   'auth.confirm': 'Repite la contraseña',
