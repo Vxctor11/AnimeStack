@@ -1,0 +1,22 @@
+// Front en Cloudflare Workers con archivos estáticos (ronda 14, C-13).
+// - Los archivos de client/dist se sirven sin ejecutar el Worker (gratis y sin límite).
+// - Solo /api/* pasa por el Worker, que lo reenvía a Render: el navegador ve un solo origen
+//   (la cookie de sesión es SameSite=Lax).
+// - Cualquier otra ruta (/anime/52991, /u/...) devuelve index.html y la resuelve React Router.
+// En el panel de Cloudflare: build `npm --prefix client ci && npm --prefix client run build`,
+// deploy `npx wrangler deploy`, raíz `/`.
+{
+  "name": "animestack",
+  "main": "client/worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "client/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    // Si Render le asigna otra URL al servicio, cámbiala aquí.
+    "API_ORIGIN": "https://animestack-api.onrender.com"
+  },
+  "observability": { "enabled": true }
+}

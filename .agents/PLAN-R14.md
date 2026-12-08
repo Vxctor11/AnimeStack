@@ -32,6 +32,13 @@ Requisito: el navegador sigue viendo **un solo origen** (`https://animestack.onl
   - variables `NODE_VERSION=24` y `API_ORIGIN=https://animestack-api.onrender.com`.
 - `netlify.toml` se queda mientras exista el sitio de Netlify. Se borra al final, con el OK del usuario.
 
+### Cambio (2026-12-08): Worker en lugar de Pages
+
+El panel de Cloudflare creó un **Worker** conectado al repo (Workers Builds), no un proyecto Pages. Nos quedamos con el Worker: es lo que Cloudflare recomienda ahora y tiene el mismo plan gratis (archivos estáticos sin límite y 100.000 peticiones al día al Worker).
+- `wrangler.jsonc` en la raíz: `assets.directory = client/dist`, `not_found_handling = single-page-application` y `run_worker_first = ["/api/*"]`. El Worker solo corre para `/api`. `API_ORIGIN` va en `vars`.
+- `client/worker/index.js` (`export default { fetch }`) llama a `proxyRequest` de `client/functions/api/[[path]].js`. La lógica de C-13 no cambia y las pruebas de QA-30 siguen valiendo.
+- En el panel: build `npm --prefix client ci && npm --prefix client run build`, deploy `npx wrangler deploy`, raíz `/`, variable de build `NODE_VERSION=24`.
+
 ## 2. Tareas
 
 | ID | Quién | Qué | Archivos |
