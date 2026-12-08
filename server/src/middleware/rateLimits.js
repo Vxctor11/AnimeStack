@@ -3,6 +3,9 @@ import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { config } from '../config.js';
 import { translate } from '../i18n/index.js';
 
+// IP del visitante para los cupos (C-14): la que firma el Worker, o req.ip. Ver middleware/clientIp.js.
+const byIp = (req) => ipKeyGenerator(req.clientIp ?? req.ip);
+
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
@@ -21,7 +24,7 @@ function limiter({ windowMs, limit, error, keyGenerator }) {
     legacyHeaders: false,
     skip,
     message: (req) => ({ error: translate(req.lang, error) }),
-    ...(keyGenerator && { keyGenerator }), // sin esto, el cupo es por IP
+    keyGenerator: keyGenerator ?? byIp, // sin otra clave, el cupo es por IP
   });
 }
 
@@ -55,7 +58,7 @@ export const catalogLimiter = limiter({
 const visitorLimiter = limiter({
   windowMs: HOUR,
   limit: 60,
-  keyGenerator: (req) => `ip:${ipKeyGenerator(req.ip)}`,
+  keyGenerator: (req) => `ip:${byIp(req)}`,
   error: 'limit.catalog',
 });
 

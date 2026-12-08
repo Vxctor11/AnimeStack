@@ -362,3 +362,26 @@ Con `trust proxy = n`, Express cuenta la conexión del socket como salto 0 y con
 - Con la función: cliente → función (XFF = `CF-Connecting-IP` = cliente) → Render. Cambia quién envía, no la forma: XFF = `cliente, IP de salida de la función` y el mismo socket. **`TRUST_PROXY=2` sigue dando la IP del cliente.** El valor es el número de saltos *después* del que fija el XFF, y ese número no cambia.
 - Riesgo: si Cloudflare añadiera otra entrada al XFF en el subrequest de la función hacia Render, harían falta 3. No encontré eso documentado y no lo pude comprobar desde aquí. Cómo comprobarlo tras el deploy sin cambiar nada: pedir `/api/anime/top` 60 veces como visitante desde una IP (debe dar 429 a la 61) y ver que otra IP distinta sigue en 200; si el cupo es global para todos, `req.ip` es la IP de Cloudflare y habría que subir a 3.
 - El valor lo cambia el Lead en Render, después del deploy, si hiciera falta.
+
+---
+
+# BACK-26: IP del cliente firmada por el proxy (ronda 14, C-14)
+
+Rama `feat/backend` con `main` @ `d10106c`. Sin dependencias nuevas ni cambios de esquema. Sin push.
+
+**✅ Hecho**
+- `server/src/middleware/clientIp.js` (nuevo), montado al principio de `app.js`, antes de CORS y de cualquier limitador: si `X-AnimeStack-Proxy-Secret` coincide con `config.proxySecret` (SHA-256 de ambos + `timingSafeEqual`) y `X-AnimeStack-Client-IP` pasa `net.isIP`, `req.clientIp` es esa IP; si no, `req.ip`. Borra las dos cabeceras de `req.headers` siempre.
+- `rateLimits.js`: todo cupo por IP usa `req.clientIp` con `ipKeyGenerator` (el `limiter` ahora trae `byIp` por defecto; el cupo de visitante usa `ip:<clientIp>`). Los cupos por usuario no cambian.
+- `config.js`: `proxySecret` opcional (`PROXY_SECRET`). Sin él todo funciona como antes; en producción solo hay un `console.warn`.
+- Worker (`client/functions/api/[[path]].js`): descarta siempre las dos cabeceras del navegador; con `env.PROXY_SECRET` (y `CF-Connecting-IP`) añade `X-AnimeStack-Client-IP` y `X-AnimeStack-Proxy-Secret`.
+- `server/.env.example` (`PROXY_SECRET=` comentado) y `render.yaml` (`PROXY_SECRET`, `sync: false`). El secreto no está en `wrangler.jsonc`.
+
+**🧪 Verificado**
+- `server: npm test` 676/676, `oxlint` limpio; `client: lint` y `build` bien.
+- Prueba temporal (borrada): secreto correcto (IPv4 e IPv6 → esa IP), secreto incorrecto, vacío, ausente en el back, IP inválida y cabeceras falsas sin secreto → `req.ip`, y las cabeceras nunca llegan a `req.headers`. Con límites activados: 25 IPs firmadas distintas hacen login sin 429; la misma IP 21 veces → 429 y otra IP firmada sigue en 401; con cabeceras falsas sin secreto todos comparten `req.ip` y se limitan.
+- Worker con un fetch simulado: con secreto manda las dos cabeceras con los valores del Worker (las del navegador se ignoran); sin secreto no manda ninguna.
+
+**⚠️ Notas**
+- Lo pone el usuario: el mismo valor en el secret `PROXY_SECRET` del Worker y en `PROXY_SECRET` de Render. Primero Render (el back ignora las cabeceras si no hay secreto), después el Worker; en cualquier orden no rompe nada.
+- Netlify no trae el secreto: sigue con `req.ip` como hoy. `TRUST_PROXY` se queda en 2.
+- Tras el deploy: el `pk` de `RateLimit-Policy` debe ser estable entre peticiones desde la misma IP al entrar por el Worker.
