@@ -470,10 +470,12 @@
   max-width: none;
 }
 
-/* Claro: bloque blanco con un tinte suave del acento (antes era un bloque de tinta negro) */
+/* Claro: gris suave, un poco más oscuro que el fondo, para separarlo de los bloques blancos sin usar color.
+   El rojo de texto (#be123c) sobre #e7e6e2 da ~4,9:1. */
 :root:not([data-theme='dark']) .list-controls {
-  background: linear-gradient(rgb(225 29 72 / 0.07), rgb(225 29 72 / 0.02)), var(--surface-solid);
-  border-color: rgb(225 29 72 / 0.18);
+  background: #e7e6e2;
+  --input-bg: #ffffff;
+  --skeleton-shine: #f2f1ee;
 }
 
 /* Oscuro: cristal con tinte del acento */
