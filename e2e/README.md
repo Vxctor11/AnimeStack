@@ -31,3 +31,13 @@ Playwright levanta solo:
 
 Usa puertos propios para no chocar con `npm run dev`. Cada ejecución registra un usuario único
 (`e2e_…`): no hace falta limpiar la base. Las pruebas del servidor (`server: npm test`) sí la vacían.
+
+## Smoke contra la copia desplegada (QA-30)
+
+`smoke/smoke.spec.js` es de solo lectura y no crea cuentas. No corre con `npx playwright test`: hay que pasar la URL.
+
+```
+BASE_URL=https://animestack.victorortiz928.workers.dev npm run smoke
+```
+
+Comprueba portada, ficha por enlace directo y recarga, búsqueda, noticias, redirección de `/amigos` y `/mi-lista` a `/login`, página de «no existe», `robots.txt`, fuentes del mismo origen y consola sin errores (salvo el 401 esperado de `/api/auth/me` para visitantes). Render puede tardar ~60 s en despertar; el timeout de cada prueba es de 90 s.
