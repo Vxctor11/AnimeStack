@@ -94,3 +94,20 @@ Orden: BACK-28 y FRONT-27 en paralelo, programando contra el contrato. QA-33 emp
 ## 3. Terminado
 
 `server: npm test` · `client: npm run lint && npm run build && npx vitest run` · `e2e: npx playwright test` en verde. Reportes ✅ / 🧪 / ⚠️ en `.agents/reports/<agente>.md`.
+
+## 4. Cierre (2026-12-08)
+
+Commits: BACK-28 `bf765a2`, FRONT-27 `53d6136` y QA-33 `16b9074`, integrados en `main`.
+
+Probado contra AniList real en local:
+- Sports + Romance → Blue Box, Chihayafuru…
+- `sports` en minúsculas se normaliza.
+- `naruto` + Action funciona.
+- Hentai y 4 géneros → 400.
+
+Desviaciones aceptadas:
+- El orden va como variable `$sort`; la consulta sigue siendo fija.
+- El botón «Buscar» también aplica los géneros.
+- El panel se abre en línea, no flota.
+
+🧪 server 797/797 · client 358/358 · e2e 98/98.
