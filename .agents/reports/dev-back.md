@@ -292,3 +292,41 @@ Rama `feat/backend`: commit encima de `6e04a67` (BACK-22) más el merge de `main
 **Verificado**: script propio con `fetch` simulado (consulta con variables y sin el texto del usuario, descarte sin `idMal`, normalización completa, 404, errores GraphQL, 429 con `Retry-After`, 2 s entre consultas, caché) y 5 consultas reales a AniList (búsqueda «naruto», ficha 5114, id inexistente → 404, temporada y top): todo correcto. `oxlint` sin avisos.
 
 **⚠️ Para QA**: 6 pruebas siguen en rojo en esta rama porque exigen 401 sin sesión en rutas abiertas por C-10 (QA-26 las actualiza; con C-11 también `/search` pasa a 200 de visitante). Resto de la suite: 525 pasan.
+
+---
+
+# BACK-24: avisos de amistad por correo (ronda 13, C-12)
+
+Rama `feat/backend` con `main` @ `3462ef3` y las aclaraciones del Lead. Sin dependencias nuevas. Cambio de esquema aprobado. No toqué `.env`.
+
+**✅ Hecho**
+- Esquema: `users.lang CHAR(2) NOT NULL DEFAULT 'es'` y `users.email_notifications TINYINT(1) NOT NULL DEFAULT 1`, en `schema.sql` y en `ADDED_COLUMNS`. Aplicado en `animestack_back_test`.
+- `register` guarda `lang = req.lang`. `login` lo actualiza si cambió. `publicUser` suma `lang` y `emailNotifications` (boolean).
+- `PATCH /api/me/account/preferences` (en `accountRouter`, con `accountLimiter`): zod estricto con al menos un campo. Responde 200 `{ user }` y 400 con `fields`: `_` si el cuerpo viene vacío o trae campos de más, y si no `lang` o `emailNotifications`. Solo toca `req.user.id`.
+- Correos en `services/friendMail.js`:
+  - Solicitud pendiente (201): aviso a quien la recibe, con enlace a `/amigos`.
+  - Aceptar (200), o un cruce que se acepta solo: aviso de «aceptó» a quien envió la primera, con enlace a `/u/<quien aceptó>`. En el cruce no sale el de solicitud.
+  - Cada correo va en el `users.lang` del destinatario y solo si tiene `email_notifications = 1`.
+  - `username` escapado en el HTML. Pie con «Desactívalos en tu perfil» y `/u/<destinatario>`.
+- Envío: fuera de `withTransaction`, después del commit, con `runInBackground`. Un fallo se anota con `maskEmail` y no cambia la respuesta.
+- Antispam en memoria: un correo de solicitud por pareja remitente → destinatario cada 24 h. Se reserva sin `await` previo, así que dos solicitudes simultáneas no envían dos correos. Con los avisos apagados, o si falla la lectura de la base, el intento no gasta el tope.
+- `accept` corre ahora en una transacción con `SELECT … FOR UPDATE` para saber quién envió la solicitud.
+- Transporte `log`: `[mail:log] <kind> <to> <link>`, con `kind` `friend-request` o `friend-accepted`. Sin `kind`, la línea `reset-link` no cambia.
+- La cola de segundo plano pasó a `services/background.js`. `passwordReset.js` sigue exportando `runInBackground` y `whenIdle`, con la misma firma. `maskEmail` y `escapeHtml` ahora se exportan desde `mailer.js`.
+- i18n es/en: `mail.friendRequest.*`, `mail.friendAccepted.*`, `mail.footer.{optOut,linkHint}` y `validation.preferences.{empty,lang,emailNotifications}`.
+
+**🧪 Verificado**
+- `npm test`: 639/639. Ninguna prueba vieja se rompió con la nueva forma de `publicUser`. `oxlint` sin avisos.
+- Prueba temporal (borrada, sin commitear), 7 casos:
+  - `lang` y `emailNotifications` en register, login y me.
+  - `PATCH`: 401 sin sesión, 200, no toca a otro usuario, y 5 cuerpos inválidos dan 400.
+  - Solicitud → correo en inglés a beto. Aceptar → correo en español a ana. Aceptar dos veces → 404 y sin correo.
+  - Cruce: solo «aceptó».
+  - Antispam: los avisos apagados no gastan el tope, el reenvío no repite el correo y a las 24 h vuelve a salir.
+  - Un mailer caído deja la respuesta en 201 y anota `b***@example.com`.
+  - Líneas del transporte `log`.
+
+**⚠️ Notas**
+- Para QA: `setMailer(fake)`, `whenIdle()` (de `passwordReset.js` o `background.js`), `resetFriendMailThrottle()` y `FRIEND_REQUEST_MAIL_WINDOW_MS` (de `services/friendMail.js`). Cada mensaje lleva `{ to, lang, link, kind, subject, html, text }`. Las 24 h se prueban con `vi.useFakeTimers({ toFake: ['Date'] })`.
+- El antispam vive en memoria: se reinicia con cada deploy o reinicio de Render.
+- Lead: la migración en TiDB va **antes** de desplegar el back, porque `USER_COLUMNS` ya pide las columnas nuevas.

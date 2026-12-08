@@ -1,7 +1,8 @@
 // Envío de correo con dos transportes. config.js elige cuál:
 //  - "resend": API HTTPS de Resend (fetch, sin SDK), cuando hay RESEND_API_KEY;
 //  - "log": escribe el mensaje en la consola, para desarrollo y E2E (nunca en producción).
-// Un mensaje es { to, subject, html, text, lang, link }. En las pruebas se inyecta un transporte falso con
+// Un mensaje es { to, subject, html, text, lang, link, kind } (kind: 'friend-request' | 'friend-accepted';
+// sin kind es el de recuperación). En las pruebas se inyecta un transporte falso con
 // setMailer({ send(message) { ... } }) (o una función); setMailer() sin argumento restaura el real.
 import { config } from '../config.js';
 
@@ -24,13 +25,21 @@ export function createResendTransport({ apiKey, from, fetchImpl = (...args) => f
   };
 }
 
-// Una sola línea con prefijo fijo para que el E2E la encuentre con /\[mail:log\] reset-link (\S+) (\S+)/.
+// Una sola línea con prefijo fijo para que el E2E la encuentre: `[mail:log] <tipo> <to> <link>`, con
+// tipo reset-link, friend-request o friend-accepted (/\[mail:log\] reset-link (\S+) (\S+)/).
 // Solo se usa fuera de producción: ahí el enlace (con el token) es justo lo que se quiere ver.
 export function createLogTransport({ log = (line) => console.log(line) } = {}) {
-  return async ({ to, subject, link }) => {
-    log(link ? `[mail:log] reset-link ${to} ${link}` : `[mail:log] mail ${to} ${subject}`);
+  return async ({ to, subject, link, kind }) => {
+    const type = kind ?? (link ? 'reset-link' : null);
+    log(type && link ? `[mail:log] ${type} ${to} ${link}` : `[mail:log] mail ${to} ${subject}`);
   };
 }
+
+// Para los logs: nunca el correo completo.
+export const maskEmail = (email) => String(email).replace(/^(.).*(@.*)$/, '$1***$2');
+
+export const escapeHtml = (text) =>
+  String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export function createMailer({ transport = 'log', apiKey, from, fetchImpl, log } = {}) {
   const send = transport === 'resend' ? createResendTransport({ apiKey, from, fetchImpl }) : createLogTransport({ log });

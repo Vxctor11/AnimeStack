@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS users (
   avatar            MEDIUMBLOB  NULL,
   avatar_type       VARCHAR(20) NULL,
   avatar_updated_at TIMESTAMP   NULL,
+  -- Idioma de los correos ('es' | 'en'): se guarda al registrarse, al entrar y desde el selector.
+  lang                CHAR(2)    NOT NULL DEFAULT 'es',
+  -- Avisos de amistad por correo (1 = encendidos).
+  email_notifications TINYINT(1) NOT NULL DEFAULT 1,
   created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_username (username),
   UNIQUE KEY uq_users_email (email)
