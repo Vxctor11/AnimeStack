@@ -66,7 +66,6 @@
 .my-list-item,
 .auth-card,
 .share-panel,
-.latest-news,
 .news-card,
 .friends-card,
 .profile-header,
@@ -84,7 +83,6 @@
     .my-list-item,
     .auth-card,
     .share-panel,
-    .latest-news,
     .news-card,
     .friends-card,
     .profile-header,
@@ -95,6 +93,15 @@
   ) {
   -webkit-backdrop-filter: var(--block-blur);
   backdrop-filter: var(--block-blur);
+}
+
+/* «Últimas noticias» solo es un bloque con marco en la columna de escritorio
+   (news.css le pone borde, radio y relleno desde 900 px); en móvil es una fila suelta. */
+@media (min-width: 900px) {
+  :root[data-theme='dark'] .latest-news {
+    -webkit-backdrop-filter: var(--block-blur);
+    backdrop-filter: var(--block-blur);
+  }
 }
 
 /* Transición suave al cambiar de tema */
