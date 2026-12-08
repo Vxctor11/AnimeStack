@@ -2,6 +2,17 @@ import { useT } from '../context/LanguageContext.jsx'
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
+// Colores de marca que preferimos al que trae AniList (clave: nombre del sitio en minúsculas).
+const BRAND_COLORS = {
+  'amazon prime video': '#00A8E1', // azul de Prime Video (AniList trae el naranja de Amazon)
+}
+
+function dotColor({ site, color }) {
+  const brand = BRAND_COLORS[site.trim().toLowerCase()]
+  if (brand) return brand
+  return typeof color === 'string' && HEX_COLOR.test(color) ? color : null
+}
+
 // «Dónde verlo» (C-17): plataformas de streaming de la ficha. El back ya filtra, pero aquí también
 // se exige https y un color hexadecimal válido antes de pintar nada que venga de fuera.
 export default function WhereToWatch({ streaming }) {
@@ -29,7 +40,7 @@ export default function WhereToWatch({ streaming }) {
                   <span
                     className="stream-dot"
                     aria-hidden="true"
-                    style={typeof s.color === 'string' && HEX_COLOR.test(s.color) ? { backgroundColor: s.color } : undefined}
+                    style={dotColor(s) ? { backgroundColor: dotColor(s) } : undefined}
                   />
                   <span>{s.site}</span>
                   <span className="stream-arrow" aria-hidden="true">↗</span>

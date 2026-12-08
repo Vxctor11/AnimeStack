@@ -214,3 +214,16 @@ describe('ficha: «Dónde verlo» con la ruta real (visitante)', () => {
     expect(fetchMock.mock.calls.map(([u]) => u).filter((u) => u.startsWith('/api/me/'))).toEqual([])
   })
 })
+
+describe('WhereToWatch: colores de marca propios', () => {
+  it('Amazon Prime Video usa el azul de Prime Video aunque AniList mande el naranja de Amazon', () => {
+    const { container } = renderWhere([{ site: 'Amazon Prime Video', url: 'https://www.primevideo.com/detail/x', color: '#FF9900' }])
+    const dot = container.querySelector('.stream-dot')
+    expect(dot.style.backgroundColor).toBe('rgb(0, 168, 225)')
+  })
+
+  it('los demás sitios siguen con el color de AniList', () => {
+    const { container } = renderWhere([CR])
+    expect(container.querySelector('.stream-dot').style.backgroundColor).toBe('rgb(244, 117, 33)')
+  })
+})
