@@ -1,8 +1,9 @@
-// QA-33: filtro por géneros (contrato C-16; FRONT-27). Panel de la barra (SearchBar), URL que genera,
-// página de resultados (SearchPage: chips activos, quitar con ×, subtítulos, 501) y saneado de la URL.
-// Textos siempre desde es.js; el idioma se fija en español.
+// QA-33 / QA-34: filtro por géneros (contrato C-16; FRONT-27 y FRONT-28). Desde FRONT-28 el filtro es
+// una fila de chips debajo de la barra («Todos» + 18 géneros). El estado vive en la URL: cada toque
+// navega a /buscar?q=…&generos=…. Pruebas de la fila (GenreChips), de la barra con la URL, de la página
+// de resultados (subtítulos, 501) y del saneado de la URL. Textos desde es.js; idioma fijado en español.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, waitFor, within, fireEvent } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import SearchBar from '../src/components/SearchBar.jsx'
@@ -27,26 +28,33 @@ const ANIME = (malId, title) => ({
 })
 const PAGE = (items) => ({ items, pagination: { page: 1, lastPage: 1, hasNextPage: false } })
 
-// Muestra la ruta actual para comprobar la URL que genera la barra.
+// Muestra la ruta actual (pathname y search) para comprobar la URL que generan los chips.
 function LocationProbe() {
   const loc = useLocation()
   return (
-    <output data-testid="loc" data-search={loc.search}>
+    <output data-testid="loc" data-path={loc.pathname} data-search={loc.search}>
       {loc.pathname}
       {loc.search}
     </output>
   )
 }
 
-function renderAt(path, ui = <SearchBar />) {
+// Una sola ruta: la barra y la fila leen la URL que cambia al tocar.
+function renderAt(path) {
   const user = userEvent.setup()
   render(
     <LanguageProvider>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/" element={ui} />
-          <Route path="/buscar" element={<><SearchBar /><LocationProbe /></>} />
-          <Route path="/buscar-ui" element={ui} />
+          <Route
+            path="*"
+            element={
+              <>
+                <SearchBar />
+                <LocationProbe />
+              </>
+            }
+          />
         </Routes>
       </MemoryRouter>
     </LanguageProvider>,
@@ -55,11 +63,15 @@ function renderAt(path, ui = <SearchBar />) {
 }
 
 const loc = () => screen.getByTestId('loc').getAttribute('data-search')
-const filterBtn = () => screen.getByRole('button', { name: es['search.filter'] })
-const chip = (name) => screen.getByRole('button', { name })
-const panel = () => screen.queryByRole('group', { name: es['search.genres'] })
+const locPath = () => screen.getByTestId('loc').getAttribute('data-path')
+const row = () => screen.getByRole('group', { name: es['search.genres'] })
+const chip = (name) => within(row()).getByRole('button', { name, exact: true })
 const pressedNames = () =>
-  screen.queryAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent)
+  within(row())
+    .getAllByRole('button')
+    .filter((b) => b.getAttribute('aria-pressed') === 'true')
+    .map((b) => b.textContent)
+const maxStatus = () => screen.getByText(es['search.genresMax'].replace('{count}', String(MAX_GENRES)))
 
 beforeEach(() => {
   localStorage.clear()
@@ -107,141 +119,140 @@ describe('lib/genres: lista fija y saneado (C-16)', () => {
   })
 })
 
-describe('SearchBar: panel de géneros', () => {
-  it('el icono es un botón con nombre, aria-expanded false y el panel cerrado', () => {
-    renderAt('/')
-    const btn = filterBtn()
-    expect(btn.tagName).toBe('BUTTON')
-    expect(btn.getAttribute('aria-expanded')).toBe('false')
-    expect(btn.getAttribute('aria-controls')).toBeNull()
-    expect(panel()).toBeNull()
+describe('GenreChips: la fila', () => {
+  it('«Todos» aparece activo al inicio y el grupo «Géneros» tiene 19 botones (Todos + 18)', () => {
+    renderAt('/buscar')
+    expect(row()).toBeTruthy()
+    const buttons = within(row()).getAllByRole('button')
+    expect(buttons).toHaveLength(19)
+    expect(buttons.map((b) => b.textContent)).toEqual([es['search.genresAll'], ...GENRES])
+    expect(pressedNames()).toEqual([es['search.genresAll']])
   })
 
-  it('al pulsar el icono se abre el panel con los 18 chips, aria-pressed false y aria-controls apuntando a él', async () => {
-    const { user } = renderAt('/')
-    await user.click(filterBtn())
-    expect(filterBtn().getAttribute('aria-expanded')).toBe('true')
-    const p = panel()
-    expect(p).not.toBeNull()
-    expect(filterBtn().getAttribute('aria-controls')).toBe(p.id)
-    const chips = within(p).getAllByRole('button').filter((b) => GENRES.includes(b.textContent))
-    expect(chips.map((c) => c.textContent)).toEqual(GENRES)
-    expect(chips.every((c) => c.getAttribute('aria-pressed') === 'false')).toBe(true)
-  })
-
-  it('un chip elegido pasa a aria-pressed true y se puede quitar con otro clic', async () => {
-    const { user } = renderAt('/')
-    await user.click(filterBtn())
-    await user.click(chip('Action'))
+  it('el chip elegido usa aria-pressed=true; los demás false', async () => {
+    const { user } = renderAt('/buscar?generos=Action')
     expect(chip('Action').getAttribute('aria-pressed')).toBe('true')
-    await user.click(chip('Action'))
-    expect(chip('Action').getAttribute('aria-pressed')).toBe('false')
+    expect(chip('Drama').getAttribute('aria-pressed')).toBe('false')
+    expect(chip(es['search.genresAll']).getAttribute('aria-pressed')).toBe('false')
+    await user.click(chip('Drama'))
+    expect(chip('Drama').getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('con 3 elegidos, los demás quedan deshabilitados, aparece el aviso y los elegidos siguen activos', async () => {
-    const { user } = renderAt('/')
-    await user.click(filterBtn())
+  it('un toque en un género navega a /buscar?generos=X', async () => {
+    const { user } = renderAt('/buscar')
     await user.click(chip('Action'))
+    expect(locPath()).toBe('/buscar')
+    expect(loc()).toBe('?generos=Action')
+    expect(chip('Action').getAttribute('aria-pressed')).toBe('true')
+    expect(chip(es['search.genresAll']).getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('con q en la URL, un toque conserva q: /buscar?q=…&generos=X', async () => {
+    const { user } = renderAt('/buscar?q=bebop')
+    await user.click(chip('Action'))
+    expect(loc()).toBe('?q=bebop&generos=Action')
+  })
+
+  it('tocar otro género agrega con lógica Y; tocarlo de nuevo lo quita', async () => {
+    const { user } = renderAt('/buscar?generos=Action')
     await user.click(chip('Drama'))
-    await user.click(chip('Comedy'))
-    // En el orden de la lista (no de elección): Action, Comedy, Drama.
+    expect(loc()).toBe('?generos=Action,Drama')
+    expect(pressedNames()).toEqual(['Action', 'Drama'])
+    await user.click(chip('Action'))
+    expect(loc()).toBe('?generos=Drama')
+    expect(pressedNames()).toEqual(['Drama'])
+  })
+
+  it('quitar el último género con q va a /buscar?q=…', async () => {
+    const { user } = renderAt('/buscar?q=bebop&generos=Drama')
+    await user.click(chip('Drama'))
+    expect(locPath()).toBe('/buscar')
+    expect(loc()).toBe('?q=bebop')
+  })
+
+  it('quitar el último género sin q va a /buscar sin parámetros', async () => {
+    const { user } = renderAt('/buscar?generos=Drama')
+    await user.click(chip('Drama'))
+    expect(locPath()).toBe('/buscar')
+    expect(loc()).toBe('')
+    expect(pressedNames()).toEqual([es['search.genresAll']])
+  })
+
+  it('con 3 elegidos, los demás quedan disabled, los elegidos siguen activos y sale «Máximo 3 géneros»', async () => {
+    const { user } = renderAt('/buscar?generos=Action,Drama,Comedy')
     expect(pressedNames()).toEqual(['Action', 'Comedy', 'Drama'])
     expect(chip('Adventure').disabled).toBe(true)
     expect(chip('Sci-Fi').disabled).toBe(true)
     expect(chip('Action').disabled).toBe(false)
-    expect(within(panel()).getByRole('status').textContent).toBe(es['search.genresMax'].replace('{count}', '3'))
-    // Un chip deshabilitado no se elige aunque se pulse.
-    await user.click(chip('Adventure')).catch(() => {})
-    expect(pressedNames()).not.toContain('Adventure')
+    expect(chip('Drama').disabled).toBe(false)
+    expect(maxStatus().getAttribute('role')).toBe('status')
+    // Quitar uno vuelve a habilitar la fila y quita el aviso.
+    await user.click(chip('Comedy'))
+    expect(chip('Adventure').disabled).toBe(false)
+    expect(screen.queryByText(es['search.genresMax'].replace('{count}', '3'))).toBeNull()
   })
 
-  it('el contador en el icono y su texto oculto indican cuántos géneros hay elegidos', async () => {
-    const { user } = renderAt('/')
-    await user.click(filterBtn())
-    expect(filterBtn().querySelector('.search-filter-count')).toBeNull()
-    await user.click(chip('Action'))
-    await user.click(chip('Drama'))
-    expect(filterBtn().querySelector('.search-filter-count').textContent).toBe('2')
-    const hidden = document.getElementById(filterBtn().getAttribute('aria-describedby'))
-    expect(hidden.textContent).toBe(es['search.filterCount'].replace('{count}', '2'))
+  it('con menos de 3 no hay aviso y ningún chip está deshabilitado', () => {
+    renderAt('/buscar?generos=Action,Drama')
+    expect(screen.queryByText(es['search.genresMax'].replace('{count}', '3'))).toBeNull()
+    expect(within(row()).getAllByRole('button').some((b) => b.disabled)).toBe(false)
   })
 
-  it('Escape cierra el panel y el foco vuelve al icono', async () => {
-    const { user } = renderAt('/')
-    await user.click(filterBtn())
-    await user.click(chip('Action'))
-    chip('Drama').focus()
-    await user.keyboard('{Escape}')
-    expect(panel()).toBeNull()
-    expect(filterBtn().getAttribute('aria-expanded')).toBe('false')
-    expect(document.activeElement).toBe(filterBtn())
+  it('«Todos» limpia la selección y conserva q', async () => {
+    const { user } = renderAt('/buscar?q=bebop&generos=Action,Drama')
+    await user.click(chip(es['search.genresAll']))
+    expect(loc()).toBe('?q=bebop')
+    expect(pressedNames()).toEqual([es['search.genresAll']])
   })
 
-  it('clic fuera cierra el panel y el foco vuelve al icono', async () => {
-    const { user } = renderAt('/')
-    await user.click(filterBtn())
-    await user.click(document.body)
-    await waitFor(() => expect(panel()).toBeNull())
-    await waitFor(() => expect(document.activeElement).toBe(filterBtn()))
+  it('«Todos» sin q y sin géneros va a /buscar sin parámetros', async () => {
+    const { user } = renderAt('/buscar?generos=Action')
+    await user.click(chip(es['search.genresAll']))
+    expect(locPath()).toBe('/buscar')
+    expect(loc()).toBe('')
   })
 
-  it('Limpiar vacía la selección (sin cerrar el panel)', async () => {
-    const { user } = renderAt('/')
-    await user.click(filterBtn())
-    await user.click(chip('Action'))
-    await user.click(screen.getByRole('button', { name: es['search.genresClear'] }))
-    expect(pressedNames()).toEqual([])
-    expect(panel()).not.toBeNull()
+  it('en inglés el chip de «Todos» dice «All» y el grupo «Genres»', () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en')
+    renderAt('/buscar')
+    expect(screen.getByRole('group', { name: 'Genres' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'All', exact: true }).getAttribute('aria-pressed')).toBe('true')
+  })
+})
+
+describe('SearchBar con la fila', () => {
+  it('buscar texto conserva los géneros de la URL: /buscar?q=naruto&generos=Action', async () => {
+    const { user } = renderAt('/buscar?generos=Action')
+    await user.type(screen.getByRole('combobox'), 'naruto')
+    await user.click(screen.getByRole('button', { name: es['search.submit'] }))
+    expect(loc()).toBe('?q=naruto&generos=Action')
   })
 
-  it('Ver resultados aplica: navega a /buscar?generos=… y cierra el panel', async () => {
-    const { user } = renderAt('/')
-    await user.click(filterBtn())
-    await user.click(chip('Action'))
-    await user.click(chip('Drama'))
-    await user.click(screen.getByRole('button', { name: es['search.genresApply'] }))
-    await waitFor(() => expect(screen.getByTestId('loc')).toBeTruthy())
-    expect(loc()).toBe('?generos=Action,Drama')
-    expect(panel()).toBeNull()
-    // Al aplicar desde el panel, la barra se vuelve a montar y el foco vuelve al icono.
-    await waitFor(() => expect(document.activeElement).toBe(filterBtn()))
-  })
-
-  it('solo con géneros, sin texto, sí se puede buscar (no sale el aviso de «Escribe…»)', async () => {
-    const { user } = renderAt('/')
-    await user.click(filterBtn())
+  it('con géneros y sin texto, «Buscar» también busca', async () => {
+    const { user } = renderAt('/buscar')
     await user.click(chip('Mecha'))
-    await user.click(screen.getByRole('button', { name: es['search.genresApply'] }))
+    await user.click(screen.getByRole('button', { name: es['search.submit'] }))
     expect(loc()).toBe('?generos=Mecha')
     expect(screen.queryByText(es['search.required'])).toBeNull()
   })
 
-  it('texto + géneros: la URL lleva q y generos', async () => {
-    const { user } = renderAt('/')
-    await user.type(screen.getByRole('combobox'), 'bebop')
-    await user.click(filterBtn())
-    await user.click(chip('Action'))
-    await user.click(screen.getByRole('button', { name: es['search.genresApply'] }))
-    expect(loc()).toBe('?q=bebop&generos=Action')
-  })
-
   it('sin texto ni géneros, buscar muestra «Escribe el nombre de un anime» y no navega', async () => {
-    const { user } = renderAt('/')
+    const { user } = renderAt('/buscar')
     await user.click(screen.getByRole('button', { name: es['search.submit'] }))
     expect(screen.getByText(es['search.required'])).toBeTruthy()
-    expect(screen.queryByTestId('loc')).toBeNull()
+    expect(loc()).toBe('')
   })
 
-  it('con el panel abierto, Escape desde el campo de texto también lo cierra', async () => {
-    const { user } = renderAt('/')
-    await user.click(filterBtn())
-    await user.click(screen.getByRole('combobox'))
-    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' })
-    expect(panel()).toBeNull()
+  it('no hay botón de filtro con icono ni panel: solo la fila', () => {
+    renderAt('/buscar')
+    expect(screen.queryByRole('button', { name: 'Filtrar por género' })).toBeNull()
+    // Los botones del panel viejo («Ver resultados», «Limpiar») ya no existen.
+    expect(screen.queryByRole('button', { name: 'Ver resultados' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Filtrar por género' })).toBeNull()
   })
 })
 
-describe('SearchPage: chips activos, subtítulos y 501', () => {
+describe('SearchPage: subtítulos, fila según la URL y 501', () => {
   // Página real con la API simulada: registra las URLs que pide el catálogo.
   function renderPage(path, reply = () => response(PAGE([ANIME(1, 'Cowboy Bebop')]))) {
     const fetchMock = stubFetch((url) => {
@@ -274,34 +285,18 @@ describe('SearchPage: chips activos, subtítulos y 501', () => {
     expect(screen.getByText(es['search.resultsForWithGenres'].replace('{query}', 'bebop').replace('{genres}', 'Action'))).toBeTruthy()
   })
 
-  it('muestra los chips activos en su lista con un × accesible por cada género', async () => {
-    renderPage('/buscar?generos=Action,Drama')
-    const list = await screen.findByRole('list', { name: es['search.activeGenres'] })
-    const items = within(list).getAllByRole('listitem')
-    expect(items.map((li) => li.querySelector('span').textContent)).toEqual(['Action', 'Drama'])
-    expect(within(list).getByRole('link', { name: es['search.removeGenre'].replace('{genre}', 'Drama') })).toBeTruthy()
+  it('la fila refleja los géneros de la URL (solo Action pulsado)', async () => {
+    renderPage('/buscar?generos=Action')
+    await screen.findByText('Cowboy Bebop')
+    expect(within(row()).getByRole('button', { name: 'Action', exact: true }).getAttribute('aria-pressed')).toBe('true')
+    expect(within(row()).getByRole('button', { name: 'Drama', exact: true }).getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('quitar un chip con × lleva a la URL sin ese género, conservando el texto', async () => {
-    renderPage('/buscar?q=bebop&generos=Action,Drama')
-    const list = await screen.findByRole('list', { name: es['search.activeGenres'] })
-    const x = within(list).getByRole('link', { name: es['search.removeGenre'].replace('{genre}', 'Action') })
-    expect(x.getAttribute('href')).toBe('/buscar?q=bebop&generos=Drama')
-  })
-
-  it('quitar el último género deja solo el texto', async () => {
-    renderPage('/buscar?q=bebop&generos=Drama')
-    const list = await screen.findByRole('list', { name: es['search.activeGenres'] })
-    const x = within(list).getByRole('link', { name: es['search.removeGenre'].replace('{genre}', 'Drama') })
-    expect(x.getAttribute('href')).toBe('/buscar?q=bebop')
-  })
-
-  it('una URL con géneros inventados o repetidos se sanea: solo sale lo válido', async () => {
+  it('una URL con géneros inventados o repetidos se sanea: la fila solo marca Action', async () => {
     const { searches } = renderPage('/buscar?generos=Foo,action,Action,Hentai')
     await screen.findByText('Cowboy Bebop')
     expect(searches()).toEqual(['/api/anime/search?genres=Action&page=1'])
-    const list = screen.getByRole('list', { name: es['search.activeGenres'] })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1)
+    expect(pressedNames()).toEqual(['Action'])
   })
 
   it('más de 3 géneros en la URL: se quedan los 3 primeros', async () => {

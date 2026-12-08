@@ -1542,3 +1542,34 @@ Cubre `client/functions/api/[[path]].js` (`proxyRequest`, `buildTarget`, `buildU
 **Hallazgos:** ninguno en producción. Todo lo que pide C-16 se cumple en las pruebas.
 
 **Sin verificar aquí:** la consulta contra AniList real (`genre_in` con `$genres` y `sort` con `$sort`), que solo se probó con `fetch` simulado. No se hizo la comprobación de mutación. No se probó en Safari.
+
+## Ronda 16 · QA-34: fila de chips de género (FRONT-28, §5 de PLAN-R16)
+
+**Base:** `feat/qa-tests` con `main` fusionado (`f03b131`: FRONT-28). **Archivos:** `client/tests/genreFilter.test.jsx` (reescrito, 26 pruebas) y `e2e/tests/genre-filter.spec.js` (reescrito, 2 pruebas × 2 viewports). El servidor no cambió (C-16 igual).
+
+**Qué fallaba antes:** 15 pruebas del panel viejo (icono, panel, contador, Limpiar, Ver resultados, chips activos con ×). Se quitaron; las de `lib/genres`, subtítulos y 501 siguen igual.
+
+**Cliente** (`GenreChips` dentro de `SearchBar`, idioma `es`; la URL es la única fuente del estado):
+- «Todos» `aria-pressed=true` al inicio. El grupo «Géneros» tiene 19 botones: «Todos» y los 18 en orden.
+- Un toque navega a `/buscar?generos=X`; con `q` en la URL la conserva (`?q=bebop&generos=Action`).
+- Otro género se agrega con lógica Y (`Action,Drama`); tocarlo de nuevo lo quita.
+- Quitar el último: con `q` → `/buscar?q=…`; sin `q` → `/buscar` sin parámetros.
+- Con 3 elegidos, los demás quedan `disabled` y sale el status «Máximo 3 géneros»; quitar uno lo libera.
+- «Todos» limpia la selección y conserva `q`.
+- `aria-pressed` del chip elegido: `true` (y `false` en los demás).
+- En inglés, «All» y el grupo «Genres».
+- `SearchBar` con la fila: buscar texto conserva los géneros de la URL; con géneros y sin texto, «Buscar» también busca; sin texto ni géneros sale «Escribe el nombre de un anime». No queda icono de filtro ni «Ver resultados».
+- `SearchPage`: subtítulos, la fila refleja la URL, géneros inventados y repetidos se sanean (la fila marca solo Action), máximo 3, 501 con `role="alert"` y sin «Reintentar», y sin `q` ni géneros no llama al catálogo.
+
+**E2E** (`fixture`, 375 y 1280 px):
+- Visitante en `/buscar`: toca Action → 3 animes (1, 21, 5114); agrega Drama → 1 (5114); toca Drama otra vez → vuelve a 3; «Todos» → `/buscar` sin animes.
+- Sin scroll horizontal de la página en ambos viewports. A 375 px la fila desborda (`scrollWidth > clientWidth`) y se puede desplazar (`scrollLeft` > 0 tras moverla).
+
+**Resultados:**
+- `server: npm test`: **797/797**, 41 archivos (sin cambios en el servidor).
+- `client: npx vitest run`: **359/359**, 21 archivos. `npm run lint`: sin avisos (quitados dos imports sin usar). `npm run build`: correcto.
+- `e2e: npx playwright test`: **96/96** (98 de QA-33 menos las 6 del panel viejo, más las 4 de la fila).
+
+**Hallazgos:** ninguno en producción.
+
+**Sin verificar aquí:** las flechas ‹ › de la fila (solo a partir de 720 px, `aria-hidden`) no tienen prueba propia; el E2E no mide el degradado. No se hizo la comprobación de mutación ni se probó en Safari.
