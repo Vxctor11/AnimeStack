@@ -77,3 +77,10 @@ Orden: BACK-24 y FRONT-24 en paralelo (el contrato de arriba manda). QA-29 empie
 
 - `server: npm test`, `client: npm run lint && npm run build && npx vitest run` y `e2e: npx playwright test` en verde.
 - Cada agente deja su reporte (✅ / 🧪 / ⚠️) en `.agents/reports/<agente>.md` y el hash del commit en su rama. Nadie hace merge ni push a `main`.
+
+## 4. Cierre (2026-12-08)
+
+- Integrado en `main`: BACK-24 `d9d1963`, FRONT-24 `738bc43` + `561ef34`, QA-29 `ba68fac` (merge final `0ea8f39`).
+- Pruebas en `main`: servidor 676/676, cliente 285/285, lint y build bien, E2E 86/86. QA no encontró errores de la app.
+- Producción (push `0ea8f39`): el build de Render aplicó la migración en TiDB y el back nuevo arrancó. Con dos usuarios `delivered+…@resend.dev`: registro en es y en (`lang` guardado), solicitud → 201, aceptar → 200, `PATCH /api/me/account/preferences` → 200 y `{lang:"xx"}` → 400. El front publicado ya trae el interruptor.
+- Pendiente: confirmar en el panel de Resend que salieron los dos correos y borrar los usuarios de prueba (`qa_r13_a*`, `qa_r13_b*`) en TiDB.

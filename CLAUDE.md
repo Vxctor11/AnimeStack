@@ -33,7 +33,7 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
 
 ## Esquema
 
-`server/sql/schema.sql` (aplicar con `npm run db:migrate` / `db:migrate:test`). Tablas: `users` (avatar MEDIUMBLOB ≤300 KB, ya recortado a 256×256 en el navegador; columnas nuevas se agregan en `scripts/migrate.js` → `ADDED_COLUMNS`), `user_anime` (status `watched|watching|plan_to_watch|dropped`, score 1–10), `friendships` (pending → accepted; rechazar/eliminar = borrar fila; `user_low/user_high` VIRTUAL con UNIQUE para un solo par), `share_links` (token, `status_filter` NULL = todo, `revoked_at`), `password_resets` (solo el sha256 del token, caduca a 30 min, `used_at`; ronda 10).
+`server/sql/schema.sql` (aplicar con `npm run db:migrate` / `db:migrate:test`). Tablas: `users` (avatar MEDIUMBLOB ≤300 KB, ya recortado a 256×256 en el navegador; `lang` es|en y `email_notifications` desde la ronda 13; columnas nuevas se agregan en `scripts/migrate.js` → `ADDED_COLUMNS`), `user_anime` (status `watched|watching|plan_to_watch|dropped`, score 1–10), `friendships` (pending → accepted; rechazar/eliminar = borrar fila; `user_low/user_high` VIRTUAL con UNIQUE para un solo par), `share_links` (token, `status_filter` NULL = todo, `revoked_at`), `password_resets` (solo el sha256 del token, caduca a 30 min, `used_at`; ronda 10).
 
 ## Fases
 
@@ -54,3 +54,5 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
    - Ronda 10 ✅ recuperar la contraseña por correo (`/recuperar` → enlace `/restablecer#token=…`, C-9) con Resend desde `noreply@animestack.online` (dominio verificado; `RESEND_API_KEY` y `PUBLIC_APP_URL` en Render; sin clave el back no arranca en producción; en local y en el E2E el transporte `log`) (ver `.agents/PLAN-R10.md`)
    - Ronda 11 ✅ ver sin cuenta: Explorar, ficha y Noticias abiertas; para la lista y las estrellas se pide cuenta (tarjeta en la ficha) y se vuelve a la misma página (`state.from`, solo rutas internas: `lib/redirect.js`); `robots.txt` sin `/anime/` ni `/api/` (ver `.agents/PLAN-R11.md`)
    - Ronda 12 ✅ catálogo con AniList (proveedor `anilist`) y búsqueda abierta a visitantes, con sugerencias (ver `.agents/PLAN-R12.md`)
+   - Ojo para ver la contraseña en todos los campos de contraseña (`FormField`, 2026-12-07)
+   - Ronda 13 ✅ avisos de amistad por correo: solicitud → correo a quien la recibe; aceptada → correo a quien la envió; en el idioma guardado del destinatario (`users.lang`), con interruptor en el perfil (`users.email_notifications`, `PATCH /api/me/account/preferences`) y tope de 1 correo de solicitud por pareja cada 24 h en memoria (ver `.agents/PLAN-R13.md`)
