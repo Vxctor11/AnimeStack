@@ -96,3 +96,28 @@ export function dedupeById(items) {
     return true;
   });
 }
+
+// «Dónde verlo» (C-17): [{ site, url, color }] a partir de enlaces { site, url, color }. Solo https, sin
+// repetir el sitio (se queda el primero), como mucho 10, `site` de 1 a 60 caracteres y `color` solo
+// si es #rrggbb (si no, null). Lo que no sirve se descarta.
+const MAX_STREAMING = 10;
+const MAX_SITE_LENGTH = 60;
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+export function streamingLinks(links) {
+  const out = [];
+  const seen = new Set();
+  for (const link of Array.isArray(links) ? links : []) {
+    const site = typeof link?.site === 'string' ? link.site.trim().slice(0, MAX_SITE_LENGTH).trim() : '';
+    const url = safeUrl(link?.url);
+    if (!site || !url || !url.startsWith('https:') || seen.has(site.toLowerCase())) continue;
+    seen.add(site.toLowerCase());
+    out.push({ site, url, color: typeof link.color === 'string' && HEX_COLOR.test(link.color) ? link.color : null });
+    if (out.length === MAX_STREAMING) break;
+  }
+  return out;
+}
+
+// externalLinks de AniList: solo los de tipo STREAMING y que no estén desactivados.
+export const streamingFromExternalLinks = (links) =>
+  streamingLinks((Array.isArray(links) ? links : []).filter((l) => l?.type === 'STREAMING' && l.isDisabled !== true));

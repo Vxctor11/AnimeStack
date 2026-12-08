@@ -52,6 +52,7 @@ export function toAnimeDetail(a) {
     rank: a.rank ?? null,
     scoredBy: a.scored_by ?? null,
     trailerYoutubeId: trailer,
+    streaming: [], // myanimelist5 no lo da (C-17)
   };
 }
 

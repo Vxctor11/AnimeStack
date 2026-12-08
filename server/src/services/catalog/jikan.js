@@ -2,7 +2,7 @@
 // Límite de Jikan: 3 req/s y 60/min → usamos 400 ms entre llamadas y 55/min.
 import { HttpError } from '../../errors.js';
 import { createCache } from '../cache.js';
-import { airingStatusFrom, createHttpClient, dedupeById, safeUrl, youtubeIdFromUrl } from './http.js';
+import { airingStatusFrom, createHttpClient, dedupeById, safeUrl, streamingLinks, youtubeIdFromUrl } from './http.js';
 import { TTL } from './ttl.js';
 
 const PAGE_SIZE = 24; // múltiplo de 2, 3 y 4 columnas
@@ -48,6 +48,8 @@ export function toAnimeDetail(a) {
     rank: a.rank ?? null,
     scoredBy: a.scored_by ?? null,
     trailerYoutubeId: a.trailer?.youtube_id || youtubeIdFromUrl(a.trailer?.embed_url || a.trailer?.url),
+    // «Dónde verlo» (C-17): /full trae streaming [{ name, url }]; Jikan no da colores.
+    streaming: streamingLinks((Array.isArray(a.streaming) ? a.streaming : []).map((s) => ({ site: s?.name, url: s?.url, color: null }))),
   };
 }
 
