@@ -516,3 +516,21 @@ Fecha: 2026-12-07 · Rama: `feat/frontend` (`git merge main` hasta `7d82082`, co
 ## R11-Q1 (QA-26): restablecer con la sesión abierta
 
 Rama `fix/r11-q1` desde `4131425`, commit `[FRONT-22 R11-Q1]`, mergeada en `feat/frontend`. `ResetPasswordPage` llama a `checkSession()` al recibir el 204: el servidor revoca las sesiones de esa cuenta, así que `GET /auth/me` da 401, `user` pasa a `null` y «Iniciar sesión» muestra el formulario en vez de mandar a `/`. Si el restablecimiento era de otra cuenta, la sesión sigue valiendo y no se cierra. Verificado en Chrome y Firefox (API simulada): misma cuenta → `/login` con formulario; otra cuenta → `/`. Lint, build y 207/207 tests.
+
+---
+
+# Ronda 13
+
+Fecha: 2026-12-08 · Rama: `feat/frontend` (`git merge main` @ `3462ef3`). Plan: `.agents/PLAN-R13.md` (C-12, «Front»).
+
+## FRONT-24: avisos de amistad por correo
+
+- ✅ **Selector ES/EN:** `LanguageSelector` acepta un `onChange` opcional que se llama solo si el idioma cambia (sigue sin depender de `useAuth`, así `language.test.jsx` lo dibuja suelto). `NavBar` le pasa `saveLanguage`: con sesión manda `PATCH /api/account/preferences { lang }` (con el `Accept-Language` ya en el idioma nuevo) y, si responde, actualiza el usuario de `AuthContext` (solo si sigue siendo el mismo `id`). Si falla: sin error y sin deshacer. El visitante no manda nada.
+- ✅ **Interruptor** (`NotificationsToggle` dentro del panel «Editar perfil» de `ProfileSettings`, bloque `.settings-block` con título «Avisos por correo» / «Email notifications»):
+  - `<input type="checkbox" id="email-notifications">` dentro de un `<label for>` → rol **checkbox**, nombre «Avisarme por correo cuando me envíen o acepten una solicitud de amistad» / «Email me when someone sends or accepts a friend request». Valor: `user.emailNotifications` (si falta, encendido).
+  - Al cambiar: se marca enseguida, `aria-busy` y `PATCH … { emailNotifications }`; mientras guarda se ignoran más clics (un solo PATCH). `role="status"` muestra «Guardando…» / «Saving…» y luego «Guardado» / «Saved»; con error, vuelve al valor anterior, el status queda vacío y sale `role="alert"` «No se pudo guardar el cambio. Inténtalo de nuevo.» / «Couldn't save the change. Please try again.». Con éxito, `updateUser(data.user)`.
+- **Archivos:** `api/preferences.js` (nuevo: `PREFERENCES_PATH` + `savePreferences`), `components/{LanguageSelector,NavBar,ProfileSettings}.jsx`, `i18n/{es,en}.js` (`settings.notifications`, `settings.emailNotifications`, `settings.saved`, `settings.notificationsError`), `styles/profile.css` (`.check-field`, `.settings-status`; checkbox de 1,25 rem con `accent-color: var(--accent)`, colores por tokens en los dos temas).
+
+🧪 **Verificado:** `npm run lint` (0), `npm run build`, `npx vitest run` 274/274 (ninguna prueba vieja rota). Con una prueba temporal (no commiteada, API simulada): PATCH con `{ emailNotifications: false }`, estados guardando → guardado, error → vuelve al valor y alerta, doble clic → un solo PATCH; selector con sesión → PATCH `{ lang: 'en' }`, un 500 no deshace ni muestra error, repetir el mismo idioma no manda nada; visitante → ningún PATCH.
+
+⚠️ **No verificado:** contra el backend real de BACK-24; en navegador (375 px, claro/oscuro) solo por revisión del CSS (bloque de una columna por debajo de 720 px, texto que se parte, colores por tokens). **Ruta:** C-12 dice `/api/account/preferences`, pero el router de cuenta hoy está montado en `/api/me` (`/api/me/avatar`, `/api/me/account/username`). Si BACK-24 lo deja en `/api/me/preferences`, basta cambiar `PREFERENCES_PATH` en `client/src/api/preferences.js`.

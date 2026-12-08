@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { api } from '../api/client.js'
+import { savePreferences } from '../api/preferences.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useT } from '../context/LanguageContext.jsx'
 import { USERNAME_RE } from '../lib/validation.js'
@@ -170,6 +171,56 @@ function UsernameForm({ onRenamed }) {
   )
 }
 
+// Avisos por correo de amistad (C-12). Guarda al cambiar; si falla, vuelve al valor anterior.
+function NotificationsToggle() {
+  const { user, updateUser } = useAuth()
+  const t = useT()
+  // Valor elegido mientras se guarda; null = el del usuario.
+  const [pending, setPending] = useState(null)
+  const [state, setState] = useState('idle') // idle | saving | saved | error
+  const checked = pending ?? user.emailNotifications !== false
+
+  async function handleChange(e) {
+    if (pending !== null) return
+    const next = e.target.checked
+    setPending(next)
+    setState('saving')
+    try {
+      const data = await savePreferences({ emailNotifications: next })
+      updateUser(data.user)
+      setState('saved')
+    } catch {
+      setState('error')
+    } finally {
+      setPending(null)
+    }
+  }
+
+  return (
+    <div className="settings-block">
+      <h3>{t('settings.notifications')}</h3>
+      <label className="check-field" htmlFor="email-notifications">
+        <input
+          id="email-notifications"
+          type="checkbox"
+          checked={checked}
+          aria-busy={state === 'saving'}
+          onChange={handleChange}
+        />
+        <span>{t('settings.emailNotifications')}</span>
+      </label>
+      <p className="field-hint settings-status" role="status">
+        {state === 'saving' ? t('common.saving') : state === 'saved' ? t('settings.saved') : ''}
+      </p>
+      {state === 'error' && (
+        <p className="field-error" role="alert">
+          {t('settings.notificationsError')}
+        </p>
+      )}
+    </div>
+  )
+}
+
 // Solo aparece en mi propio perfil.
 export default function ProfileSettings({ onRenamed }) {
   const t = useT()
@@ -183,6 +234,7 @@ export default function ProfileSettings({ onRenamed }) {
         <div className="settings-panel">
           <AvatarEditor />
           <UsernameForm onRenamed={onRenamed} />
+          <NotificationsToggle />
         </div>
       )}
     </section>

@@ -267,6 +267,10 @@ export default {
   'settings.currentPassword': 'Contraseña actual',
   'settings.confirmPassword': 'Escribe tu contraseña para confirmar',
   'settings.rename': 'Cambiar nombre',
+  'settings.notifications': 'Avisos por correo',
+  'settings.emailNotifications': 'Avisarme por correo cuando me envíen o acepten una solicitud de amistad',
+  'settings.saved': 'Guardado',
+  'settings.notificationsError': 'No se pudo guardar el cambio. Inténtalo de nuevo.',
 
   'cropper.title': 'Ajusta tu foto',
   'cropper.help': 'Arrastra para mover la imagen y usa el control para agrandarla o encogerla.',

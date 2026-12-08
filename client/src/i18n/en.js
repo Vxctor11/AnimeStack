@@ -267,6 +267,10 @@ export default {
   'settings.currentPassword': 'Current password',
   'settings.confirmPassword': 'Enter your password to confirm',
   'settings.rename': 'Change username',
+  'settings.notifications': 'Email notifications',
+  'settings.emailNotifications': 'Email me when someone sends or accepts a friend request',
+  'settings.saved': 'Saved',
+  'settings.notificationsError': "Couldn't save the change. Please try again.",
 
   'cropper.title': 'Adjust your photo',
   'cropper.help': 'Drag to move the image and use the control to enlarge or shrink it.',
