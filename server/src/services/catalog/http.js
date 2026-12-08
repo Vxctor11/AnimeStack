@@ -26,13 +26,17 @@ export function createHttpClient({
 }) {
   const acquire = createRateLimiter({ minIntervalMs, maxPerWindow, windowMs, now, sleep });
 
-  return async function request(path) {
+  // Por defecto un GET. Con { method, body } (p. ej. POST con JSON para GraphQL) el cuerpo se manda
+  // serializado; sin ellos la petición es idéntica a la de siempre.
+  return async function request(path, { method, body } = {}) {
     for (let attempt = 0; ; attempt++) {
       await acquire(); // cada intento (incluidos los reintentos) respeta el límite
       let res;
       try {
         res = await fetchImpl(`${baseUrl}${path}`, {
-          headers: { Accept: 'application/json', ...headers },
+          ...(method && { method }),
+          headers: { Accept: 'application/json', ...(body !== undefined && { 'Content-Type': 'application/json' }), ...headers },
+          ...(body !== undefined && { body: JSON.stringify(body) }),
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
       } catch {

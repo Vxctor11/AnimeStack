@@ -273,3 +273,22 @@ Rama `feat/backend` desde `main` @ `8abf26c`, sin push. Sin dependencias nuevas 
 **Verificado** (script contra `animestack_back_test`, 38 comprobaciones): visitante 200 en las cinco rutas abiertas y 401 en search, `/me/*`, `/auth/me`, users y friends; cookie ajena, basura, caducada, revocada y de usuario borrado → 200 como visitante sin `Set-Cookie` (y 401 en las privadas); 60 peticiones y luego 429 es/en repartidas entre anime y noticias; un usuario de la misma IP no se ve afectado; búsqueda sin sesión 401, no 429. `oxlint` sin avisos.
 
 **⚠️ Pruebas que contradicen C-10 (son de QA, no las toqué)**: 6 fallan porque exigen 401 sin sesión en rutas que ahora son abiertas: `airingStatus.test.js` («sin sesión el catálogo sigue pidiendo login»), `anime.routes.test.js` (2: sin cookie y cookie basura/ajena/vencida), `news.routes.test.js` (sin sesión → 401), `news.test.js` («requieren sesión») y `session.test.js` («token revocado en todas las rutas con sesión», incluye `/api/anime/season`). Resto de la suite: 525 pasan. QA-26 debe actualizarlas (en `/search` sí siguen siendo 401).
+
+---
+
+# BACK-23: proveedor AniList y búsqueda abierta (ronda 12, C-11)
+
+Rama `feat/backend`: commit encima de `6e04a67` (BACK-22) más el merge de `main` con los planes. Sin push. Sin dependencias nuevas ni cambios de esquema; no toqué `.env`.
+
+**Hecho**
+- `services/catalog/anilist.js` (nuevo): `search`, `seasonNow`, `top` y `detail` contra `POST https://graphql.anilist.co`. Consultas fijas con `isAdult: false` y `type: ANIME`; lo que escribe el usuario va solo en `variables`. Se piden `idMal` y se descartan los resultados sin él. `Page(perPage: 24)`; `search` con `SEARCH_MATCH`, `seasonNow` con la temporada actual y `POPULARITY_DESC`, `top` con `SCORE_DESC`; `pagination: { page, lastPage: null, hasNextPage }`.
+- Normalización como en C-11: `title` ← romaji, `titleEnglish`, `imageUrl` (con `safeUrl`), tipos con los mismos textos que Jikan (`TV_SHORT`→TV), `score` ← `averageScore/10` con un decimal (0 → null), `airingStatus` (`RELEASING` y `HIATUS` → airing, `FINISHED` y `CANCELLED` → finished, `NOT_YET_RELEASED` → upcoming) y `status` con los textos de siempre. Detalle: sinopsis sin HTML (los `<br>` pasan a saltos de línea, se quitan las etiquetas y se decodifican las entidades en una sola pasada), `season` en minúsculas, `rank` RATED de todos los tiempos, `scoredBy` null, tráiler solo si es de YouTube.
+- Errores: «Not Found» (HTTP 404 o `errors` en el cuerpo) → 404 `catalog.notFound`; otro error GraphQL, `data` ausente o red caída → 502 `catalog.unavailable`; 429 → reintento esperando `Retry-After` (tope de 10 s, como los demás proveedores).
+- Cola de 2 s entre consultas y 30 por minuto; caché de 30 min y 500 entradas, como los demás. Sin `animeNews`: las noticias por anime siguen saliendo del RSS de ANN.
+- `http.js`: `request(path, { method, body })`. Sin esas opciones la petición es idéntica a la de antes (no se añaden claves a `fetch`).
+- `CATALOG_PROVIDER` acepta `anilist` (`config.js`, `catalog/index.js`). `.env.example` y `render.yaml` ahora con `anilist`; el valor por defecto en el código sigue siendo `jikan`.
+- `GET /api/anime/search` pasa a `optionalAuth` con el cupo de visitante de C-10 (60 por hora por IP, compartido con el resto de rutas abiertas) y el de usuario con sesión. Sigue resolviéndose antes que `/:malId`.
+
+**Verificado**: script propio con `fetch` simulado (consulta con variables y sin el texto del usuario, descarte sin `idMal`, normalización completa, 404, errores GraphQL, 429 con `Retry-After`, 2 s entre consultas, caché) y 5 consultas reales a AniList (búsqueda «naruto», ficha 5114, id inexistente → 404, temporada y top): todo correcto. `oxlint` sin avisos.
+
+**⚠️ Para QA**: 6 pruebas siguen en rojo en esta rama porque exigen 401 sin sesión en rutas abiertas por C-10 (QA-26 las actualiza; con C-11 también `/search` pasa a 200 de visitante). Resto de la suite: 525 pasan.

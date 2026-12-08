@@ -1,0 +1,190 @@
+// Proveedor del catálogo: AniList (GraphQL, gratis y sin clave), https://graphql.anilist.co.
+// Permite 30 consultas por minuto y no tiene cupo mensual. La app sigue usando el id de MyAnimeList:
+// se pide `idMal` y se descartan los resultados que no lo tienen. Las consultas son texto fijo; lo que
+// escribe el usuario va solo en `variables`. Sin noticias por anime: salen del RSS de ANN.
+import { HttpError } from '../../errors.js';
+import { createCache } from '../cache.js';
+import { airingStatusFrom, createHttpClient, dedupeById, safeUrl } from './http.js';
+import { TTL } from './ttl.js';
+
+const MAX_TTL = Math.max(...Object.values(TTL));
+const PER_PAGE = 24;
+
+// Mismos textos que muestran los otros proveedores.
+const TYPES = { TV: 'TV', TV_SHORT: 'TV', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA', SPECIAL: 'Special', MUSIC: 'Music' };
+const STATUSES = {
+  RELEASING: 'Currently Airing',
+  HIATUS: 'Currently Airing',
+  FINISHED: 'Finished Airing',
+  CANCELLED: 'Finished Airing',
+  NOT_YET_RELEASED: 'Not yet aired',
+};
+const AIRING_STATUSES = { RELEASING: 'airing', HIATUS: 'airing', FINISHED: 'finished', CANCELLED: 'finished', NOT_YET_RELEASED: 'upcoming' };
+
+const SUMMARY_FIELDS = `
+  idMal
+  title { romaji english }
+  coverImage { large }
+  format
+  episodes
+  averageScore
+  seasonYear
+  startDate { year }
+  status`;
+
+const DETAIL_FIELDS = `${SUMMARY_FIELDS}
+  description(asHtml: false)
+  genres
+  season
+  duration
+  rankings { rank type allTime }
+  trailer { id site }`;
+
+const LIST_ARGS = 'type: ANIME, isAdult: false';
+
+const SEARCH_QUERY = `query ($page: Int, $q: String) {
+  Page(page: $page, perPage: ${PER_PAGE}) {
+    pageInfo { hasNextPage }
+    media(search: $q, ${LIST_ARGS}, sort: SEARCH_MATCH) {${SUMMARY_FIELDS}
+    }
+  }
+}`;
+
+const SEASON_QUERY = `query ($page: Int, $season: MediaSeason, $year: Int) {
+  Page(page: $page, perPage: ${PER_PAGE}) {
+    pageInfo { hasNextPage }
+    media(season: $season, seasonYear: $year, ${LIST_ARGS}, sort: POPULARITY_DESC) {${SUMMARY_FIELDS}
+    }
+  }
+}`;
+
+const TOP_QUERY = `query ($page: Int) {
+  Page(page: $page, perPage: ${PER_PAGE}) {
+    pageInfo { hasNextPage }
+    media(${LIST_ARGS}, sort: SCORE_DESC) {${SUMMARY_FIELDS}
+    }
+  }
+}`;
+
+const DETAIL_QUERY = `query ($id: Int) {
+  Media(idMal: $id, ${LIST_ARGS}) {${DETAIL_FIELDS}
+  }
+}`;
+
+export function currentSeason(date = new Date()) {
+  const seasons = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
+  return { season: seasons[Math.floor(date.getUTCMonth() / 3)], year: date.getUTCFullYear() };
+}
+
+const NAMED_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
+// AniList devuelve la sinopsis con <br>, <i>, <b>… aunque se pida asHtml: false. Se deja texto plano:
+// los <br> pasan a saltos de línea, el resto de etiquetas se quita y las entidades se decodifican
+// (una sola pasada, para que "&amp;lt;" quede como "&lt;" y no como "<").
+export function plainText(html) {
+  if (typeof html !== 'string') return null;
+  const text = html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z]+));/gi, (match, dec, hex, name) => {
+      if (name) return Object.hasOwn(NAMED_ENTITIES, name.toLowerCase()) ? NAMED_ENTITIES[name.toLowerCase()] : match;
+      const code = dec ? Number(dec) : Number.parseInt(hex, 16);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    })
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return text || null;
+}
+
+export function toAnimeSummary(a) {
+  const score = Number(a.averageScore);
+  return {
+    malId: a.idMal,
+    title: a.title?.romaji ?? a.title?.english ?? null,
+    titleEnglish: a.title?.english || null,
+    imageUrl: safeUrl(a.coverImage?.large),
+    type: TYPES[a.format] ?? null,
+    episodes: a.episodes || null,
+    score: score > 0 ? Math.round(score) / 10 : null, // 0–100 → 0–10 con un decimal, como MAL
+    year: a.seasonYear ?? a.startDate?.year ?? null,
+    airing: airingStatusFrom(AIRING_STATUSES, a.status) === 'airing',
+    airingStatus: airingStatusFrom(AIRING_STATUSES, a.status),
+  };
+}
+
+export function toAnimeDetail(a) {
+  const rated = (a.rankings ?? []).find((r) => r.type === 'RATED' && r.allTime);
+  return {
+    ...toAnimeSummary(a),
+    synopsis: plainText(a.description),
+    genres: Array.isArray(a.genres) ? a.genres : [],
+    status: STATUSES[a.status] ?? null,
+    season: typeof a.season === 'string' ? a.season.toLowerCase() : null,
+    durationMinutes: a.duration || null,
+    rank: rated?.rank ?? null,
+    scoredBy: null,
+    trailerYoutubeId: a.trailer?.site === 'youtube' && a.trailer.id ? String(a.trailer.id) : null,
+  };
+}
+
+function toPage(media, pageInfo, page) {
+  // Sin idMal no hay forma de abrir la ficha ni de guardarlo en la lista: se descarta.
+  const items = (media ?? []).filter((a) => Number.isInteger(a?.idMal)).map(toAnimeSummary);
+  return { items: dedupeById(items), pagination: { page, lastPage: null, hasNextPage: Boolean(pageInfo?.hasNextPage) } };
+}
+
+export function createAniListProvider({ fetchImpl, sleep, now } = {}) {
+  const cache = createCache({ maxEntries: 500, now });
+  const request = createHttpClient({
+    baseUrl: 'https://graphql.anilist.co',
+    minIntervalMs: 2000,
+    maxPerWindow: 30,
+    fetchImpl,
+    sleep,
+    now,
+  });
+
+  // Una consulta fija con sus variables. Los errores GraphQL vienen en el cuerpo: «Not Found» es 404.
+  async function query(text, variables) {
+    const json = await request('', { method: 'POST', body: { query: text, variables } });
+    if (Array.isArray(json?.errors) && json.errors.length) {
+      const notFound = json.errors.some((e) => e?.status === 404 || /not found/i.test(String(e?.message)));
+      throw new HttpError(notFound ? 404 : 502, notFound ? 'catalog.notFound' : 'catalog.unavailable');
+    }
+    if (!json?.data) throw new HttpError(502, 'catalog.unavailable');
+    return json.data;
+  }
+
+  return {
+    name: 'anilist',
+    search(q, page = 1) {
+      const text = q.trim();
+      return cache.getOrLoad(`search:${text.toLowerCase()}:${page}`, MAX_TTL, async () => {
+        const { Page } = await query(SEARCH_QUERY, { page, q: text });
+        return toPage(Page?.media, Page?.pageInfo, page);
+      });
+    },
+    seasonNow(page = 1) {
+      const { season, year } = currentSeason(new Date(now ? now() : Date.now()));
+      return cache.getOrLoad(`season:${year}:${season}:${page}`, MAX_TTL, async () => {
+        const { Page } = await query(SEASON_QUERY, { page, season, year });
+        return toPage(Page?.media, Page?.pageInfo, page);
+      });
+    },
+    top(page = 1) {
+      return cache.getOrLoad(`top:${page}`, MAX_TTL, async () => {
+        const { Page } = await query(TOP_QUERY, { page });
+        return toPage(Page?.media, Page?.pageInfo, page);
+      });
+    },
+    detail(malId) {
+      return cache.getOrLoad(`detail:${malId}`, MAX_TTL, async () => {
+        const { Media } = await query(DETAIL_QUERY, { id: malId });
+        if (!Number.isInteger(Media?.idMal)) throw new HttpError(404, 'catalog.notFound');
+        return toAnimeDetail(Media);
+      });
+    },
+    // Sin animeNews: el servicio de noticias usa el RSS de ANN filtrado por título.
+  };
+}

@@ -34,7 +34,7 @@ services:
       - key: PUBLIC_APP_URL
         sync: false
       - key: CATALOG_PROVIDER
-        value: rapidapi
+        value: anilist
       - key: RAPIDAPI_HOST
         value: myanimelist5.p.rapidapi.com
       - key: RAPIDAPI_KEY
