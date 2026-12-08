@@ -147,3 +147,8 @@ El usuario eligió cambiar el icono y su panel por **una fila de chips de géner
 Reescribir las pruebas del filtro para la fila:
 - **Cliente:** la fila con «Todos» activo al inicio; un toque navega con la URL correcta; quitar un género; el máximo de 3 con su status; «Todos» limpia; `q` se conserva.
 - **E2E (`genre-filter.spec.js`):** un visitante toca Action y ve 3; agrega Drama y ve 1; toca Drama otra vez y vuelve a ver 3; «Todos» limpia. A 375 px no hay scroll horizontal en la página, y la fila se puede deslizar.
+
+### Cierre del §5 (2026-12-08)
+
+- FRONT-28 `6bc945e`, QA-34 `5bc2292`, Lead `e24d6d7` (flechas centradas en la línea de chips; el aviso solo ocupa espacio cuando aparece).
+- 🧪 server 797/797 · client 359/359 · e2e 96/96.
