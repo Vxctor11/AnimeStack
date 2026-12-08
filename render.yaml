@@ -18,6 +18,10 @@ services:
       # del cliente) -> balanceador de Render: dos saltos delante del servidor.
       - key: TRUST_PROXY
         value: "2"
+      # Secreto compartido con el Worker de Cloudflare (mismo valor en su secret PROXY_SECRET). Sin él,
+      # los límites por IP usan req.ip. Se pega en el panel de Render.
+      - key: PROXY_SECRET
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       # URL del sitio (Cloudflare Pages), p. ej. https://animestack.online o https://<proyecto>.pages.dev

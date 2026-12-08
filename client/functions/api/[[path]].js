@@ -18,6 +18,9 @@ const DROPPED_REQUEST_HEADERS = new Set([
   'trailer',
   'content-length',
   'forwarded',
+  // Las firma solo este proxy (C-14): las del navegador se descartan siempre.
+  'x-animestack-client-ip',
+  'x-animestack-proxy-secret',
 ]);
 
 const UNAVAILABLE = {
@@ -50,7 +53,7 @@ export function buildTarget(requestUrl, apiOrigin) {
   return target;
 }
 
-export function buildUpstreamHeaders(headers) {
+export function buildUpstreamHeaders(headers, env = {}) {
   const out = new Headers();
   for (const [name, value] of headers) {
     const lower = name.toLowerCase();
@@ -62,6 +65,12 @@ export function buildUpstreamHeaders(headers) {
   const clientIp = headers.get('cf-connecting-ip');
   if (clientIp) out.set('x-forwarded-for', clientIp);
   out.set('x-forwarded-proto', 'https');
+  // C-14: con PROXY_SECRET, el back toma la IP de esta cabecera para sus límites (la cadena de
+  // proxies hasta Render no permite contar saltos con TRUST_PROXY).
+  if (env.PROXY_SECRET && clientIp) {
+    out.set('x-animestack-client-ip', clientIp);
+    out.set('x-animestack-proxy-secret', env.PROXY_SECRET);
+  }
   return out;
 }
 
@@ -80,7 +89,7 @@ export async function proxyRequest(request, env = {}, fetchImpl = (...args) => f
   try {
     upstream = await fetchImpl(target.toString(), {
       method: request.method,
-      headers: buildUpstreamHeaders(request.headers),
+      headers: buildUpstreamHeaders(request.headers, env),
       body: hasBody ? await request.arrayBuffer() : undefined,
       redirect: 'manual',
       // Nada de /api se guarda en la caché de Cloudflare.

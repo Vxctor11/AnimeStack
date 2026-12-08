@@ -46,8 +46,16 @@ if (!Number.isInteger(trustProxy) || trustProxy < 0) {
   throw new Error('TRUST_PROXY debe ser un número entero (0 o más)');
 }
 
+// Secreto compartido con el Worker de Cloudflare, que firma la IP del visitante (C-14). Opcional: sin
+// él, los límites usan req.ip como antes. En producción solo se avisa; nunca impide arrancar.
+const proxySecret = (process.env.PROXY_SECRET || '').trim();
+if (isProduction && !proxySecret) {
+  console.warn('PROXY_SECRET no está definido: los límites por IP usan req.ip y pueden no distinguir a los visitantes');
+}
+
 export const config = {
   trustProxy,
+  proxySecret,
   catalog: {
     provider: catalogProvider,
     rapidapi: { host: process.env.RAPIDAPI_HOST, key: process.env.RAPIDAPI_KEY },
