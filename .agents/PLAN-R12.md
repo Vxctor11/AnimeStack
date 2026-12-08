@@ -49,3 +49,11 @@ Base: `main` con la ronda 11 integrada. Siguen valiendo las reglas, la propiedad
 (ronda 11 integrada) ─► BACK-23 ──┐
                        FRONT-23 ─┼─► QA-27 ─► Lead cambia CATALOG_PROVIDER, integra, pruebas, push y comprobación en producción
 ```
+
+## 4. Cierre (2026-12-07)
+
+- Integrado en `main` con `--no-ff`: `feat/backend` @ b98330c (BACK-23), `feat/frontend` @ 34a4f68 (FRONT-23, con el merge de R11-Q1), `feat/qa-tests` @ 9effa5b (QA-27). Veredicto QA-13: los dos aprobados.
+- Pruebas en `main`: servidor 639/639, cliente 271/271, oxlint 0, build bien, E2E 78/78. `.env` local con `CATALOG_PROVIDER=anilist`.
+- Producción (6f7e9d3): Render tomó `CATALOG_PROVIDER=anilist` de `render.yaml`. Sin cuenta: búsqueda «one piece», temporada y top con 24 resultados de AniList; ficha 52991 con portada de AniList y la tarjeta «Crea una cuenta»; 25 imágenes en la portada, ninguna rota.
+- Antes, la ronda 11 no arrancó en Render porque `CATALOG_PROVIDER=anilist` se puso antes de desplegar este código; se volvió a `rapidapi` hasta este deploy.
+- INFO de QA: la cola hacia AniList no tiene tope (muchas búsquedas distintas a la vez esperan ~2 s cada una); un 400 de AniList sale como `catalog.badSearch`; las sugerencias del visitante gastan el mismo cupo de 60/hora. La nota se muestra con dos decimales (`9.00`) aunque AniList solo da uno.
