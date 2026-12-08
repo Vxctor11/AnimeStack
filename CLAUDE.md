@@ -8,7 +8,8 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 - **Backend:** Node 24 + Express 5 + mysql2 con SQL a mano, sin ORM (`server/`). Validación con zod v4.
 - **Sesión:** JWT (7 días) en cookie httpOnly `animestack_session`, SameSite=Lax. Contraseñas con bcryptjs.
 - **Pruebas:** Vitest + Supertest, contra la base `animestack_test` (se vacía antes de cada prueba). Jikan y RSS se simulan.
-- **Deploy (en producción desde 2026-12-04):** https://animestack.online (dominio en Namecheap desde el 2026-12-07: A `@` → Netlify, CNAME `www`; `animestack.netlify.app` sigue sirviendo) → Netlify (front, con redirect de `/api/*` al backend: mismo origen), Render (back), TiDB Cloud Starter (gratis, compatible con MySQL; conexión SSL con `DB_SSL_CA` = ISRG Root X1).
+- **Deploy (en producción desde 2026-12-04):** https://animestack.online (registrado en Namecheap; DNS en Cloudflare desde el 2026-12-08, nameservers `harlee`/`zod.ns.cloudflare.com`) → **Cloudflare Workers con archivos estáticos** (front, plan gratis; `wrangler.jsonc` en la raíz: `client/dist` en modo SPA y solo `/api/*` pasa por el Worker `client/worker/index.js`, que reenvía a Render con la IP del visitante firmada con `PROXY_SECRET`, secret en el Worker y en Render; build y deploy en cada push a `main`), Render (back), TiDB Cloud Starter (gratis, compatible con MySQL; conexión SSL con `DB_SSL_CA` = ISRG Root X1). Copia en `animestack.<cuenta>.workers.dev`. Netlify se dejó (ronda 14) porque cobra 15 créditos por deploy: `netlify.toml` tiene `ignore = "exit 0"`.
+  - DNS de Resend en Cloudflare, siempre en DNS only: TXT `resend._domainkey`, CNAME `send` → `send.forge.rmta.net`, TXT `_dmarc`.
   - Aiven retiró su MySQL gratis (2026-11-06), por eso se usa TiDB. La suite completa pasa contra TiDB (2026-12-04). Render guarda `DB_SSL_CA` con espacios en lugar de saltos de línea: `dbSsl.js` rearma el PEM. El plan free de Render se duerme tras 15 min sin tráfico (la primera petición tarda ~1 min). En TiDB una lectura sin lock dentro de una transacción ve el snapshot del inicio: después de un `FOR UPDATE`, leer también con lock.
 
 ## Reglas
@@ -18,7 +19,7 @@ Catálogo de anime por usuario: listas, noticias, amigos con comparación de gus
 - Cambiar `CATALOG_PROVIDER` en Render **solo después** de desplegar el código que acepta ese valor: con un valor desconocido el back no arranca (le pasó a la ronda 11).
 - Noticias generales: RSS de Anime News Network, parseado en el backend, caché de 30 min.
 - En la DB solo `mal_id` + datos mínimos (título, imagen, géneros, total de episodios). Nunca copiar el catálogo.
-- Validar todo input en el backend. Rutas privadas con `requireAuth`; las abiertas a visitantes (ronda 11: temporada, top, ficha, noticias; ronda 12: búsqueda) con `optionalAuth` y un cupo por IP de 60/hora. `/me/*` usa solo `req.user.id`.
+- Validar todo input en el backend. Rutas privadas con `requireAuth`; los cupos por IP usan `req.clientIp` (middleware `clientIp`, C-14); las abiertas a visitantes (ronda 11: temporada, top, ficha, noticias; ronda 12: búsqueda) con `optionalAuth` y un cupo por IP de 60/hora. `/me/*` usa solo `req.user.id`.
 - Responsive desde 375 px; siempre estados de carga, error y vacío (`components/Feedback.jsx`).
 - Secretos en `.env` (hay `.env.example`). Nunca hardcodear credenciales.
 - Bases de prueba por agente: `animestack_test` (Lead/E2E), `animestack_back_test`, `animestack_qa_test` (el nombre debe terminar en `_test`).
@@ -56,3 +57,4 @@ e2e (proyecto `e2e/`): @playwright/test · client dev: vitest, @testing-library/
    - Ronda 12 ✅ catálogo con AniList (proveedor `anilist`) y búsqueda abierta a visitantes, con sugerencias (ver `.agents/PLAN-R12.md`)
    - Ojo para ver la contraseña en todos los campos de contraseña (`FormField`, 2026-12-07)
    - Ronda 13 ✅ avisos de amistad por correo: solicitud → correo a quien la recibe; aceptada → correo a quien la envió; en el idioma guardado del destinatario (`users.lang`), con interruptor en el perfil (`users.email_notifications`, `PATCH /api/me/account/preferences`) y tope de 1 correo de solicitud por pareja cada 24 h en memoria (ver `.agents/PLAN-R13.md`)
+   - Ronda 14 ✅ front de Netlify a Cloudflare Workers (plan gratis) con proxy de `/api` y la IP del visitante firmada (`PROXY_SECRET`), que arregla los cupos por IP que antes no contaban por visitante (ver `.agents/PLAN-R14.md`)

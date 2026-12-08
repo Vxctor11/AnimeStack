@@ -56,3 +56,15 @@ El panel de Cloudflare creó un **Worker** conectado al repo (Workers Builds), n
 - `client: npm run lint && npm run build && npx vitest run` y `server: npm test` en verde.
 - La vista previa de Pages pasa el smoke. Con sesión, en la vista previa, funcionan registro, login, Mi lista, solicitud de amistad y cambio de preferencias.
 - `animestack.online` servido por Cloudflare, con correos de Resend funcionando, y Netlify sin builds.
+
+## 4. Cierre (2026-12-08)
+
+- Integrado en `main`: BACK-25 `809d258`, BACK-26 `ea5c447`, QA-30 `3e8193e` + `ec4fa69`, QA-31 `d6382b2`, Lead `wrangler.jsonc` y `client/worker/index.js`.
+- Pruebas: servidor 692/692, cliente 324/324, E2E 86/86 (ronda 13) y smoke 16/16 contra `workers.dev`.
+- Hallazgo y arreglo: con Netlify, los cupos por IP contaban por IP del intermediario (la `pk` de `RateLimit-Policy` cambiaba en cada petición). Con C-14, la `pk` es estable y `r` baja (59 → 58 → 57) en `animestack.online`.
+- Dominio: nameservers en Cloudflare (`harlee`/`zod`), Custom domains `animestack.online` y `www` en el Worker, registros de Resend copiados (con `send` añadido a mano porque el escaneo no lo encontró). En el dominio real, por Cloudflare: portada, `www`, ficha directa, búsqueda, noticias, `/amigos` → login, consola sin errores a 375 y 1280 px, y `forgot-password` → 204.
+- Pendiente:
+  - confirmar en Resend que salió el correo de recuperación a `delivered+r1440103@resend.dev`;
+  - borrar los usuarios de prueba;
+  - borrar los MX `eforward` y el SPF de Namecheap (el usuario no recibe correo en el dominio);
+  - pasadas ~48 h (cachés de DNS), borrar el sitio de Netlify y `netlify.toml`, con el OK del usuario.
