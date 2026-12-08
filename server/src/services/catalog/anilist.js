@@ -45,10 +45,12 @@ const DETAIL_FIELDS = `${SUMMARY_FIELDS}
 
 const LIST_ARGS = 'type: ANIME, isAdult: false';
 
-const SEARCH_QUERY = `query ($page: Int, $q: String) {
+// Con varios géneros, genre_in devuelve los animes que tienen todos. Lo que falte (q o genres) va como
+// null y AniList ignora ese argumento; el orden es una variable: SEARCH_MATCH con q, si no popularidad.
+const SEARCH_QUERY = `query ($page: Int, $q: String, $genres: [String], $sort: [MediaSort]) {
   Page(page: $page, perPage: ${PER_PAGE}) {
     pageInfo { hasNextPage }
-    media(search: $q, ${LIST_ARGS}, sort: SEARCH_MATCH) {${SUMMARY_FIELDS}
+    media(search: $q, genre_in: $genres, ${LIST_ARGS}, sort: $sort) {${SUMMARY_FIELDS}
     }
   }
 }`;
@@ -205,10 +207,17 @@ export function createAniListProvider({ fetchImpl, sleep, now } = {}) {
 
   return {
     name: 'anilist',
-    search(q, page = 1) {
-      const text = q.trim();
-      return cache.getOrLoad(`search:${text.toLowerCase()}:${page}`, MAX_TTL, async () => {
-        const { Page } = await query(SEARCH_QUERY, { page, q: text });
+    search(q, page = 1, genres = []) {
+      const text = (q ?? '').trim();
+      const picked = [...new Set(genres ?? [])].sort();
+      return cache.getOrLoad(`search:${text.toLowerCase()}:${picked.join(',')}:${page}`, MAX_TTL, async () => {
+        const variables = {
+          page,
+          q: text || null,
+          genres: picked.length ? picked : null,
+          sort: [text ? 'SEARCH_MATCH' : 'POPULARITY_DESC'],
+        };
+        const { Page } = await query(SEARCH_QUERY, variables);
         return toPage(Page?.media, Page?.pageInfo, page);
       });
     },

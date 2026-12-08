@@ -117,9 +117,16 @@ function find(malId) {
 export function createFixtureProvider() {
   return {
     name: 'fixture',
-    async search(q, page = 1) {
-      const query = q.trim().toLowerCase();
-      return toPage(ANIME.filter((a) => a.title.toLowerCase().includes(query)), page);
+    // Con géneros, el anime tiene que tener todos (como genre_in de AniList).
+    async search(q, page = 1, genres = []) {
+      const query = (q ?? '').trim().toLowerCase();
+      const wanted = (genres ?? []).map((g) => g.toLowerCase());
+      return toPage(
+        ANIME.filter(
+          (a) => a.title.toLowerCase().includes(query) && wanted.every((g) => a.genres.some((have) => have.toLowerCase() === g)),
+        ),
+        page,
+      );
     },
     async seasonNow(page = 1) {
       return toPage(ANIME, page);

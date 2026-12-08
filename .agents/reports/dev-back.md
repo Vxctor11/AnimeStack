@@ -409,3 +409,29 @@ Rama `feat/backend` con `main` @ `2d78dbf`. Sin dependencias nuevas ni cambios d
 - «Sin nota» para completar semillas es `score IS NULL` con `watched`/`watching`; una entrada con nota < 7 no es semilla.
 - Si hay un valor vencido en la caché del resultado y AniList falla, `getOrLoad` entrega el vencido (comportamiento de `cache.js`) en vez de un 502; la clave lleva la huella de la lista, así que solo ocurre con la lista sin cambios pasadas 6 h.
 - Una semilla cuyo lote falla no deja nada en caché; el 502 se reintenta en la próxima petición.
+
+---
+
+# BACK-28: filtro por géneros en la búsqueda (ronda 16, C-16)
+
+Rama `feat/backend` con `main` @ `03182c5`. Sin dependencias nuevas ni cambios de esquema. Sin push.
+
+**✅ Hecho**
+- `routes/anime.js`: `/search` exige `q` o `genres` (si faltan los dos o vienen vacíos → 400 `validation.search.required`, en `fields.q`). `genres` va separado por comas y se valida contra `SEARCH_GENRES` (`validators/common.js`, los 18 del contrato) sin distinguir mayúsculas y normalizado al nombre exacto; más de 3, repetidos (también `action,ACTION`), vacíos (`Action,`), desconocidos, `Hentai` o el parámetro repetido (`genres=a&genres=b`) → 400 `validation.search.genres` en `fields.genres`. `optionalAuth` y el cupo por IP no cambian.
+- `anilist`: una consulta fija `search(q, page, genres)` → `media(search: $q, genre_in: $genres, type: ANIME, isAdult: false, sort: $sort)`. Variables: `{ page, q: <texto>|null, genres: [ordenados]|null, sort: ['SEARCH_MATCH' | 'POPULARITY_DESC'] }`. Clave de caché: `search:<q en minúsculas>:<géneros ordenados>:<página>`; `['Drama','Action']` y `['Action','Drama']` comparten entrada.
+- `fixture`: filtra por géneros con lógica Y (sin distinguir mayúsculas) y con `q` opcional.
+- `jikan` y `rapidapi`: con `genres` no vacío → 501 `search.genresUnavailable`; sin `genres`, igual que antes.
+- i18n es/en: `validation.search.genres`, `search.genresUnavailable`.
+
+**Firma de `search`** en todos los proveedores: `search(q, page = 1, genres = [])`; `q` puede ser `''` si hay géneros. La ruta llama `search(q, page)` si no hay géneros (como siempre) y `search(q, page, genres)` si los hay.
+
+**Géneros del fixture** (para el E2E): 1 Cowboy Bebop → Action, Award Winning, Sci-Fi · 21 One Piece → Action, Adventure, Fantasy · 5114 Fullmetal Alchemist: Brotherhood → Action, Adventure, Drama. Ejemplos: `Action` → 1, 21, 5114 · `Action,Adventure` → 21, 5114 · `Action,Drama` → 5114 · `Sci-Fi` → 1 · `Mecha` → ninguno. Los extras de recomendaciones (9253, 11061…) no salen en la búsqueda.
+
+**🧪 Verificado**
+- `oxlint` limpio. `npm test`: 758/759.
+- Pruebas temporales (borradas): 400 sin `q` ni `genres`/vacíos, 7 casos inválidos de `genres`, normalización de mayúsculas, Y en el fixture, `q` + género, y en AniList las variables y la caché (dos órdenes del mismo conjunto = una sola consulta).
+
+**⚠️ Desviaciones y pruebas viejas**
+- Falla 1 prueba vieja de QA, por el cambio de contrato: `anilist.test.js` «el texto del usuario va solo en variables…» espera `variables` exactamente `{ page, q }`; ahora también llevan `genres: null` y `sort`. Hay que actualizarla (QA-33); no la toqué.
+- El orden va como variable `$sort` (el texto de la consulta sigue siendo fijo) en vez de dos consultas distintas.
+- `jikan.search` lanza el 501 de forma síncrona (la ruta ya lo recoge); no he probado el 501 de jikan/rapidapi por HTTP, solo que lanzan.
