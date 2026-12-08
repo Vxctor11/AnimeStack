@@ -26,104 +26,43 @@
   flex-basis: 100%;
 }
 
-/* ---------- Filtro por géneros ---------- */
-.search-filter-btn {
-  position: relative;
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-solid);
-  color: var(--text);
-  cursor: pointer;
-}
-
-:root[data-theme='dark'] .search-filter-btn {
-  background: var(--input-bg);
-}
-
-.search-filter-btn:hover,
-.search-filter-btn.active {
-  border-color: var(--accent-text);
-  color: var(--accent-text);
-}
-
-.search-filter-count {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 1.15rem;
-  height: 1.15rem;
-  padding: 0 0.3rem;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-/* Panel compacto: título, aviso y botones en una fila; los chips debajo.
-   En móvil va en línea a todo el ancho; desde 720 px flota sobre el contenido. */
-.genre-panel {
+/* ---------- Fila de chips de género (estilo YouTube) ---------- */
+.genre-row {
   flex-basis: 100%;
   min-width: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas:
-    'title limit'
-    'chips chips'
-    'actions actions';
-  align-items: center;
-  gap: 0.6rem 0.75rem;
-  padding: 0.85rem 1rem;
-  background: var(--surface-solid);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-block);
-  box-shadow: 0 18px 40px -22px rgb(22 21 26 / 0.45);
+  position: relative;
 }
 
-:root[data-theme='dark'] .genre-panel {
-  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.8);
-}
-
-.genre-panel-title {
-  grid-area: title;
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-}
-
-.genre-chips,
-.active-genres {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* En móvil la fila llega hasta el borde de la pantalla (el contenedor tiene 1rem de margen) */
+.genre-scroller {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.4rem;
+  margin-inline: -1rem;
+  padding: 0.15rem 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1rem;
+  scrollbar-width: none;
 }
 
-.genre-panel .genre-chips {
-  grid-area: chips;
+.genre-scroller::-webkit-scrollbar {
+  display: none;
 }
 
 .genre-chip {
+  flex: none;
   min-height: 32px;
-  padding: 0.2rem 0.75rem;
+  padding: 0.2rem 0.85rem;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text);
   font-weight: 600;
   font-size: var(--fs-2);
+  white-space: nowrap;
   cursor: pointer;
+  scroll-snap-align: start;
 }
 
 .genre-chip:hover:not(:disabled):not([aria-pressed='true']) {
@@ -137,80 +76,109 @@
   color: var(--on-accent);
 }
 
+/* «Todos» activo: como la pestaña activa (texto sobre fondo) */
+.genre-chip-all[aria-pressed='true'] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+
 .genre-chip:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.genre-panel-limit {
-  grid-area: limit;
+/* Degradados de desvanecido en el borde que tiene más contenido */
+.genre-row::before,
+.genre-row::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2.5rem;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.genre-row::before {
+  left: -1rem;
+  background: linear-gradient(to right, var(--bg) 35%, transparent);
+}
+
+.genre-row::after {
+  right: -1rem;
+  background: linear-gradient(to left, var(--bg) 35%, transparent);
+}
+
+.genre-row[data-more-start]::before,
+.genre-row[data-more-end]::after {
+  opacity: 1;
+}
+
+.genre-arrow {
+  display: none;
+}
+
+.genre-limit {
+  flex-basis: 100%;
+  min-height: 1.25em;
   margin: 0;
   font-size: var(--fs-1);
   color: var(--text-muted);
 }
 
-.genre-panel-actions {
-  grid-area: actions;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.genre-panel-actions .btn {
-  min-height: 36px;
-  padding: 0.3rem 1rem;
-  font-size: var(--fs-2);
-}
-
 @media (min-width: 720px) {
-  .genre-panel {
-    position: absolute;
-    top: calc(100% + 0.4rem);
-    left: 0;
-    z-index: 30;
-    width: min(720px, calc(100vw - 2rem));
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas:
-      'title limit actions'
-      'chips chips chips';
+  .genre-scroller {
+    margin-inline: 0;
+    padding-inline: 0;
+    scroll-padding-inline: 0;
   }
-}
 
-.active-genres {
-  margin-bottom: 0.75rem;
-}
+  .genre-row::before {
+    left: 0;
+  }
 
-.active-genre {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.15rem;
-  padding: 0.15rem 0.2rem 0.15rem 0.8rem;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-  font-size: var(--fs-2);
-}
+  .genre-row::after {
+    right: 0;
+  }
 
-.active-genre a {
-  display: inline-grid;
-  place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 50%;
-  color: inherit;
-  text-decoration: none;
-  font-size: 1.2rem;
-  line-height: 1;
-}
+  .genre-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 28px;
+    height: 28px;
+    margin-top: -14px;
+    padding: 0;
+    border: 1px solid var(--control-border);
+    border-radius: 50%;
+    background: var(--surface-solid);
+    color: var(--text);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
 
-.active-genre a:hover {
-  background: color-mix(in srgb, var(--on-accent) 20%, transparent);
-}
+  .genre-arrow:hover {
+    border-color: var(--accent-text);
+    color: var(--accent-text);
+  }
 
-.active-genre a:focus-visible {
-  outline-color: var(--on-accent);
-  outline-offset: 0;
+  .genre-row[data-more-start] .genre-arrow-start,
+  .genre-row[data-more-end] .genre-arrow-end {
+    display: grid;
+    place-items: center;
+  }
+
+  .genre-arrow-start {
+    left: 0;
+  }
+
+  .genre-arrow-end {
+    right: 0;
+  }
 }
 
 /* ---------- Pestañas: píldoras, la activa va sólida ---------- */
