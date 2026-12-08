@@ -1303,3 +1303,73 @@ Causa: la comprobación de la línea 102 se evaluaba justo al cambiar la URL, y 
 - `npx playwright test`: **78/78**.
 
 **Sin verificar:** la traza `show-trace`; la marca de tiempo se midió con `page.on` en un spec temporal.
+
+## Ronda 13 · QA-29: avisos de amistad por correo y preferencias (contratos C-12 y aclaraciones)
+
+**Base:** `feat/qa-tests` con `main` @ `5f9534e` (BACK-24 + FRONT-24) fusionado, y `db:migrate:test` aplicado a `animestack_qa_test` (`users.lang` y `users.email_notifications`).
+
+### Servidor
+
+- **`server/tests/friendMail.test.js`** (nuevo, 23 pruebas), con `setMailer` falso, `whenIdle()` y `resetFriendMailThrottle()`:
+  - Solicitud pendiente → 201 y un correo a quien la recibe, con su dirección, `kind: 'friend-request'` y el enlace `/amigos`.
+  - Idioma del destinatario, no del remitente (en → inglés; es → español aunque el remitente hable inglés).
+  - Avisos apagados → no sale nada y la solicitud se crea igual.
+  - Solicitud que falla (409) → no sale correo.
+  - Antispam: enviar, cancelar y reenviar dentro de 24 h → un correo. Con `vi.useFakeTimers({ toFake: ['Date'] })`: a 1 s del límite no avisa; a 1 s después sí.
+  - El tope es por pareja: otro remitente sí avisa.
+  - Un intento a destinatario con avisos apagados no consume el tope.
+  - Aceptar → 200 y correo a quien envió, con enlace `/u/{quien aceptó}`, en su idioma. Con los avisos de quien envió apagados, no sale nada.
+  - Aceptar dos veces a la vez (`Promise.all`) → una 200, una 404 y un solo correo. Secuencial: la segunda da 404 y no manda nada.
+  - Cruce: sale solo «aceptó», a quien envió la primera; ningún correo de solicitud.
+  - Fallo del transporte → 201 igual; el log muestra `b***@example.com` y no el correo completo.
+  - Fallo al aceptar → 200 igual.
+  - Transporte `log`: `[mail:log] friend-request|friend-accepted <to> <link>`; `reset-link` y el correo sin enlace no cambian.
+  - Plantilla: un nombre con `<script>` sale escapado (llamada directa a `buildFriendEmail`); el registro devuelve 400 para ese nombre.
+  - Claves `mail.friendRequest.*`, `mail.friendAccepted.*` y `mail.footer.*` en es y en, con las mismas claves y textos distintos.
+- **`server/tests/preferences.test.js`** (nuevo, 14 pruebas):
+  - Register guarda el idioma del dispositivo; sin cabecera, `es`.
+  - Login desde un dispositivo en inglés pisa el idioma (aclaración 8).
+  - `/auth/me` trae `lang` y `emailNotifications`.
+  - `PATCH /api/me/account/preferences`: 401 sin sesión; cambia el idioma y los avisos, y persiste; cambio de los dos a la vez.
+  - Validación: `{}` y campo de más → 400 con `fields._` y sin guardar nada; `lang: 'fr'` → `fields.lang`; `emailNotifications` no booleano (`'si'`, `1`, `null`) → `fields.emailNotifications`.
+  - No toca a otro usuario.
+  - Con los límites activos: 10 peticiones → 200 y la 11.ª → 429 con `limit.attempts`.
+
+**Resultado:** `server: npm test` **676/676** (35 archivos; 639 de la base + 37 nuevas).
+
+### Cliente
+
+- **`client/tests/preferences.test.jsx`** (nuevo, 11 pruebas), con `AuthProvider` real y `fetch` simulado. Sin jest-dom: aserciones planas.
+  - Interruptor: «Editar perfil» abre el panel; `h3` «Avisos por correo»; `#email-notifications` con la etiqueta; marcado según la cuenta.
+  - Al apagarlo: `PATCH { emailNotifications: false }`, «Guardado».
+  - Mientras guarda: «Guardando…» y `aria-busy="true"`; un segundo clic no manda nada.
+  - Si falla: `alert` «No se pudo guardar el cambio. Inténtalo de nuevo.» y la casilla vuelve a su valor.
+  - En inglés, etiqueta y estados en inglés.
+  - Selector (en `NavBar`): visitante → 0 peticiones a `/api/me/*`; con sesión → `PATCH { lang: 'en' }` sin error; si falla, el idioma se queda y no hay alerta; `aria-pressed` y pulsar el activo no manda nada.
+
+**Resultados:** `client: npx vitest run` **285/285** (18 archivos; 274 de la base + 11 nuevas). `npm run lint` sin avisos y `npm run build` correcto.
+
+### E2E
+
+- **`e2e/tests/friend-mail.spec.js`** (nuevo, 4 pruebas, con dos o tres usuarios en contextos distintos):
+  1. Solicitud desde `/amigos` (UI) → línea `[mail:log] friend-request <beto> <base>/amigos` → aceptar (UI) → `friend-accepted <ana> <base>/u/beto`, y no sale ninguna `friend-request` en la aceptación.
+  2. Beto apaga los avisos en su perfil; tras recargar sigue apagado. Ana le envía una solicitud y luego otra a Carla. Cuando aparece la línea de Carla, no hay ninguna línea para Beto. La señal es la solicitud a Carla, que sí avisa.
+  3. Con sesión, el idioma se cambia con `PATCH` y `/api/auth/me` devuelve `lang: 'en'`.
+  4. Visitante: cambiar de idioma no pide nada de `/api/me/*`.
+- `visitor.spec.js` (QA-28) sigue en verde.
+
+**Resultados:** `npx playwright test` **86/86** (78 de la base + 8 nuevas; 2 pruebas × 2 tamaños para la 1.ª y la 2.ª, y 2 × 2 para las de idioma). `friend-mail.spec.js` y `visitor.spec.js` con `--repeat-each=3`: **60/60**.
+
+### Incidencias de las pruebas (no de la app)
+
+- Dos pruebas de amistad de la primera versión fallaban porque «Solicitud enviada» aparece dos veces (en los resultados y en «Solicitudes enviadas»); ahora se toma la primera.
+- En la primera versión del cliente, `beforeAll(() => app.set(...))` devolvía la app como limpieza de Vitest (ya documentado en `passwordLimits.test.js`); se corrigió con llaves.
+- El selector de idioma de la barra se pinta en dos menús, así que las pruebas toman el primero. Tras pulsar «English» la interfaz cambia a inglés: la referencia del botón se guarda antes del clic.
+
+### Hallazgos para el Lead
+
+- **Ningún error de la app** en esta ronda: todos los casos del contrato C-12 y las aclaraciones se cumplen.
+- **`<script>` en el nombre de usuario:** el registro no admite `<` ni `>` (la regex de usuario es `[a-zA-Z0-9_]`), así que la prueba de escape solo puede ser unitaria (llamada directa a `buildFriendEmail`). Es correcto, pero el escape de la plantilla no se prueba de punta a punta.
+- **Prueba negativa del E2E:** «no sale correo para Beto» depende de una señal en segundo plano (la solicitud a Carla). Es determinista en la práctica (3/3 repeticiones), pero no es una garantía formal. El caso exacto está cubierto en el servidor con `whenIdle()`.
+
+**Sin verificar por QA:** Resend con clave real (el transporte `log` es el de las pruebas), y Safari.
