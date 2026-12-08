@@ -451,6 +451,7 @@
 
   .anime-detail > .list-controls {
     grid-column: 3;
+    align-self: stretch; /* mismo alto que el bloque de datos de la izquierda */
   }
 
   .anime-detail > section:not(.list-controls) {
@@ -470,13 +471,17 @@
   max-width: none;
 }
 
-/* Claro: gris suave, un poco más oscuro que el fondo, para separarlo de los bloques blancos sin usar color.
-   El rojo de texto (#be123c) sobre #e7e6e2 da ~4,9:1. */
+/* Claro: como en oscuro, degradado del rojo de acento (más fuerte arriba) sobre base opaca.
+   Textos un poco más oscuros para que sigan en AA sobre el tinte. */
 :root:not([data-theme='dark']) .list-controls {
-  background: #e7e6e2;
-  --text-muted: #5c5a62; /* el gris de siempre daba 4,27:1 sobre este fondo; así ~5,2:1 */
+  background: linear-gradient(rgb(225 29 72 / 0.16), rgb(225 29 72 / 0.05)), var(--surface-solid);
+  border-color: rgb(225 29 72 / 0.22);
+  --text-muted: #57545c;
+  --accent-text: #9f1239;
+  --primary-text: #9f1239;
+  --danger: #9f1239;
   --input-bg: #ffffff;
-  --skeleton-shine: #f2f1ee;
+  --skeleton-shine: rgb(255 255 255 / 0.6);
 }
 
 /* Oscuro: cristal con tinte del acento */
@@ -555,14 +560,54 @@
   font-size: var(--fs-2);
 }
 
-.entry-row select,
 .episode-counter input {
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--control-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
   background: var(--input-bg);
   color: var(--text);
   min-height: 40px;
+}
+
+/* Desplegables con personalidad: píldora, texto en negrita y flecha propia en el color de acento */
+.entry-row select,
+.share-create select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 40px;
+  padding: 0.4rem 2.5rem 0.4rem 1rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  background-color: var(--input-bg);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--accent-text) 50%),
+    linear-gradient(135deg, var(--accent-text) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.25rem) 55%,
+    calc(100% - 0.9rem) 55%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.entry-row select:hover:not(:disabled),
+.share-create select:hover {
+  border-color: var(--accent-text);
+}
+
+.entry-row select:focus-visible,
+.share-create select:focus-visible {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px rgb(225 29 72 / 0.18);
+}
+
+.entry-row select:disabled {
+  cursor: default;
+  opacity: 0.7;
 }
 
 .episode-counter {

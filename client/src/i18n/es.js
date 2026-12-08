@@ -167,7 +167,7 @@ export default {
   'list.empty.dropped': 'No has abandonado ningún anime.',
 
   'entry.status': 'Estado',
-  'entry.episodes': 'Episodios',
+  'entry.episodes': 'Episodios vistos',
   'entry.addOne': 'Sumar un episodio visto',
   'entry.invalidEpisodes': 'Escribe un número de episodios válido',
   'entry.finish': '¿Terminaste? Pasar a Visto',

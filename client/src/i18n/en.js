@@ -167,7 +167,7 @@ export default {
   'list.empty.dropped': 'You have not dropped any anime.',
 
   'entry.status': 'Status',
-  'entry.episodes': 'Episodes',
+  'entry.episodes': 'Episodes watched',
   'entry.addOne': 'Add one watched episode',
   'entry.invalidEpisodes': 'Enter a valid number of episodes',
   'entry.finish': 'Finished? Move to Watched',
