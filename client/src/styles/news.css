@@ -335,8 +335,7 @@
 }
 
 .home-main > .search-bar {
-  width: 100%;
-  max-width: 560px;
+  width: 100%; /* todo el ancho de la columna: alineada con el título y la cuadrícula, y caben más géneros */
 }
 
 @media (min-width: 900px) {
