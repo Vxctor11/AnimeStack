@@ -14,12 +14,13 @@ services:
         value: production
       - key: NODE_VERSION
         value: "24"
-      # Navegador -> Netlify -> Render: dos proxies delante del servidor.
+      # Navegador -> función de Cloudflare Pages (client/functions/api, pone X-Forwarded-For con la IP
+      # del cliente) -> balanceador de Render: dos saltos delante del servidor.
       - key: TRUST_PROXY
         value: "2"
       - key: JWT_SECRET
         generateValue: true
-      # URL del sitio de Netlify, p. ej. https://animestack.netlify.app
+      # URL del sitio (Cloudflare Pages), p. ej. https://animestack.online o https://<proyecto>.pages.dev
       - key: CLIENT_ORIGIN
         sync: false
       # Correo de recuperación de contraseña (Resend). Sin RESEND_API_KEY el servidor no arranca.
@@ -29,7 +30,7 @@ services:
       # Remitente con el dominio verificado en Resend. Vacío = AnimeStack <noreply@animestack.online>.
       - key: MAIL_FROM
         sync: false
-      # Dirección del front en el enlace del correo (https://animestack.online, o la de Netlify
+      # Dirección del front en el enlace del correo (https://animestack.online, o la de *.pages.dev
       # mientras el dominio no esté listo). Vacío = CLIENT_ORIGIN.
       - key: PUBLIC_APP_URL
         sync: false

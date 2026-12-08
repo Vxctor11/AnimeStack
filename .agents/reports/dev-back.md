@@ -330,3 +330,35 @@ Rama `feat/backend` con `main` @ `3462ef3` y las aclaraciones del Lead. Sin depe
 - Para QA: `setMailer(fake)`, `whenIdle()` (de `passwordReset.js` o `background.js`), `resetFriendMailThrottle()` y `FRIEND_REQUEST_MAIL_WINDOW_MS` (de `services/friendMail.js`). Cada mensaje lleva `{ to, lang, link, kind, subject, html, text }`. Las 24 h se prueban con `vi.useFakeTimers({ toFake: ['Date'] })`.
 - El antispam vive en memoria: se reinicia con cada deploy o reinicio de Render.
 - Lead: la migración en TiDB va **antes** de desplegar el back, porque `USER_COLUMNS` ya pide las columnas nuevas.
+
+---
+
+# BACK-25: proxy de `/api` en Cloudflare Pages (ronda 14, C-13)
+
+Rama `feat/backend` con `main` @ `d9440a9`. Sin dependencias nuevas ni cambios de esquema. Sin push.
+
+**✅ Hecho**
+- `client/functions/api/[[path]].js` (JS estándar de Workers): reenvía solo a `env.API_ORIGIN || https://animestack-api.onrender.com`. Del destino solo se usa el `origin`; `pathname` y `search` son los de la petición.
+  - La ruta debe empezar por `/api/`; si no, 404. Así `//otro-host/api/x`, `/api/../x` y `/api` no llegan al backend.
+  - Mismo método y cuerpo (se lee con `arrayBuffer()`; no hay cuerpo en GET/HEAD). `redirect: 'manual'`.
+  - Se quitan `host`, hop-by-hop (`connection`, `keep-alive`, `transfer-encoding`, `upgrade`, `te`, `trailer`, `proxy-*`), `content-length` (lo recalcula `fetch`) y `forwarded`.
+  - `X-Forwarded-For` se **reemplaza** por `CF-Connecting-IP`; si no viene esa cabecera, se quita. `X-Forwarded-Proto: https`.
+  - La respuesta conserva status y cabeceras, con varias `Set-Cookie`. Si el back no manda `Cache-Control` se pone `no-store`, y el `fetch` lleva `cf: { cacheTtl: 0 }`.
+  - Si `fetch` falla, o `API_ORIGIN` está mal escrito: 502 `{ error }` en es/en según `Accept-Language`, sin trazas.
+- `render.yaml`: solo comentarios (Netlify → Cloudflare Pages). Valores sin cambios.
+
+**🧪 Verificado**
+- Script con `fetch` simulado: ruta y query, POST con cuerpo, cabeceras copiadas y quitadas, XFF falso reemplazado, 2 `Set-Cookie` intactas, 302 sin seguir, 404 en `//evil.com/api/x`, `/api/../etc` y `/api`, 502 en inglés, y `API_ORIGIN` con ruta (se ignora la ruta).
+- `client: npm run lint` y `npm run build` sin errores; `dist/` no contiene `functions/`. `server: npm test` 676/676.
+
+**⚠️ Notas**
+- Texto del 502: no copié `catalog.unavailable` (habla del catálogo) sino uno equivalente genérico: «El servidor no responde ahora mismo. Prueba de nuevo en un momento.» / «The server isn't responding right now. Try again in a moment.» Si prefieres el literal, es cambiar dos cadenas.
+- Para QA: exporta `proxyRequest(request, env, fetchImpl)`, `buildTarget(url, apiOrigin)`, `buildUpstreamHeaders(headers)` y `onRequest({ request, env })`. El `fetchImpl` recibe `(url: string, init)` con `init.body` como `ArrayBuffer` o `undefined`, y `init.headers` como `Headers`.
+- `cf` en el `init` lo ignora Node: solo lo usa Workers.
+
+**`TRUST_PROXY` (razonado, no verificado en producción)**
+Con `trust proxy = n`, Express cuenta la conexión del socket como salto 0 y confía en los `n` primeros; `req.ip` es la primera dirección **no** confiable, empezando por la derecha. Render añade al `X-Forwarded-For` la IP desde la que le llega la petición.
+- Hoy: cliente → Netlify (pone XFF = cliente) → Render. En el servidor: socket = balanceador, XFF = `cliente, IP de Netlify`. Con 2 se confía en balanceador y Netlify, y `req.ip` = cliente. Es lo que funciona hoy.
+- Con la función: cliente → función (XFF = `CF-Connecting-IP` = cliente) → Render. Cambia quién envía, no la forma: XFF = `cliente, IP de salida de la función` y el mismo socket. **`TRUST_PROXY=2` sigue dando la IP del cliente.** El valor es el número de saltos *después* del que fija el XFF, y ese número no cambia.
+- Riesgo: si Cloudflare añadiera otra entrada al XFF en el subrequest de la función hacia Render, harían falta 3. No encontré eso documentado y no lo pude comprobar desde aquí. Cómo comprobarlo tras el deploy sin cambiar nada: pedir `/api/anime/top` 60 veces como visitante desde una IP (debe dar 429 a la 61) y ver que otra IP distinta sigue en 200; si el cupo es global para todos, `req.ip` es la IP de Cloudflare y habría que subir a 3.
+- El valor lo cambia el Lead en Render, después del deploy, si hiciera falta.
