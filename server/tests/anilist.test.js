@@ -87,11 +87,14 @@ describe('AniList: petición (C-11)', () => {
     const { provider, bodies } = setup(() => jsonResponse(pageOf([])));
     await provider.search(`  ${evil}  `, 3);
     const [{ query, variables }] = bodies();
-    expect(variables).toEqual({ page: 3, q: evil }); // recortado, sin más cambios
+    // recortado, sin más cambios; los géneros que faltan van en null y el orden en la variable $sort (C-16)
+    expect(variables).toEqual({ page: 3, q: evil, genres: null, sort: ['SEARCH_MATCH'] });
     expect(query).not.toContain(evil);
     expect(query).not.toContain('Viewer');
     expect(query).toMatch(/search:\s*\$q/);
-    expect(query).toMatch(/sort:\s*SEARCH_MATCH/);
+    expect(query).toMatch(/genre_in:\s*\$genres/);
+    expect(query).toMatch(/sort:\s*\$sort/);
+    expect(query).not.toContain('SEARCH_MATCH');
   });
 
   it('la consulta es texto fijo: la misma para dos búsquedas distintas', async () => {
