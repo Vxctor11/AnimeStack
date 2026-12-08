@@ -91,7 +91,7 @@ describe('WhereToWatch: el punto de color', () => {
   })
 
   it('color null: el punto no pone estilo (queda el gris por defecto)', () => {
-    const { container } = renderWhere([{ site: 'Hulu', url: 'https://hulu.example/', color: null }])
+    const { container } = renderWhere([{ site: 'Sitio Desconocido', url: 'https://desconocido.example/', color: null }])
     expect(container.querySelector('.stream-dot').getAttribute('style')).toBeNull()
   })
 
@@ -102,7 +102,7 @@ describe('WhereToWatch: el punto de color', () => {
     ['F47521'],
     ['javascript:alert(1)'],
   ])('color inválido %j: el punto no usa el valor y queda gris', (color) => {
-    const { container } = renderWhere([{ site: 'Hulu', url: 'https://hulu.example/', color }])
+    const { container } = renderWhere([{ site: 'Sitio Desconocido', url: 'https://desconocido.example/', color }])
     const dot = container.querySelector('.stream-dot')
     expect(dot.getAttribute('style')).toBeNull()
     expect(dot.style.backgroundColor).toBe('')
@@ -222,8 +222,13 @@ describe('WhereToWatch: colores de marca propios', () => {
     expect(dot.style.backgroundColor).toBe('rgb(0, 168, 225)')
   })
 
-  it('los demás sitios siguen con el color de AniList', () => {
-    const { container } = renderWhere([CR])
-    expect(container.querySelector('.stream-dot').style.backgroundColor).toBe('rgb(244, 117, 33)')
+  it('los colores de marca no dependen de mayúsculas y pisan el de AniList', () => {
+    const { container } = renderWhere([{ site: 'HBO MAX', url: 'https://www.max.com/x', color: '#000000' }])
+    expect(container.querySelector('.stream-dot').style.backgroundColor).toBe('rgb(153, 30, 235)')
+  })
+
+  it('un sitio sin color de marca sigue con el color de AniList', () => {
+    const { container } = renderWhere([{ site: 'iQ', url: 'https://www.iq.com/x', color: '#00CC36' }])
+    expect(container.querySelector('.stream-dot').style.backgroundColor).toBe('rgb(0, 204, 54)')
   })
 })
