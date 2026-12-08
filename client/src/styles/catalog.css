@@ -662,12 +662,13 @@
 /* Claro: como en oscuro, degradado del rojo de acento (más fuerte arriba) sobre base opaca.
    Textos un poco más oscuros para que sigan en AA sobre el tinte. */
 :root:not([data-theme='dark']) .list-controls {
-  background: linear-gradient(rgb(225 29 72 / 0.26), rgb(225 29 72 / 0.1)), var(--surface-solid);
-  border-color: rgb(225 29 72 / 0.3);
-  --text-muted: #4d4a52;
-  --accent-text: #9f1239;
-  --primary-text: #9f1239;
-  --danger: #9f1239;
+  background: linear-gradient(rgb(225 29 72 / 0.36), rgb(225 29 72 / 0.15)), var(--surface-solid);
+  border-color: rgb(225 29 72 / 0.4);
+  --text-muted: #423f47;
+  --accent-text: #881337;
+  --primary-text: #881337;
+  --danger: #881337;
+  --star: #92400e; /* el ámbar de siempre bajaba de 3:1 sobre el rosa */
   --input-bg: #ffffff;
   --skeleton-shine: rgb(255 255 255 / 0.6);
 }
