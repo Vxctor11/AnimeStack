@@ -57,8 +57,12 @@ test.describe('dispositivo en inglés (en-US)', () => {
     await page.getByRole('button', { name: 'Log in' }).last().click()
     await expect(page.getByRole('alert')).toHaveText('Wrong username, email or password')
 
+    // Esperar a que el login responda 200 (la cookie de sesión): sin esto, el goto de abajo puede
+    // ganarle a la petición y /mi-lista redirige a /login (carrera del test, no de la app).
+    const loggedIn = page.waitForResponse((r) => r.url().includes('/api/auth/login') && r.status() === 200)
     await page.getByLabel('Password').fill(PASSWORD)
     await page.getByRole('button', { name: 'Log in' }).last().click()
+    await loggedIn
     await page.goto('/mi-lista')
     await expect(page.getByRole('heading', { name: 'My list' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Cowboy Bebop' })).toBeVisible()

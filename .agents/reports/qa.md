@@ -1573,3 +1573,56 @@ Cubre `client/functions/api/[[path]].js` (`proxyRequest`, `buildTarget`, `buildU
 **Hallazgos:** ninguno en producción.
 
 **Sin verificar aquí:** las flechas ‹ › de la fila (solo a partir de 720 px, `aria-hidden`) no tienen prueba propia; el E2E no mide el degradado. No se hizo la comprobación de mutación ni se probó en Safari.
+
+## Ronda 17 · QA-35: «Dónde verlo» en la ficha (contrato C-17)
+
+**Base:** `feat/qa-tests` con `main` fusionado (`04fc8cb`: BACK-29 y FRONT-29). **Archivos:** `server/tests/streaming.test.js` (nuevo, 24), `server/tests/streaming.routes.test.js` (nuevo, 5), `server/tests/anilist.test.js` (una prueba actualizada), `client/tests/whereToWatch.test.jsx` (nuevo, 22), `e2e/tests/where-to-watch.spec.js` (nuevo, 3 × 2 viewports), `e2e/tests/language.spec.js` (una prueba corregida, ver abajo).
+
+**Prueba rota actualizada** (`anilist.test.js`, «detalle completo de Cowboy Bebop»): añade `streaming: []`, porque la respuesta sin `externalLinks` da lista vacía.
+
+**Servidor: filtro de `externalLinks` de AniList** (`streamingFromExternalLinks`, con `streamingLinks`):
+- Solo `STREAMING` y sin `isDisabled`. Descarta `http:`, `javascript:` y lo que no es URL.
+- Sin repetidos sin distinguir mayúsculas: `Netflix`, `netflix`, `NETFLIX` → se queda el primero con su URL y color.
+- Máximo 10, en el orden de AniList; un repetido no cuenta contra el máximo.
+- Color: `#F47521`, `#e50914` y `#AbCdEf` se conservan; `red`, `#FFF`, `#GGGGGG`, `F47521`, `#F47521FF`, `null` → `null`.
+- Sitio recortado a 60 caracteres y sin espacios sobrantes; vacío o solo espacios se descarta.
+- La URL pasa por `safeUrl`: `https://n.com` → `https://n.com/`.
+- Entrada que no es lista → `[]`.
+- La consulta de la ficha pide `externalLinks { site url type isDisabled color }`.
+
+**Servidor: Jikan y RapidAPI:**
+- Jikan con `streaming: [{ name, url }]` → mapeado con `color: null`. Sin `streaming` o vacío → `[]`. Un `http:` o sin `url` se descarta; repetidos se quedan con el primero.
+- RapidAPI → `streaming: []`.
+
+**Servidor: ficha por HTTP con el fixture real** (`GET /api/anime/:malId`):
+- 1 (Cowboy Bebop) → Crunchyroll (`#F47521`) y Netflix (`#E50914`), ambos `https`. El `http:` y el desactivado del fixture no salen.
+- 21 (One Piece) → una plataforma (Crunchyroll).
+- 5114 (Fullmetal Alchemist: Brotherhood) → `[]`.
+- Los demás campos de la ficha siguen igual.
+
+**Cliente** (`WhereToWatch`, idioma `es`, y la ficha `/anime/1` con la ruta real):
+- Título «Dónde verlo» y texto «Lo puedes ver en:» antes de las píldoras.
+- Cada píldora es un enlace `https` con `target="_blank"` y `rel` que incluye `noopener` y `noreferrer`.
+- Nombre accesible «Ver en Netflix (se abre en otra pestaña)»; en inglés, «Watch on … (opens in a new tab)».
+- El ↗ va con `aria-hidden`. La nota «La disponibilidad puede variar según tu país.» sale debajo solo cuando hay plataformas.
+- Punto de color con el color válido (`rgb(244, 117, 33)` para `#F47521`); sin color o con uno inválido (`red`, `#FFF`, `#GGGGGG`, `F47521`, `javascript:…`) no lleva estilo y queda gris. El color nunca va al texto.
+- Lista vacía, `undefined` y `null` → «No conocemos plataformas para este anime.» y sin la nota ni enlaces. En inglés, «We don't know where to stream this one yet.».
+- Un `http:` no se pinta; si solo llega `http:`, es como estar vacío. Un elemento sin `site` o sin `url` se descarta sin romper.
+- Ficha completa `/anime/1` como visitante: se ve el bloque, y no se pide nada a `/api/me/*`.
+
+**E2E** (`fixture`, 375 y 1280 px):
+- Visitante en `/anime/1`: «Dónde verlo», Crunchyroll y Netflix con `href` `https`, `target="_blank"` y `rel` con `noopener` y `noreferrer`; la nota visible.
+- `/anime/5114`: «No conocemos plataformas para este anime.», sin nota y sin enlaces «Ver en …».
+- Sin scroll horizontal en la ficha de 375 px.
+- Contraste AA de `visual.spec.js` (claro y oscuro, en `/anime/1` y el resto de páginas): **38/38** en verde. La auditoría recorre todos los elementos con texto del `body`, y el nombre de cada plataforma va en un `span` dentro de la píldora, así que queda cubierto.
+
+**Corrección de una prueba (no es bug de la app):** `language.spec.js`, «UI y mensajes del servidor en inglés», fallaba de forma intermitente en `/mi-lista` («My list» no aparecía). Causa: el test hacía `goto('/mi-lista')` justo después de pulsar «Log in», sin esperar la respuesta del login; a veces la navegación ganaba a la petición, no había cookie y la página caía en `/login`. Ahora espera la respuesta `200` de `/api/auth/login`. Con `--repeat-each=4`: 32/32.
+
+**Resultados:**
+- `server: npm test`: **826/826**, 43 archivos (797 + 29 nuevas).
+- `client: npx vitest run`: **381/381**, 22 archivos (359 + 22). `npm run lint`: sin avisos. `npm run build`: correcto.
+- `e2e: npx playwright test`: **102/102** (96 + 6 de «Dónde verlo»).
+
+**Hallazgos:** ninguno en producción. Todo lo que pide C-17 se cumple en las pruebas.
+
+**Sin verificar aquí:** `externalLinks` contra AniList real (solo con `fetch` simulado); la respuesta real de `/full` de Jikan (solo con el formato que espera el código). No se hizo la comprobación de mutación ni se probó en Safari.
