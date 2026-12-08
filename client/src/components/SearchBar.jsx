@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { api } from '../api/client.js'
 import { useI18n } from '../context/LanguageContext.jsx'
 import { useDebouncedQuery } from '../hooks/useDebouncedQuery.js'
 import { formatScore, formatType } from '../lib/format.js'
+import { GENRES, MAX_GENRES, searchPath } from '../lib/genres.js'
 import { displayTitle } from '../lib/titles.js'
 import OriginalTitle from './OriginalTitle.jsx'
 
@@ -21,17 +22,32 @@ function fetchSuggestions(q, signal) {
   )
 }
 
-export default function SearchBar({ initialQuery = '' }) {
+function FilterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </svg>
+  )
+}
+
+export default function SearchBar({ initialQuery = '', initialGenres = [] }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const { t, lang } = useI18n()
   const id = useId()
   const listId = `${id}-suggestions`
   const wrapperRef = useRef(null)
+  const filterRef = useRef(null)
+  const genresId = `${id}-genres`
 
   const [query, setQuery] = useState(initialQuery)
   const [error, setError] = useState(null)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
+  const [genres, setGenres] = useState(initialGenres)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const trimmed = query.trim()
   const canSuggest = trimmed.length >= MIN_CHARS
@@ -57,14 +73,49 @@ export default function SearchBar({ initialQuery = '' }) {
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [open])
 
+  // Al aplicar desde el panel se cambia de página y la barra se vuelve a montar: el foco vuelve al icono.
+  useEffect(() => {
+    if (location.state?.focusFilter) filterRef.current?.focus()
+  }, [location.state])
+
+  // Cierra el panel de géneros; el foco vuelve al icono (salvo que se haya pulsado otro control).
+  function closeFilters({ restoreFocus = true } = {}) {
+    setFiltersOpen(false)
+    if (restoreFocus) filterRef.current?.focus()
+  }
+
+  // Cerrar el panel de géneros al hacer clic fuera.
+  useEffect(() => {
+    if (!filtersOpen) return
+    const onPointerDown = (e) => {
+      if (wrapperRef.current?.contains(e.target)) return
+      setFiltersOpen(false)
+      setTimeout(() => {
+        const a = document.activeElement
+        if (!a || a === document.body) filterRef.current?.focus()
+      }, 0)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [filtersOpen])
+
+  function toggleGenre(genre) {
+    setError(null)
+    setGenres((list) =>
+      list.includes(genre) ? list.filter((g) => g !== genre) : list.length < MAX_GENRES ? [...list, genre] : list,
+    )
+  }
+
   function goToResults() {
-    if (!trimmed) {
+    // Se puede buscar solo por géneros; sin texto ni géneros no hay nada que buscar.
+    if (!trimmed && genres.length === 0) {
       setError('search.required') // clave: se traduce al pintar
       return
     }
     setError(null)
     setOpen(false)
-    navigate(`/buscar?q=${encodeURIComponent(trimmed)}`)
+    setFiltersOpen(false)
+    navigate(searchPath(trimmed, genres), { state: filtersOpen ? { focusFilter: true } : undefined })
   }
 
   function goToAnime(anime) {
@@ -77,6 +128,14 @@ export default function SearchBar({ initialQuery = '' }) {
     e.preventDefault()
     if (open && active >= 0 && active < items.length) goToAnime(items[active])
     else goToResults()
+  }
+
+  // Escape cierra el panel de géneros desde cualquier control de la barra.
+  function handleFormKeyDown(e) {
+    if (e.key === 'Escape' && filtersOpen) {
+      e.preventDefault()
+      closeFilters()
+    }
   }
 
   function handleKeyDown(e) {
@@ -103,7 +162,7 @@ export default function SearchBar({ initialQuery = '' }) {
   const optionId = (i) => `${id}-option-${i}`
 
   return (
-    <form className="search-bar" role="search" onSubmit={handleSubmit} ref={wrapperRef}>
+    <form className="search-bar" role="search" onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} ref={wrapperRef}>
       <div className="search-combobox">
         <label htmlFor={`${id}-input`} className="visually-hidden">
           {t('search.label')}
@@ -198,9 +257,70 @@ export default function SearchBar({ initialQuery = '' }) {
           </div>
         )}
       </div>
+      <button
+        type="button"
+        ref={filterRef}
+        className={filtersOpen || genres.length ? 'search-filter-btn active' : 'search-filter-btn'}
+        aria-label={t('search.filter')}
+        aria-expanded={filtersOpen}
+        aria-controls={filtersOpen ? genresId : undefined}
+        aria-describedby={genres.length ? `${id}-filter-count` : undefined}
+        onClick={() => {
+          setOpen(false)
+          setFiltersOpen((o) => !o)
+        }}
+      >
+        <FilterIcon />
+        {genres.length > 0 && (
+          <span className="search-filter-count" aria-hidden="true">
+            {genres.length}
+          </span>
+        )}
+      </button>
+      {genres.length > 0 && (
+        <span id={`${id}-filter-count`} className="visually-hidden">
+          {t('search.filterCount', { count: genres.length })}
+        </span>
+      )}
       <button type="submit" className="btn btn-primary">
         {t('search.submit')}
       </button>
+      {filtersOpen && (
+        <div id={genresId} className="genre-panel" role="group" aria-labelledby={`${id}-genres-title`}>
+          <p id={`${id}-genres-title`} className="genre-panel-title">
+            {t('search.genres')}
+          </p>
+          <ul className="genre-chips">
+            {GENRES.map((genre) => {
+              const selected = genres.includes(genre)
+              return (
+                <li key={genre}>
+                  <button
+                    type="button"
+                    className="genre-chip"
+                    aria-pressed={selected}
+                    disabled={!selected && genres.length >= MAX_GENRES}
+                    onClick={() => toggleGenre(genre)}
+                  >
+                    {genre}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="genre-panel-limit" role="status">
+            {genres.length >= MAX_GENRES ? t('search.genresMax', { count: MAX_GENRES }) : ''}
+          </p>
+          <div className="genre-panel-actions">
+            <button type="button" className="btn btn-secondary" onClick={() => setGenres([])} disabled={genres.length === 0}>
+              {t('search.genresClear')}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={goToResults}>
+              {t('search.genresApply')}
+            </button>
+          </div>
+        </div>
+      )}
       {error && (
         <p id={`${id}-error`} className="field-error search-error">
           {t(error)}

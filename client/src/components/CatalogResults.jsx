@@ -16,13 +16,15 @@ export function FirstPageLink() {
 }
 
 // Lista paginada de animes del catálogo. La página va en la URL (?pagina=2).
-export default function CatalogResults({ endpoint, emptyTitle, emptyText }) {
+// unavailableText (opcional): aviso propio para un 501 (la función no está disponible con el proveedor actual).
+export default function CatalogResults({ endpoint, emptyTitle, emptyText, unavailableText }) {
   const [page, goTo] = usePageParam()
   const t = useT()
   const separator = endpoint.includes('?') ? '&' : '?'
   const { data, error, loading, reload } = useApi(`${endpoint}${separator}page=${page}`)
 
   if (loading) return <CatalogSkeleton text={t('catalog.loading')} />
+  if (error?.status === 501 && unavailableText) return <ErrorMessage message={unavailableText} />
   if (error) {
     return (
       <>
