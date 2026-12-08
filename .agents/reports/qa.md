@@ -1454,3 +1454,45 @@ Cubre `client/functions/api/[[path]].js` (`proxyRequest`, `buildTarget`, `buildU
 **Hallazgos:** ninguno en la función ni en el middleware. Todo lo que pide C-14 se cumple.
 
 **Sin verificar aquí:** que `req.ip` detrás de Render coincida con la IP del socket que espera el middleware en producción (lo comprobó el Lead con la huella `pk` y la cuenta `r` por el Worker).
+
+## Ronda 15 · QA-32: recomendaciones «Te puede gustar» (contrato C-15)
+
+**Base:** `feat/qa-tests` con `main` fusionado (BACK-27 y FRONT-26, y luego `c7b48fa`: lote 404 de AniList partido en mitades). **Archivos nuevos:** `server/tests/recommendations.service.test.js` (29), `server/tests/anilist.recommendations.test.js` (24), `server/tests/recommendations.routes.test.js` (14), `client/tests/recommendations.test.jsx` (9), `e2e/tests/recommendations.spec.js` (6 × 2 viewports).
+
+**Servidor: servicio** (funciones puras y caché del resultado):
+- Semillas: score ≥7 ordenadas por nota y recencia, hasta 10, completadas hasta 3 con vistos/viendo sin nota (peso 0,6). Géneros favoritos con los 5 de mayor peso.
+- Exclusiones: todo id de la lista (también «Dropped»). Votos capados a 100. Bonus de género. Desempates en orden. Máximo 12 ítems, `because` ≤2, `needsList` sin semillas. Resultado determinista.
+- Caché de 6 h por usuario y huella de la lista: un cambio de lista recalcula, otro usuario no reutiliza. Sin semillas no hay llamada al proveedor. Un error no se cachea.
+
+**Servidor: AniList** (con `fetch` simulado):
+- Lotes de 10 (12 semillas → 2 peticiones). Alias `m0…mN`; los ids van solo en `variables`; el texto de la consulta es fijo para cada tamaño de lote.
+- Descartes: adultos, sin `idMal`, votos ≤0. Normalización (score 85 → 8,5).
+- **Id desconocido (404 de AniList, cambio del Lead):** lote `[1, 999, 21]` con 999 inexistente → 1 y 21 con recomendaciones, 999 con `[]`, sin lanzar. Una segunda llamada con 999 no hace `fetch`.
+- Otro error GraphQL, respuesta sin `data`, red caída y 502 → 502 con `catalog.unavailable` sin el texto de AniList. Ningún fallo se cachea.
+- Caché por semilla de 24 h compartida, incluido `[]`; `clearCache` la vacía.
+
+**Servidor: rutas** (`/api/me/recommendations`, proveedor `fixture`):
+- 401 sin sesión. Con lista de 1, 21 y 5114: la primera es 9253 con `because` [1, 21]; no aparecen 1, 21, 5114 ni el adulto 99001.
+- `needsList` con lista vacía y con solo «plan» y «dropped».
+- Dos GET → una sola llamada al proveedor. Tras un `PUT` la primera pasa a 11061 (recalculado). Por usuario.
+- Un 502 del proveedor se devuelve y el siguiente GET ya funciona. Sin `catalog.recommendations` → 501 con mensaje en es y en en.
+
+**Cliente** (`Recommendations` y `ExplorePage`, idioma fijado en `es`):
+- Carga: `role=status` con el esqueleto. Éxito: tarjetas, «Porque te gustó Cowboy Bebop» y «Porque te gustaron Cowboy Bebop y Spirited Away»; una sola petición.
+- Error: `role=alert` con el mensaje y «Reintentar», que vuelve a pedir y pinta los datos.
+- `needsList` y vacío: mensaje con enlace a `/mi-lista`. 501: no pinta nada y no muestra error.
+- Portada con sesión: aparece y pide `/api/me/recommendations`. Visitante: no aparece y no hay ninguna petición a `/api/me/*`.
+
+**E2E** (`fixture`, `e2e/tests/recommendations.spec.js`):
+- Usuario que puntúa 1 (9), 21 (8) y 5114 (10) por la API: la portada muestra «Te puede gustar», la tarjeta 9253 y «Porque te gustó…» con Cowboy Bebop; no aparece ninguno de sus animes.
+- Visitante: sin «Te puede gustar». Usuario sin lista: «Puntúa algunos animes…» y enlace a `/mi-lista` que navega.
+- QA-28 (visitante) sigue en verde en la suite completa.
+
+**Resultados:**
+- `server: npm test`: **759/759**, 39 archivos.
+- `client: npx vitest run`: **333/333**, 20 archivos. `npm run lint`: sin avisos (quitada una constante sin usar de mi archivo).
+- `e2e: npx playwright test`: **92/92**.
+
+**Hallazgos:** ninguno en la función ni en el proveedor. El 404 de AniList se cubre con el nuevo caso de lote partido (el comportamiento anterior, alias `null` tolerado, ya no existe y su prueba se sustituyó).
+
+**Sin verificar aquí:** la comprobación de mutación (aflojar la lógica y ver que fallan pruebas) no se hizo para QA-32. El 404 real de AniList solo se verificó con el `fetch` simulado; lo comprobó el Lead contra la API real.
