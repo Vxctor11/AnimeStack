@@ -15,16 +15,23 @@ function uniqueUser(testInfo, prefix) {
 }
 
 // Anota las peticiones a la API y las respuestas 401 mientras dure la prueba.
+// `seen.visitor` es la foto de lo que pidió el visitante: se toma al recibir la respuesta 201 de
+// /api/auth/register. Antes de esa respuesta el navegador no puede pedir nada de la cuenta nueva,
+// así que todo lo anotado hasta ese punto es del visitante, y lo posterior no se mide.
 function watchApi(page) {
-  const seen = { me: [], search: [], unauthorized: [] }
+  const seen = { me: [], search: [], unauthorized: [], visitor: undefined }
   page.on('request', (r) => {
     const { pathname } = new URL(r.url())
     if (pathname.startsWith('/api/me/')) seen.me.push(`${r.method()} ${pathname}`)
     if (pathname === '/api/anime/search') seen.search.push(r.url())
   })
   page.on('response', (r) => {
-    if (r.status() === 401 && new URL(r.url()).pathname.startsWith('/api/') && !r.url().includes('/api/auth/me')) {
-      seen.unauthorized.push(new URL(r.url()).pathname)
+    const { pathname } = new URL(r.url())
+    if (r.status() === 401 && pathname.startsWith('/api/') && !r.url().includes('/api/auth/me')) {
+      seen.unauthorized.push(pathname)
+    }
+    if (r.request().method() === 'POST' && pathname === '/api/auth/register' && r.status() === 201 && !seen.visitor) {
+      seen.visitor = { me: [...seen.me], unauthorized: [...seen.unauthorized] }
     }
   })
   return seen
@@ -97,10 +104,11 @@ test('visitante: Explorar → ficha → «Crear cuenta» → registro → vuelve
     await expect(page.getByText(CARD)).toHaveCount(0)
   })
 
-  // Hasta aquí era visitante: ni una petición a /api/me/* ni un 401 en las rutas abiertas.
+  // Hasta la respuesta del registro era visitante: ni una petición a /api/me/* ni un 401 en las rutas abiertas.
   // GET /api/auth/me (la comprobación de sesión al arrancar) sí da 401: decisión del Lead.
-  expect(seen.me, 'peticiones a /api/me/* siendo visitante').toEqual([])
-  expect(seen.unauthorized, 'respuestas 401 siendo visitante').toEqual([])
+  expect(seen.visitor, 'se registró la cuenta (respuesta 201)').toBeDefined()
+  expect(seen.visitor.me, 'peticiones a /api/me/* siendo visitante').toEqual([])
+  expect(seen.visitor.unauthorized, 'respuestas 401 siendo visitante').toEqual([])
 
   await test.step('ya con cuenta: la guarda y la puntúa', async () => {
     const malId = fichaPath.split('/').pop()
