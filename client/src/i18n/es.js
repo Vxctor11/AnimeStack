@@ -93,6 +93,13 @@ export default {
   'explore.sections': 'Secciones del catálogo',
   'explore.emptyTitle': 'No hay animes que mostrar',
   'explore.emptyText': 'El catálogo no devolvió resultados para esta sección.',
+  'recommendations.title': 'Te puede gustar',
+  'recommendations.loading': 'Buscando recomendaciones…',
+  'recommendations.needsList': 'Puntúa algunos animes de tu lista para recibir recomendaciones',
+  'recommendations.empty': 'Todavía no tenemos recomendaciones para ti.',
+  'recommendations.goToList': 'Ir a Mi lista',
+  'recommendations.because': 'Porque te gustó {title}',
+  'recommendations.becauseTwo': 'Porque te gustaron {a} y {b}',
 
   'news.title': 'Noticias',
   'news.intro': 'Estrenos, anuncios, reseñas y todo lo que pasa en el mundo del anime. Se actualiza cada 30 minutos.',

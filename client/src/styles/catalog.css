@@ -889,3 +889,50 @@
 .search-panel-tip {
   font-size: var(--fs-1);
 }
+
+/* ---------- Te puede gustar (portada, solo con sesión) ---------- */
+.reco {
+  margin: 0 0 1.5rem;
+  min-width: 0;
+}
+
+.reco h2 {
+  margin: 0 0 0.75rem;
+  font-size: var(--fs-4);
+}
+
+/* Fila deslizable: tarjetas del catálogo con ancho fijo */
+.reco-row {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0.5rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 9.5rem;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+
+.reco-row > li {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.reco-because {
+  margin: 0.35rem 0 0;
+  font-size: var(--fs-1);
+  line-height: 1.3;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .reco-row {
+    grid-auto-columns: 10.5rem;
+  }
+}

@@ -1,8 +1,10 @@
 import { useSearchParams } from 'react-router'
 import CatalogResults from '../components/CatalogResults.jsx'
 import LatestNews from '../components/LatestNews.jsx'
+import Recommendations from '../components/Recommendations.jsx'
 import SearchBar from '../components/SearchBar.jsx'
 import Tabs from '../components/Tabs.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useT } from '../context/LanguageContext.jsx'
 
 const VIEWS = {
@@ -13,6 +15,7 @@ const VIEWS = {
 // Pantalla principal: animes del momento y, a un costado, las últimas noticias.
 export default function ExplorePage() {
   const t = useT()
+  const { user } = useAuth()
   const [params] = useSearchParams()
   const viewId = VIEWS[params.get('vista')] ? params.get('vista') : 'temporada'
   const view = VIEWS[viewId]
@@ -23,6 +26,8 @@ export default function ExplorePage() {
         <h1>{t(view.title)}</h1>
         <p className="muted home-subtitle">{t(view.subtitle)}</p>
         <SearchBar />
+        {/* Solo con sesión: el visitante no pide nada a /api/me/* */}
+        {user && <Recommendations />}
         <Tabs
           label={t('explore.sections')}
           current={viewId}
