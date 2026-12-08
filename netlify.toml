@@ -4,6 +4,9 @@
   base = "client"
   command = "npm run build"
   publish = "dist"
+  # Ronda 14: el front pasa a Cloudflare Pages. Netlify cobra 15 créditos por deploy, así que
+  # se cancelan todos los builds; la web sigue sirviendo el último deploy hasta el cambio de DNS.
+  ignore = "exit 0"
 
 [build.environment]
   NODE_VERSION = "24"
