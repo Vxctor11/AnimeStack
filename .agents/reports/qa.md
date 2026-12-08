@@ -1425,3 +1425,32 @@ Cubre `client/functions/api/[[path]].js` (`proxyRequest`, `buildTarget`, `buildU
 - El smoke no prueba sesión ni escritura (decisión del Lead: el Lead ya lo hizo con `curl`).
 
 **Sin verificar aquí:** Safari, y la cookie de sesión desde el navegador en el dominio `*.workers.dev` (lo probó el Lead con `curl`).
+
+## Ronda 14 · QA-31: IP del visitante firmada por el proxy (contrato C-14)
+
+**Base:** `feat/qa-tests` con `main` fusionado (BACK-26, `ea5c447`). **Archivos:** `server/tests/clientIp.test.js` (nuevo, 16 pruebas) y `client/tests/apiProxy.test.js` (+5 pruebas de C-14).
+
+**Servidor** (cupo: `POST /api/auth/login`, `authLimiter`, 20 cada 15 min por IP, con `enableRateLimits` activo):
+- Secreto correcto + IPv4 o IPv6 válida: el cupo cuenta por esa IP; la 21.ª da 429 con el mensaje en español. Dos IPs firmadas distintas no comparten cupo. Con espacios alrededor, se recorta y se acepta.
+- Secreto incorrecto, vacío o ausente: se cuenta por `req.ip`, y cambiar la IP falsa no escapa del cupo.
+- IP inválida (`no-es-ip`, `999.1.1.1`, `1.2.3`, vacía, 200 caracteres, con puerto, con zona IPv6) con secreto correcto: cuenta por `req.ip`.
+- `PROXY_SECRET` vacío en la config: las cabeceras se ignoran aunque el navegador mande el secreto vacío.
+- Express: en `req.headers` no llega ninguna de las dos cabeceras, con secreto correcto o incorrecto. `req.clientIp` es la firmada o `req.ip`.
+- `secretMatches`: solo coincide el mismo texto; longitudes distintas no lanzan; `undefined`, `null`, arrays y números → `false` sin lanzar; sin secreto esperado nunca coincide.
+
+**Worker** (`client/tests/apiProxy.test.js`, `buildUpstreamHeaders(headers, env)`):
+- Las cabeceras `x-animestack-*` del navegador se descartan aunque no haya `PROXY_SECRET`.
+- Con `PROXY_SECRET` y `CF-Connecting-IP`: salen la IP del Worker y su secreto, y no el valor que mandó el navegador.
+- Sin secreto, o sin `CF-Connecting-IP`: no sale ninguna de las dos, ni la que mandó el navegador.
+- Extremo a extremo (`proxyRequest` con `fetch` simulado): el backend recibe la IP firmada y el secreto del Worker.
+
+**Comprobación de la propia suite:** con `secretMatches` aflojado (acepta cualquier secreto), fallan 7 de las 16 pruebas del servidor. El archivo se restauró sin diferencias.
+
+**Resultados:**
+- `server: npm test`: **692/692**, 36 archivos (676 de la base + 16 nuevas).
+- `client: npx vitest run`: **324/324**, 19 archivos (319 de la base + 5 nuevas).
+- `npm run lint` (cliente): sin avisos.
+
+**Hallazgos:** ninguno en la función ni en el middleware. Todo lo que pide C-14 se cumple.
+
+**Sin verificar aquí:** que `req.ip` detrás de Render coincida con la IP del socket que espera el middleware en producción (lo comprobó el Lead con la huella `pk` y la cuenta `r` por el Worker).
