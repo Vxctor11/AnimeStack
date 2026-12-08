@@ -470,21 +470,10 @@
   max-width: none;
 }
 
-/* Claro: fondo de tinta con texto blanco. Se redefinen los tokens para que todo lo de dentro siga siendo legible. */
+/* Claro: bloque blanco con un tinte suave del acento (antes era un bloque de tinta negro) */
 :root:not([data-theme='dark']) .list-controls {
-  background: #16151a;
-  color-scheme: dark;
-  --text: #ffffff;
-  --text-muted: #c9c7d1;
-  --surface: rgb(255 255 255 / 0.12);
-  --border: rgb(255 255 255 / 0.2);
-  --control-border: #8e8ba3;
-  --input-bg: rgb(255 255 255 / 0.08);
-  --star: #fbbf24;
-  --danger: #ff8a95;
-  --accent-text: #ff8a95;
-  --primary-text: #ff8a95;
-  color: #ffffff;
+  background: linear-gradient(rgb(225 29 72 / 0.07), rgb(225 29 72 / 0.02)), var(--surface-solid);
+  border-color: rgb(225 29 72 / 0.18);
 }
 
 /* Oscuro: cristal con tinte del acento */

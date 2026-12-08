@@ -125,61 +125,55 @@ body,
 }
 
 /* ---------- Barra de navegación ---------- */
-/* Móvil, oscuro: bloque de cristal con el menú compacto de siempre */
-:root[data-theme='dark'] .navbar {
+/* Los dos temas: píldora flotante de cristal (en móvil, bloque con el menú compacto de siempre) */
+.navbar {
   background: transparent;
   padding: 0.5rem 0.5rem 0;
 }
 
-:root[data-theme='dark'] .navbar-inner {
+.navbar-inner {
   padding: 0.4rem 0.6rem;
   border-radius: 28px;
   /* Base casi opaca: con un fondo claro o muy saturado detrás (portada de la ficha, tarjetas al hacer scroll) el texto de la barra se perdía */
   background: color-mix(in srgb, var(--surface-solid) 82%, transparent);
-  border: 1px solid rgb(255 255 255 / 0.14);
+  border: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+
+:root[data-theme='dark'] .navbar-inner {
+  border-color: rgb(255 255 255 / 0.14);
   -webkit-backdrop-filter: var(--block-blur);
   backdrop-filter: var(--block-blur);
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  :root[data-theme='dark'] .navbar-inner {
+  .navbar-inner {
     background: var(--surface-solid);
   }
 }
 
 @media (min-width: 900px) {
-  /* Fija arriba. Claro: fondo al 80 % con desenfoque. Oscuro: píldora flotante de cristal. */
+  /* Fija arriba: solo la píldora recibe clics; lo de debajo sigue accesible */
   .navbar {
     position: sticky;
     top: 0;
     z-index: 40;
-    transition: background-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .navbar-scrolled {
-    -webkit-backdrop-filter: saturate(1.4) blur(12px);
-    backdrop-filter: saturate(1.4) blur(12px);
-    box-shadow: 0 1px 0 var(--border);
-  }
-
-  :root[data-theme='dark'] .navbar {
     padding: 0.75rem 1rem 0;
-    pointer-events: none; /* solo la píldora recibe clics; lo de debajo sigue accesible */
+    pointer-events: none;
   }
 
-  :root[data-theme='dark'] .navbar-scrolled {
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  :root[data-theme='dark'] .navbar-inner {
+  .navbar-inner {
     width: fit-content;
     max-width: 100%;
     justify-content: center;
     gap: 0.5rem 1.25rem;
     border-radius: 32px;
     pointer-events: auto;
+    box-shadow: 0 12px 32px -18px rgb(22 21 26 / 0.35);
+  }
+
+  :root[data-theme='dark'] .navbar-inner {
     box-shadow: 0 12px 32px -16px rgb(0 0 0 / 0.7);
   }
 

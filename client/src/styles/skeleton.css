@@ -12,11 +12,6 @@
   }
 }
 
-/* En el bloque oscuro de «Mi lista» (tema claro) el brillo es una luz tenue, no un blanco pleno */
-:root:not([data-theme='dark']) .list-controls {
-  --skeleton-shine: rgb(255 255 255 / 0.3);
-}
-
 .skeleton-line + .skeleton-line {
   margin-top: 0.6rem;
 }
