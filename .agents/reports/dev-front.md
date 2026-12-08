@@ -596,3 +596,23 @@ Rama `feat/frontend` (`git merge main` @ `1becea1`). Contrato: `.agents/PLAN-R16
 🧪 **Verificado:** lint 0, build. En Chromium sobre el build (API simulada), claro y oscuro, 375 y 1280 px: «Todos» activo al inicio, 19 botones en el grupo, toque → URL correcta y petición `genres=…`, 3 elegidos (15 deshabilitados + status), quitar uno, «Todos» → `/buscar` con su estado vacío, `q` conservado al quitar el último, el elegido se desplaza a la vista al montar (p. ej. Thriller a 375 px), la fila conserva su desplazamiento al cambiar de género, degradados y flechas (solo a 1280 px, aparecen/desaparecen según el borde), sin scroll horizontal de la página en ningún caso.
 
 ⚠️ **`vitest run`:** 343 pasan y fallan 15, todas de `tests/genreFilter.test.jsx` (12 de «SearchBar: panel de géneros»: icono, abrir, elegir/quitar, máximo 3, contador, Escape, clic fuera, Limpiar, Ver resultados, solo géneros, texto + géneros y Escape desde el campo; y 3 de «SearchPage: chips activos, subtítulos y 501»: chips activos con ×, quitar con ×, quitar el último). Las de `lib/genres` y el resto de «SearchPage» (subtítulos, 501) siguen en verde. No las toqué (QA-34). No verificado: back real, Safari/iPhone, E2E.
+
+---
+
+# Ronda 17
+
+## FRONT-29: «Dónde verlo» en la ficha
+
+Rama `feat/frontend` (`git merge main` @ `fb7b358`). Contrato: `.agents/PLAN-R17.md` (C-17, «Front»).
+
+- ✅ **`components/WhereToWatch.jsx`** (nuevo), pintado por `AnimePage` dentro de `.anime-mal`, debajo de Tipo/Episodios/Temporada/Duración/Ranking. Usa el mismo `<h2>` del bloque (que ya lleva la línea separadora de arriba): «Dónde verlo» / «Where to watch».
+  - Con plataformas: texto «Lo puedes ver en:» / «You can watch it on:», `ul.stream-list` con una píldora (`a.stream-pill`) por sitio, y la nota «La disponibilidad puede variar según tu país.» / «Availability may vary by country.».
+  - Sin plataformas (`[]` o sin el campo): «No conocemos plataformas para este anime.» / «We don't know where to stream this one yet.», sin nota.
+  - Cada píldora: `<a href target="_blank" rel="noopener noreferrer" aria-label="Ver en X (se abre en otra pestaña)">` con un punto `.stream-dot` (`aria-hidden`, color del sitio o gris `--text-muted`), el nombre y `↗` (`aria-hidden`). Estilo de los chips de género; hover con el color de acento; el texto siempre en `--text` (el color del sitio solo va en el punto).
+  - Visitantes: lo ven igual (la ficha es abierta).
+- **Defensa en el front:** solo se pintan sitios con `url` que empiece por `https://` y nombre no vacío, y el color solo si es `#rrggbb`; si no, punto gris. Lo demás lo filtra el back (C-17).
+- **Textos** (es y en, mismas claves): `detail.{whereToWatch,watchOn,watchOnSite,availabilityNote,noStreaming}`. **CSS:** `styles/catalog.css` (`.stream-list`, `.stream-pill`, `.stream-dot`, `.stream-arrow`).
+
+🧪 **Verificado:** lint 0, build, `vitest run` 359/359. En Chromium sobre el build (API simulada), claro y oscuro, 375 y 1280 px: 5 píldoras (la de `http:` descartada), nombres accesibles, `target`/`rel`/`href` correctos, puntos con el color del sitio y gris sin color o con color inválido, texto en `--text` (rgb(22,21,26) claro / rgb(245,244,250) oscuro), un nombre larguísimo que pasa a la línea siguiente sin desbordar, estados vacío y sin campo, 0 px de scroll horizontal.
+
+⚠️ **No verificado:** contra el back real de BACK-29, Safari/iPhone, E2E.

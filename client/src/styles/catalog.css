@@ -530,6 +530,51 @@
   color: var(--text-muted);
 }
 
+.anime-mal .stream-list {
+  list-style: none;
+  margin: 0.4rem 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* Píldora como los chips de género; el color del sitio solo va en el punto (el texto usa --text) */
+.stream-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.25rem 0.8rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-weight: 600;
+  font-size: var(--fs-2);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.stream-pill:hover {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+
+.stream-dot {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--text-muted);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent);
+}
+
+.stream-arrow {
+  flex: none;
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+
 /* Sinopsis, datos, tráiler y noticias: un bloque cada uno */
 .anime-detail > section {
   background: var(--surface);
