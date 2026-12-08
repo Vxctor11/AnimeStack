@@ -11,7 +11,7 @@ import { validate } from '../middleware/validate.js';
 import { setSessionCookie } from '../services/session.js';
 import { AVATAR_MAX_BYTES, AVATAR_TYPES, detectImageType } from '../services/avatar.js';
 import { publicUser, USER_COLUMNS } from './auth.js';
-import { changeUsernameSchema } from '../validators/auth.js';
+import { changeUsernameSchema, preferencesSchema } from '../validators/auth.js';
 
 async function loadUser(id) {
   const [[user]] = await pool.query(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`, [id]);
@@ -70,5 +70,22 @@ accountRouter.put(
 
 accountRouter.delete('/avatar', async (req, res) => {
   await pool.query('UPDATE users SET avatar = NULL, avatar_type = NULL, avatar_updated_at = NULL WHERE id = ?', [req.user.id]);
+  res.json({ user: publicUser(await loadUser(req.user.id)) });
+});
+
+// Preferencias (C-12): idioma de los correos y avisos de amistad (/api/me/account/preferences).
+accountRouter.patch('/account/preferences', accountLimiter, validate(preferencesSchema), async (req, res) => {
+  const { lang, emailNotifications } = req.valid.body;
+  const sets = [];
+  const values = [];
+  if (lang !== undefined) {
+    sets.push('lang = ?');
+    values.push(lang);
+  }
+  if (emailNotifications !== undefined) {
+    sets.push('email_notifications = ?');
+    values.push(emailNotifications ? 1 : 0);
+  }
+  await pool.query(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`, [...values, req.user.id]);
   res.json({ user: publicUser(await loadUser(req.user.id)) });
 });

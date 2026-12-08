@@ -8,6 +8,7 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { validate } from '../middleware/validate.js';
 import { areFriends, findPair, requireUser } from '../services/friendships.js';
 import { compareLists } from '../services/compatibility.js';
+import { notifyFriendAccepted, notifyFriendRequest } from '../services/friendMail.js';
 import { avatarUrl } from '../services/avatar.js';
 import { listEntries } from './list.js';
 import { friendRequestBody, requestIdParam, usernameParam } from '../validators/users.js';
@@ -63,6 +64,10 @@ friendsRouter.post('/requests', friendRequestLimiter, validate(friendRequestBody
       const [inserted] = await conn.query('INSERT INTO friendships (requester_id, addressee_id) VALUES (?, ?)', [me, other.id]);
       return { status: 'pending_sent', requestId: inserted.insertId };
     });
+    // Ya confirmada (fuera del callback: un reintento de la transacción no duplica el correo).
+    // En el cruce solo sale el de «aceptó», a quien envió la primera.
+    if (friendship.status === 'friends') notifyFriendAccepted({ accepterId: me, requesterId: other.id });
+    else notifyFriendRequest({ fromId: me, toId: other.id });
     res.status(friendship.status === 'friends' ? 200 : 201).json({ friendship });
   } catch (err) {
     // Dos solicitudes cruzadas a la vez: la segunda choca con el UNIQUE de la pareja.
@@ -73,11 +78,18 @@ friendsRouter.post('/requests', friendRequestLimiter, validate(friendRequestBody
 
 // Aceptar: solo quien la recibió.
 friendsRouter.post('/requests/:id/accept', validate(requestIdParam, 'params'), async (req, res) => {
-  const [result] = await pool.query(
-    "UPDATE friendships SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ? AND addressee_id = ? AND status = 'pending'",
-    [req.valid.params.id, req.user.id],
-  );
-  if (result.affectedRows === 0) throw new HttpError(404, 'friends.requestGone');
+  const me = req.user.id;
+  const requesterId = await withTransaction(async (conn) => {
+    // Con lock: se necesita saber quién la envió para avisarle, y nadie la toca mientras tanto.
+    const [[row]] = await conn.query(
+      "SELECT requester_id FROM friendships WHERE id = ? AND addressee_id = ? AND status = 'pending' FOR UPDATE",
+      [req.valid.params.id, me],
+    );
+    if (!row) throw new HttpError(404, 'friends.requestGone');
+    await conn.query("UPDATE friendships SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP WHERE id = ?", [req.valid.params.id]);
+    return row.requester_id;
+  });
+  notifyFriendAccepted({ accepterId: me, requesterId });
   res.json({ friendship: { status: 'friends', requestId: null } });
 });
 

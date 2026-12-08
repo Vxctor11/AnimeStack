@@ -15,13 +15,15 @@ const BCRYPT_ROUNDS = config.isTest ? 4 : 12;
 // Hash de relleno para que el login tarde lo mismo exista o no el email.
 const DUMMY_HASH = bcrypt.hashSync('animestack-dummy-password', BCRYPT_ROUNDS);
 
-export const USER_COLUMNS = 'id, username, email, avatar_updated_at, created_at, token_version';
+export const USER_COLUMNS = 'id, username, email, avatar_updated_at, created_at, token_version, lang, email_notifications';
 export const publicUser = (u) => ({
   id: u.id,
   username: u.username,
   email: u.email,
   avatarUrl: avatarUrl(u.username, u.avatar_updated_at),
   createdAt: u.created_at,
+  lang: u.lang === 'en' ? 'en' : 'es',
+  emailNotifications: Boolean(u.email_notifications),
 });
 
 export const authRouter = Router();
@@ -44,8 +46,8 @@ authRouter.post('/register', authLimiter, validate(registerSchema), async (req, 
   let result;
   try {
     [result] = await pool.query(
-      'INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)',
-      [username, email, passwordHash],
+      'INSERT INTO users (username, email, password_hash, lang) VALUES (?, ?, ?, ?)',
+      [username, email, passwordHash, req.lang],
     );
   } catch (err) {
     // Dos registros simultáneos con los mismos datos
@@ -68,6 +70,12 @@ authRouter.post('/login', authLimiter, validate(loginSchema), async (req, res) =
   );
   const ok = await bcrypt.compare(password, user?.password_hash ?? DUMMY_HASH);
   if (!user || !ok) throw new HttpError(401, 'auth.badCredentials');
+
+  // El idioma del dispositivo con el que se entra pasa a ser el de los correos (gana el último).
+  if (user.lang !== req.lang) {
+    await pool.query('UPDATE users SET lang = ? WHERE id = ?', [req.lang, user.id]);
+    user.lang = req.lang;
+  }
 
   setSessionCookie(res, user);
   res.json({ user: publicUser(user) });

@@ -37,6 +37,17 @@ export const es = {
   'mail.reset.expires': 'El enlace caduca en {minutes} minutos y solo se puede usar una vez.',
   'mail.reset.ignore': 'Si no lo pediste, puedes ignorar este correo: tu contraseña no cambiará.',
 
+  'mail.friendRequest.subject': '{username} quiere ser tu amigo en AnimeStack',
+  'mail.friendRequest.hello': 'Hola {username},',
+  'mail.friendRequest.intro': '{username} te envió una solicitud de amistad en AnimeStack. Puedes aceptarla o rechazarla en tu página de amigos.',
+  'mail.friendRequest.button': 'Ver solicitudes',
+  'mail.friendAccepted.subject': '{username} aceptó tu solicitud de amistad',
+  'mail.friendAccepted.hello': 'Hola {username},',
+  'mail.friendAccepted.intro': '{username} aceptó tu solicitud de amistad en AnimeStack. Ya pueden comparar sus listas.',
+  'mail.friendAccepted.button': 'Ver su perfil',
+  'mail.footer.linkHint': 'Si el botón no funciona, copia este enlace en tu navegador:',
+  'mail.footer.optOut': '¿No quieres estos avisos? Desactívalos en tu perfil:',
+
   'avatar.empty': 'No llegó ninguna imagen',
   'avatar.type': 'Sube una imagen JPG, PNG o WebP',
   'avatar.invalid': 'El archivo no es una imagen JPG, PNG o WebP válida',
@@ -80,6 +91,9 @@ export const es = {
   'news.unreadable': 'No pudimos leer el feed de noticias.',
 
   'validation.unknownField': 'Campo no permitido: {fields}',
+  'validation.preferences.empty': 'Envía al menos una preferencia',
+  'validation.preferences.lang': 'El idioma debe ser es o en',
+  'validation.preferences.emailNotifications': 'El aviso por correo debe ser verdadero o falso',
   'validation.password.required': 'La contraseña es obligatoria',
   'validation.password.short': 'La contraseña debe tener al menos 8 caracteres',
   'validation.password.long': 'La contraseña es demasiado larga (máx. 72 bytes)',

@@ -33,6 +33,8 @@ const ADDED_COLUMNS = [
   ['users', 'avatar_type', 'VARCHAR(20) NULL AFTER avatar'],
   ['users', 'avatar_updated_at', 'TIMESTAMP NULL AFTER avatar_type'],
   ['users', 'token_version', 'INT UNSIGNED NOT NULL DEFAULT 0 AFTER password_hash'],
+  ['users', 'lang', "CHAR(2) NOT NULL DEFAULT 'es' AFTER avatar_updated_at"],
+  ['users', 'email_notifications', 'TINYINT(1) NOT NULL DEFAULT 1 AFTER lang'],
   ['user_anime', 'title_english', 'VARCHAR(255) NULL AFTER title'],
 ];
 

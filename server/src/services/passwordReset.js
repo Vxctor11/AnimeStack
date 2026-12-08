@@ -5,7 +5,8 @@ import { config } from '../config.js';
 import { pool, withTransaction } from '../db.js';
 import { HttpError } from '../errors.js';
 import { translate } from '../i18n/index.js';
-import { mailer } from './mailer.js';
+import { escapeHtml, mailer, maskEmail } from './mailer.js';
+import { runInBackground as runJob, whenIdle } from './background.js';
 
 export const RESET_TTL_MINUTES = 30;
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/; // 32 bytes en base64url
@@ -16,10 +17,6 @@ const utc = (date) => date.toISOString().slice(0, 19).replace('T', ' ');
 const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 // El token va en el fragmento (#): no viaja al servidor del front, ni a sus logs, ni en el Referer.
 export const resetLink = (token) => `${config.mail.appUrl}/restablecer#token=${token}`;
-// Para los logs: nunca el correo completo.
-const maskEmail = (email) => email.replace(/^(.).*(@.*)$/, '$1***$2');
-
-const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // Asunto, texto y HTML del correo en el idioma pedido.
 export function buildResetEmail({ lang, username, link }) {
@@ -110,16 +107,9 @@ export async function resetPassword({ token, passwordHash }) {
 }
 
 // El trabajo de forgot-password corre después de responder: así la respuesta tarda igual exista o
-// no la cuenta. Se lleva la cuenta de lo pendiente para que las pruebas puedan esperarlo.
-const pending = new Set();
-
+// no la cuenta. La cola es la de background.js, compartida con los correos de amistad.
 export function runInBackground(job) {
-  const task = job
-    .catch((err) => console.error(`No se pudo procesar la recuperación de contraseña: ${err.message || err.code}`))
-    .finally(() => pending.delete(task));
-  pending.add(task);
+  runJob(job, 'No se pudo procesar la recuperación de contraseña');
 }
 
-export async function whenIdle() {
-  while (pending.size) await Promise.allSettled(pending);
-}
+export { whenIdle };

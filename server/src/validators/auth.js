@@ -38,6 +38,14 @@ export const loginSchema = z.object({
   password: z.string({ error: 'validation.password.required' }).min(1, 'validation.password.required').max(1024, 'validation.password.max'),
 });
 
+// Preferencias de la cuenta (C-12): al menos un campo.
+export const preferencesSchema = z
+  .strictObject({
+    lang: z.enum(['es', 'en'], { error: 'validation.preferences.lang' }).optional(),
+    emailNotifications: z.boolean({ error: 'validation.preferences.emailNotifications' }).optional(),
+  })
+  .refine((v) => v.lang !== undefined || v.emailNotifications !== undefined, 'validation.preferences.empty');
+
 // Recuperar la contraseña: el email con las mismas reglas del registro.
 export const forgotPasswordSchema = z.strictObject({ email });
 

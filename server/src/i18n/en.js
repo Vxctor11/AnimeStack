@@ -37,6 +37,17 @@ export const en = {
   'mail.reset.expires': 'The link expires in {minutes} minutes and can only be used once.',
   'mail.reset.ignore': 'If you did not request this, you can ignore this email: your password will not change.',
 
+  'mail.friendRequest.subject': '{username} wants to be your friend on AnimeStack',
+  'mail.friendRequest.hello': 'Hi {username},',
+  'mail.friendRequest.intro': '{username} sent you a friend request on AnimeStack. You can accept or decline it on your friends page.',
+  'mail.friendRequest.button': 'See requests',
+  'mail.friendAccepted.subject': '{username} accepted your friend request',
+  'mail.friendAccepted.hello': 'Hi {username},',
+  'mail.friendAccepted.intro': '{username} accepted your friend request on AnimeStack. You can now compare your lists.',
+  'mail.friendAccepted.button': 'See their profile',
+  'mail.footer.linkHint': "If the button doesn't work, copy this link into your browser:",
+  'mail.footer.optOut': "Don't want these emails? Turn them off in your profile:",
+
   'avatar.empty': 'No image was received',
   'avatar.type': 'Upload a JPG, PNG or WebP image',
   'avatar.invalid': 'The file is not a valid JPG, PNG or WebP image',
@@ -80,6 +91,9 @@ export const en = {
   'news.unreadable': "We couldn't read the news feed.",
 
   'validation.unknownField': 'Field not allowed: {fields}',
+  'validation.preferences.empty': 'Send at least one preference',
+  'validation.preferences.lang': 'The language must be es or en',
+  'validation.preferences.emailNotifications': 'The email notification setting must be true or false',
   'validation.password.required': 'Password is required',
   'validation.password.short': 'The password must be at least 8 characters',
   'validation.password.long': 'The password is too long (max. 72 bytes)',
