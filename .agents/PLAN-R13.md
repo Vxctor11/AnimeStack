@@ -51,6 +51,17 @@ En `server/sql/schema.sql` y en `scripts/migrate.js` → `ADDED_COLUMNS` (las ba
 - **Ajustes del perfil** (`ProfileSettings`, en tu propio perfil `/u/:username`): un interruptor accesible (checkbox con etiqueta) «Avisarme por correo cuando me envíen o acepten una solicitud de amistad» / «Email me when someone sends or accepts a friend request», con el valor de `user.emailNotifications`. Guarda al cambiar y muestra estados de guardando, guardado y error (si falla, vuelve al valor anterior). Funciona desde 375 px y en los temas claro y oscuro.
 - `AuthContext` toma `lang` y `emailNotifications` del usuario. Textos nuevos en `client/src/i18n/es.js` y `en.js`.
 
+### Aclaraciones del Lead (huecos que vio QA, 2026-12-08)
+
+1. El mensaje del mailer lleva `kind: 'friend-request' | 'friend-accepted'` y el transporte `log` lo imprime: `[mail:log] <kind> <to> <link>`. El de recuperación sigue imprimiendo `reset-link`.
+2. En el cruce (la segunda solicitud acepta sola) sale **solo** el correo de «aceptó», a quien envió la primera. No sale ningún correo de solicitud.
+3. El antispam en memoria se exporta con una función para reiniciarlo en las pruebas: `resetFriendMailThrottle()`.
+4. Los envíos de amistad usan `runInBackground`, así que `whenIdle()` también los espera en las pruebas.
+5. El envío va **fuera** del callback de `withTransaction`, después de que se confirme. Si la transacción se reintenta, no sale duplicado.
+6. Si el destinatario tiene los avisos apagados, ese intento **no** consume el tope de 24 h.
+7. `PATCH /api/account/preferences` usa `accountLimiter`. El 429 se prueba con `enableRateLimits`, como en `passwordLimits.test.js`.
+8. `login` actualiza `lang` con el idioma del dispositivo con el que se entra, que es lo que el usuario eligió ahí (selector → navegador). Gana el último dispositivo usado: aceptado.
+
 ## 2. Tareas
 
 | ID | Agente | Qué | Archivos |
