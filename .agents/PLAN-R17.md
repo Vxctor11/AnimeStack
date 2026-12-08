@@ -60,3 +60,13 @@ Pasan:
 - `server: npm test`
 - `client: npm run lint && npm run build && npx vitest run`
 - `e2e: npx playwright test`
+
+## 4. Cierre (2026-12-08)
+
+- BACK-29 `04fa653`, FRONT-29 `9a6096d` y QA-35 `5169909`, integrados en `main`.
+- Probado contra AniList real en local:
+  - Frieren: Crunchyroll, Bilibili TV, YouTube, Netflix, Hulu, Amazon Prime Video.
+  - Cowboy Bebop: Prime, Tubi, Adult Swim, Netflix.
+  - JJK: Crunchyroll, Netflix, iQ, Bilibili, YouTube, Hulu.
+- QA corrigió una carrera en `language.spec.js`: ahora espera la respuesta del login antes de navegar.
+- 🧪 server 826/826 · client 381/381 · e2e 102/102.
