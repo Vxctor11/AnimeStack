@@ -1278,3 +1278,28 @@ En la 1.ª corrida del cliente fallaron 5 pruebas por tiempo en el arranque en f
 - **FRONT-23 (`34a4f68`): APROBADO.** `/buscar` es pública, la barra da sugerencias al visitante y Enter va a `/buscar?q=`. La ficha se ve bien sin nota, `scoredBy` ni episodios, y las sinopsis largas se parten sin scroll a 375 px. Los textos no nombran MyAnimeList en la interfaz; solo quedan comentarios en el CSS y en `format.js`.
 
 **Sin verificar por QA:** el cambio de `CATALOG_PROVIDER` en Render y en el `.env` local (lo hace el Lead), producción, lector de pantalla y Safari.
+
+## QA-28 · `visitor.spec.js:53` intermitente (fallo de la prueba, no de la app)
+
+**Síntoma:** «peticiones a /api/me/* siendo visitante» con `GET /api/me/list/1` ×2, en `movil-375` y `escritorio-1280`.
+
+**Traza (diagnóstico temporal, borrado después; mismos tamaños, `main` sin cambios):** los `/api/me/list/1` salen **después** de `RESP 201 /api/auth/register` y de la navegación a `/anime/1`, ya con sesión:
+
+```
+1249 ms  RESP 201 /api/auth/register
+1249 ms  NAV  /anime/1
+1271 ms  REQ  GET /api/me/list/1      (con sesión: correcto)
+1277 ms  RESP 200 /api/me/list/1
+```
+
+Causa: la comprobación de la línea 102 se evaluaba justo al cambiar la URL, y las peticiones de la ficha ya autenticada llegan unos 20 ms después. Según la carrera, salía o no. No es un error de la app.
+
+**Arreglo (solo `e2e/tests/visitor.spec.js`):** `watchApi` guarda `seen.visitor` = copia de `me` y `unauthorized` al recibir la respuesta `201` de `POST /api/auth/register`. Es el punto causal: lo que el visitante pidió va antes, y el navegador no puede pedir nada de la cuenta nueva antes de recibir esa respuesta. La prueba comprueba `seen.visitor` con la misma exigencia (cero `/api/me/*` y cero 401 fuera de `/api/auth/me`).
+
+**Otras pruebas de `visitor.spec.js`:** revisadas. Ninguna compara después de iniciar o cerrar sesión: «busca y ve resultados», «entra directo a /buscar», la ficha AniList y «cerrar sesión» son visitante todo el tiempo (sus comprobaciones son estrictas sin carrera), y «Noticias y cookie revocada» filtra `/api/me/*` a propósito. No se tocaron.
+
+**Resultados:**
+- `npx playwright test tests/visitor.spec.js --repeat-each=3`: **36/36** (375 y 1280 px).
+- `npx playwright test`: **78/78**.
+
+**Sin verificar:** la traza `show-trace`; la marca de tiempo se midió con `page.on` en un spec temporal.
