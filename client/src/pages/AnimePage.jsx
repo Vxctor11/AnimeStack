@@ -7,6 +7,7 @@ import ListControls from '../components/ListControls.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useI18n } from '../context/LanguageContext.jsx'
 import { useApi } from '../hooks/useApi.js'
+import WhereToWatch from '../components/WhereToWatch.jsx'
 import AnimeNews from '../components/AnimeNews.jsx'
 import { formatDuration, formatScore, formatSeason, formatType } from '../lib/format.js'
 import { displayTitle, originalTitle } from '../lib/titles.js'
@@ -90,6 +91,7 @@ export default function AnimePage() {
             </dl>
           </>
         )}
+        <WhereToWatch streaming={anime.streaming} />
       </div>
 
       {user ? <ListControls malId={anime.malId} /> : <GuestListCard />}
