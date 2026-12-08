@@ -24,7 +24,7 @@ En `server/sql/schema.sql` y en `scripts/migrate.js` → `ADDED_COLUMNS` (las ba
 - `POST /api/auth/register` guarda `lang = req.lang`. `POST /api/auth/login` lo actualiza a `req.lang` (el front manda en `Accept-Language` el idioma elegido).
 - `publicUser` (respuesta de register, login y `GET /api/auth/me`) suma `lang: 'es'|'en'` y `emailNotifications: boolean`.
 
-### `PATCH /api/account/preferences` (con sesión)
+### `PATCH /api/me/account/preferences` (con sesión)
 
 - Cuerpo (zod, estricto, al menos un campo): `{ "lang"?: "es"|"en", "emailNotifications"?: boolean }`.
 - 200 → `{ "user": publicUser }`. 400 con `fields` si el cuerpo no vale. Solo toca `req.user.id`.
@@ -47,7 +47,7 @@ En `server/sql/schema.sql` y en `scripts/migrate.js` → `ADDED_COLUMNS` (las ba
 
 ### Front
 
-- **Selector ES/EN:** con sesión abierta, al cambiar de idioma también manda `PATCH /api/account/preferences { lang }`. Si falla, el cambio en la pantalla se queda igual y no se muestra error (se vuelve a guardar en el próximo login).
+- **Selector ES/EN:** con sesión abierta, al cambiar de idioma también manda `PATCH /api/me/account/preferences { lang }`. Si falla, el cambio en la pantalla se queda igual y no se muestra error (se vuelve a guardar en el próximo login).
 - **Ajustes del perfil** (`ProfileSettings`, en tu propio perfil `/u/:username`): un interruptor accesible (checkbox con etiqueta) «Avisarme por correo cuando me envíen o acepten una solicitud de amistad» / «Email me when someone sends or accepts a friend request», con el valor de `user.emailNotifications`. Guarda al cambiar y muestra estados de guardando, guardado y error (si falla, vuelve al valor anterior). Funciona desde 375 px y en los temas claro y oscuro.
 - `AuthContext` toma `lang` y `emailNotifications` del usuario. Textos nuevos en `client/src/i18n/es.js` y `en.js`.
 
@@ -59,14 +59,14 @@ En `server/sql/schema.sql` y en `scripts/migrate.js` → `ADDED_COLUMNS` (las ba
 4. Los envíos de amistad usan `runInBackground`, así que `whenIdle()` también los espera en las pruebas.
 5. El envío va **fuera** del callback de `withTransaction`, después de que se confirme. Si la transacción se reintenta, no sale duplicado.
 6. Si el destinatario tiene los avisos apagados, ese intento **no** consume el tope de 24 h.
-7. `PATCH /api/account/preferences` usa `accountLimiter`. El 429 se prueba con `enableRateLimits`, como en `passwordLimits.test.js`.
+7. `PATCH /api/me/account/preferences` usa `accountLimiter`. El 429 se prueba con `enableRateLimits`, como en `passwordLimits.test.js`.
 8. `login` actualiza `lang` con el idioma del dispositivo con el que se entra, que es lo que el usuario eligió ahí (selector → navegador). Gana el último dispositivo usado: aceptado.
 
 ## 2. Tareas
 
 | ID | Agente | Qué | Archivos |
 |---|---|---|---|
-| **BACK-24** | DEV-BACK | Esquema + migración, `lang` en register y login, `publicUser`, `PATCH /api/account/preferences`, correos de solicitud y de aceptación con antispam, i18n es/en, línea del transporte `log`. | `server/src/**`, `server/sql/schema.sql`, `server/scripts/migrate.js` |
+| **BACK-24** | DEV-BACK | Esquema + migración, `lang` en register y login, `publicUser`, `PATCH /api/me/account/preferences`, correos de solicitud y de aceptación con antispam, i18n es/en, línea del transporte `log`. | `server/src/**`, `server/sql/schema.sql`, `server/scripts/migrate.js` |
 | **FRONT-24** | DEV-FRONT | Selector de idioma que guarda en el servidor con sesión; interruptor de avisos en los ajustes del perfil; i18n es/en. | `client/src/**` |
 | **QA-29** | QA | Pruebas del servidor (correos con `setMailer` falso: a quién, idioma, preferencia apagada, antispam 24 h, cruce que se acepta solo, fallo del correo que no rompe la API, `PATCH` con validación y sin tocar a otro usuario); del cliente (interruptor y selector); y E2E (dos usuarios: solicitud → línea `friend-request` en el log → aceptar → línea `friend-accepted`; con avisos apagados no sale nada). | `server/tests/**`, `client/tests/**`, `e2e/**`, `.agents/reports/qa.md` |
 | **LEAD** | Lead | Integrar, `db:migrate` en las bases de prueba, aplicar la migración en TiDB **antes** de desplegar el back, desplegar y comprobar en producción. Cerrar `CLAUDE.md`. | `.agents/**`, `CLAUDE.md` |
