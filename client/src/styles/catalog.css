@@ -94,7 +94,7 @@
   content: '';
   position: absolute;
   top: 0;
-  bottom: 0;
+  height: calc(32px + 0.3rem); /* solo la línea de chips, no el aviso de debajo */
   width: 2.5rem;
   z-index: 1;
   pointer-events: none;
@@ -121,9 +121,12 @@
   display: none;
 }
 
+.genre-limit:not(:empty) {
+  margin-top: 0.35rem;
+}
+
 .genre-limit {
   flex-basis: 100%;
-  min-height: 1.25em;
   margin: 0;
   font-size: var(--fs-1);
   color: var(--text-muted);
@@ -146,7 +149,7 @@
 
   .genre-arrow {
     position: absolute;
-    top: 50%;
+    top: calc(0.15rem + 16px); /* centro de la línea de chips */
     z-index: 2;
     width: 28px;
     height: 28px;
