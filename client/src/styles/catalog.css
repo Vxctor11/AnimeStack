@@ -474,6 +474,7 @@
    El rojo de texto (#be123c) sobre #e7e6e2 da ~4,9:1. */
 :root:not([data-theme='dark']) .list-controls {
   background: #e7e6e2;
+  --text-muted: #5c5a62; /* el gris de siempre daba 4,27:1 sobre este fondo; así ~5,2:1 */
   --input-bg: #ffffff;
   --skeleton-shine: #f2f1ee;
 }
