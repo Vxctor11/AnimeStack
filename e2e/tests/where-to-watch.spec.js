@@ -42,3 +42,57 @@ test('la ficha con «Dónde verlo» no tiene scroll horizontal (375 px incluido)
   await expect(page.getByRole('link', { name: 'Ver en Netflix (se abre en otra pestaña)' })).toBeVisible()
   await noHorizontalScroll(page)
 })
+
+test('en inglés: «Where to watch», «You can watch it on:», la nota y las píldoras en pestaña nueva', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('animestack_lang', 'en'))
+  await page.goto('/anime/1')
+
+  await expect(page.getByRole('heading', { name: 'Where to watch' })).toBeVisible()
+  await expect(page.getByText('You can watch it on:')).toBeVisible()
+  await expect(page.getByText('Availability may vary by country.')).toBeVisible()
+
+  const cr = page.getByRole('link', { name: 'Watch on Crunchyroll (opens in a new tab)' })
+  const nf = page.getByRole('link', { name: 'Watch on Netflix (opens in a new tab)' })
+  await expect(cr).toBeVisible()
+  await expect(nf).toBeVisible()
+  for (const link of [cr, nf]) {
+    await expect(link).toHaveAttribute('target', '_blank')
+    const rel = (await link.getAttribute('rel')) ?? ''
+    expect(rel.split(/\s+/)).toEqual(expect.arrayContaining(['noopener', 'noreferrer']))
+  }
+})
+
+// El fixture solo tiene dos plataformas para la ficha 1: aquí se sustituye la respuesta real por diez.
+test('muchas plataformas a 375 px: todas visibles, en varias líneas, sin scroll horizontal', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('movil'), 'solo hace falta a 375 px')
+  const sites = ['Crunchyroll', 'Netflix', 'Hulu', 'Prime Video', 'Disney+', 'HIDIVE', 'Bilibili', 'Funimation', 'Max', 'Tubi']
+  await page.route('**/api/anime/1', async (route) => {
+    const res = await route.fetch()
+    const body = await res.json()
+    body.anime.streaming = sites.map((site, i) => ({
+      site,
+      url: `https://${site.toLowerCase().replace(/[^a-z]/g, '')}.example/title/${i + 1}`,
+      color: i % 2 ? '#E50914' : null,
+    }))
+    await route.fulfill({ response: res, json: body })
+  })
+
+  await page.goto('/anime/1')
+  const pills = page.locator('.stream-pill')
+  await expect(pills).toHaveCount(sites.length)
+  for (const site of sites) {
+    await expect(page.getByRole('link', { name: `Ver en ${site} (se abre en otra pestaña)` })).toBeVisible()
+  }
+
+  // Varias líneas: las píldoras no están todas a la misma altura.
+  const tops = new Set()
+  for (let i = 0; i < sites.length; i++) {
+    const box = await pills.nth(i).boundingBox()
+    tops.add(Math.round(box.y))
+  }
+  expect(tops.size, 'las píldoras se reparten en varias líneas').toBeGreaterThan(1)
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
