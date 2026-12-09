@@ -1,5 +1,6 @@
-// FRONT (ronda 18, C-18): «Catálogo» como pestaña principal de la portada, con filtros y orden.
-// La URL es la fuente de verdad (orden, tipo, estado, anio, generos, pagina); la API es /anime/browse.
+// FRONT (ronda 18, C-18 con el ajuste «sin desplegables»): «Catálogo» como pestaña principal de la portada,
+// por popularidad y filtrable solo por los chips de género. La URL es la fuente de verdad (generos, pagina);
+// la API es /anime/browse. Los parámetros viejos (orden, tipo, estado, anio) se ignoran.
 import { useEffect } from 'react'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
@@ -9,7 +10,7 @@ import ExplorePage from '../src/pages/ExplorePage.jsx'
 import { AuthProvider } from '../src/context/AuthContext.jsx'
 import { LanguageProvider } from '../src/context/LanguageContext.jsx'
 import { LANGUAGE_STORAGE_KEY } from '../src/i18n/language.js'
-import { DEFAULT_SORT, browseEndpoint, hasBrowseFilters, parseBrowse, withFilters, yearOptions } from '../src/lib/browse.js'
+import { browseEndpoint, hasBrowseFilters, parseBrowse, withFilters } from '../src/lib/browse.js'
 import es from '../src/i18n/es.js'
 import en from '../src/i18n/en.js'
 import { response, stubFetch } from './helpers.js'
@@ -51,44 +52,43 @@ function setup(path = '/', { handler, lang = 'es' } = {}) {
 }
 const apiUrls = () => fetchMock.mock.calls.map(([u]) => u.replace(/^\/api/, ''))
 const lastBrowse = () => apiUrls().filter((u) => u.startsWith('/anime/browse')).at(-1)
-const select = (name) => screen.getByRole('combobox', { name })
 
 beforeEach(() => localStorage.clear())
 afterEach(() => localStorage.clear())
 
 describe('lib/browse: la URL ↔ la API', () => {
   const P = (s) => new URLSearchParams(s)
-  it('sin parámetros: todo por defecto y /anime/browse sin query', () => {
+  it('sin parámetros: sin géneros y /anime/browse sin query', () => {
     const f = parseBrowse(P(''))
-    expect(f).toEqual({ sort: DEFAULT_SORT, format: null, status: null, year: null, genres: [] })
+    expect(f).toEqual({ genres: [] })
     expect(hasBrowseFilters(f)).toBe(false)
     expect(browseEndpoint(f)).toBe('/anime/browse')
   })
 
-  it('orden→sort, tipo→format, estado→status, anio→year, generos→genres', () => {
-    const f = parseBrowse(P('orden=score&tipo=movie&estado=airing&anio=2020&generos=action,Drama'))
-    expect(browseEndpoint(f)).toBe('/anime/browse?sort=score&format=movie&status=airing&year=2020&genres=Action,Drama')
+  it('generos→genres, con los nombres exactos', () => {
+    const f = parseBrowse(P('generos=action,Drama'))
+    expect(browseEndpoint(f)).toBe('/anime/browse?genres=Action,Drama')
     expect(hasBrowseFilters(f)).toBe(true)
   })
 
-  it('valores inválidos se ignoran (nunca llegan a la API)', () => {
-    const f = parseBrowse(P('orden=x&tipo=y&estado=z&anio=1800&generos=Foo,Hentai'))
+  it('los parámetros viejos (orden, tipo, estado, anio) se ignoran y no llegan a la API', () => {
+    const f = parseBrowse(P('orden=score&tipo=tv&estado=airing&anio=2020'))
+    expect(f).toEqual({ genres: [] })
     expect(browseEndpoint(f)).toBe('/anime/browse')
-    expect(parseBrowse(P('anio=abc')).year).toBeNull()
+    expect(browseEndpoint(parseBrowse(P('orden=score&generos=Action')))).toBe('/anime/browse?genres=Action')
+  })
+
+  it('géneros inválidos, repetidos o de más se saneen', () => {
+    expect(parseBrowse(P('generos=Foo,Hentai')).genres).toEqual([])
     expect(parseBrowse(P('generos=Action,Drama,Comedy,Mecha')).genres).toEqual(['Action', 'Drama', 'Comedy'])
+    expect(parseBrowse(P('generos=Action,action')).genres).toEqual(['Action'])
   })
 
-  it('withFilters: quita lo vacío o por defecto y vuelve a la página 1', () => {
-    expect(withFilters(P('orden=score&pagina=3'), { orden: 'popularity' }).toString()).toBe('')
-    expect(withFilters(P('pagina=3'), { tipo: 'tv' }).toString()).toBe('tipo=tv')
-    expect(withFilters(P('generos=Action'), { generos: [] }).toString()).toBe('')
-    expect(withFilters(P(''), { generos: ['Action', 'Drama'] }).toString()).toBe('generos=Action%2CDrama')
-  })
-
-  it('años: del actual + 1 a 1960', () => {
-    const years = yearOptions(new Date('2026-12-09'))
-    expect(years[0]).toBe(2027)
-    expect(years.at(-1)).toBe(1960)
+  it('withFilters: quita lo vacío, limpia los parámetros viejos y vuelve a la página 1', () => {
+    expect(withFilters(P('generos=Action&pagina=3'), { generos: [] }).toString()).toBe('')
+    expect(withFilters(P('pagina=3'), { generos: ['Action', 'Drama'] }).toString()).toBe('generos=Action%2CDrama')
+    expect(withFilters(P('orden=score&tipo=tv&estado=airing&anio=2020&generos=Action'), { generos: ['Drama'] }).toString()).toBe('generos=Drama')
+    expect(withFilters(P('vista=temporada'), { vista: null }).toString()).toBe('')
   })
 })
 
@@ -115,10 +115,9 @@ describe('pestañas', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Anime catalog' })).toBeTruthy()
   })
 
-  it('De temporada y Top: sin barra de filtros y con su propio endpoint', async () => {
+  it('De temporada: con su propio endpoint y sin /anime/browse', async () => {
     setup('/?vista=temporada')
     await screen.findByRole('heading', { level: 1, name: es['explore.seasonTitle'] })
-    expect(screen.queryByRole('group', { name: es['filters.label'] })).toBeNull()
     await waitFor(() => expect(apiUrls()).toContain('/anime/season?page=1'))
     expect(apiUrls().some((u) => u.startsWith('/anime/browse'))).toBe(false)
   })
@@ -132,68 +131,29 @@ describe('pestañas', () => {
   })
 })
 
-describe('barra de filtros ↔ URL', () => {
-  it('cuatro desplegables con opciones por defecto y sin «Limpiar filtros»', async () => {
+describe('sin desplegables de filtros', () => {
+  it('la portada no tiene comboboxes de filtro ni grupo «Filtros del catálogo»', async () => {
     setup('/')
     await screen.findByText('Cowboy Bebop')
-    for (const name of ['Orden', 'Tipo', 'Estado', 'Año']) expect(select(name)).toBeTruthy()
-    expect(select('Orden').value).toBe('popularity')
-    expect(Array.from(select('Orden').options).map((o) => o.textContent)).toEqual(['Popularidad', 'Mejor puntuados', 'Más recientes', 'A–Z'])
-    expect(Array.from(select('Tipo').options).map((o) => o.textContent)).toEqual(['Todos', 'TV', 'Película', 'OVA', 'ONA', 'Especial'])
-    expect(Array.from(select('Estado').options).map((o) => o.textContent)).toEqual(['Todos', 'En emisión', 'Finalizado', 'Próximamente'])
-    const years = Array.from(select('Año').options)
-    expect(years[0].textContent).toBe('Todos')
-    expect(years.at(-1).textContent).toBe('1960')
+    for (const name of ['Orden', 'Tipo', 'Estado', 'Año']) expect(screen.queryByRole('combobox', { name })).toBeNull()
+    expect(screen.queryByRole('group', { name: /filtros del catálogo|catalog filters/i })).toBeNull()
+    // el único combobox es el del buscador
+    expect(screen.getAllByRole('combobox').map((c) => c.getAttribute('type'))).toEqual(['search'])
+  })
+
+  it('«?orden=score&tipo=tv» (URL vieja) se ignora: pide /anime/browse sin parámetros y la URL no cambia', async () => {
+    setup('/?orden=score&tipo=tv&estado=airing&anio=2020')
+    await screen.findByText('Cowboy Bebop')
+    expect(apiUrls().filter((u) => u.startsWith('/anime/browse'))).toEqual(['/anime/browse?page=1'])
+    expect(seen.path).toBe('/?orden=score&tipo=tv&estado=airing&anio=2020')
     expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull()
   })
 
-  it('cada filtro escribe su parámetro y pide la API con el mapeo correcto', async () => {
-    const user = userEvent.setup()
+  it('subtítulo del catálogo: más populares primero (es y en)', async () => {
     setup('/')
-    await screen.findByText('Cowboy Bebop')
-    await user.selectOptions(select('Orden'), 'score')
-    await waitFor(() => expect(seen.path).toBe('/?orden=score'))
-    await waitFor(() => expect(lastBrowse()).toBe('/anime/browse?sort=score&page=1'))
-    await user.selectOptions(select('Tipo'), 'movie')
-    await user.selectOptions(select('Estado'), 'airing')
-    await user.selectOptions(select('Año'), '2020')
-    await waitFor(() => expect(seen.path).toBe('/?orden=score&tipo=movie&estado=airing&anio=2020'))
-    await waitFor(() => expect(lastBrowse()).toBe('/anime/browse?sort=score&format=movie&status=airing&year=2020&page=1'))
-  })
-
-  it('volver al valor por defecto quita el parámetro de la URL', async () => {
-    const user = userEvent.setup()
-    setup('/?orden=score&tipo=tv')
-    await screen.findByText('Cowboy Bebop')
-    expect(select('Orden').value).toBe('score')
-    expect(select('Tipo').value).toBe('tv')
-    await user.selectOptions(select('Orden'), 'popularity')
-    await waitFor(() => expect(seen.path).toBe('/?tipo=tv'))
-  })
-
-  it('cambiar un filtro vuelve a la página 1', async () => {
-    const user = userEvent.setup()
-    setup('/?pagina=3&tipo=tv', { handler: (p) => (p.startsWith('/anime/browse') ? response(PAGE([ITEM], { page: 3, hasNextPage: true })) : null) })
-    await screen.findByText('Cowboy Bebop')
-    await user.selectOptions(select('Estado'), 'finished')
-    await waitFor(() => expect(seen.path).toBe('/?tipo=tv&estado=finished'))
-  })
-
-  it('«Limpiar filtros» solo aparece con algún filtro y los quita todos (también los géneros)', async () => {
-    const user = userEvent.setup()
-    setup('/?orden=title&anio=2001&generos=Action')
-    await screen.findByText('Cowboy Bebop')
-    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
-    await waitFor(() => expect(seen.path).toBe('/'))
-    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull()
-    await waitFor(() => expect(lastBrowse()).toBe('/anime/browse?page=1'))
-  })
-
-  it('el valor de la URL se refleja en los desplegables (compartir el enlace)', async () => {
-    setup('/?orden=recent&tipo=ova&estado=upcoming&anio=1999')
-    await screen.findByText('Cowboy Bebop')
-    expect([select('Orden').value, select('Tipo').value, select('Estado').value, select('Año').value]).toEqual(['recent', 'ova', 'upcoming', '1999'])
-    expect(lastBrowse()).toBe('/anime/browse?sort=recent&format=ova&status=upcoming&year=1999&page=1')
+    expect(await screen.findByText(es['explore.catalogSubtitle'])).toBeTruthy()
+    expect(es['explore.catalogSubtitle']).toBe('Todos los animes, de los más populares a los menos.')
+    expect(en['explore.catalogSubtitle']).toBe('Every anime, most popular first.')
   })
 })
 
@@ -211,12 +171,23 @@ describe('chips de género en la portada (modo filtro)', () => {
     expect(chips().getByRole('button', { name: 'Todos' }).getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('conserva los demás filtros y vuelve a la página 1', async () => {
+  it('vuelve a la página 1 y limpia los parámetros viejos de la URL', async () => {
     const user = userEvent.setup()
-    setup('/?tipo=tv&pagina=2')
+    setup('/?tipo=tv&orden=score&pagina=2')
     await screen.findByText('Cowboy Bebop')
     await user.click(chips().getByRole('button', { name: 'Drama' }))
-    await waitFor(() => expect(seen.path).toBe('/?tipo=tv&generos=Drama'))
+    await waitFor(() => expect(seen.path).toBe('/?generos=Drama'))
+    await waitFor(() => expect(lastBrowse()).toBe('/anime/browse?genres=Drama&page=1'))
+  })
+
+  it('dos géneros: Y, en el orden elegido', async () => {
+    const user = userEvent.setup()
+    setup('/')
+    await screen.findByText('Cowboy Bebop')
+    await user.click(chips().getByRole('button', { name: 'Action' }))
+    await user.click(chips().getByRole('button', { name: 'Drama' }))
+    await waitFor(() => expect(seen.path).toBe('/?generos=Action,Drama'))
+    await waitFor(() => expect(lastBrowse()).toBe('/anime/browse?genres=Action,Drama&page=1'))
   })
 
   it('desde De temporada salta a Catálogo', async () => {
@@ -241,13 +212,13 @@ describe('chips de género en la portada (modo filtro)', () => {
 
   it('«Todos» quita los géneros; sin géneros no hace nada', async () => {
     const user = userEvent.setup()
-    setup('/?generos=Action&orden=score')
+    setup('/?generos=Action')
     await screen.findByText('Cowboy Bebop')
     await user.click(chips().getByRole('button', { name: 'Todos' }))
-    await waitFor(() => expect(seen.path).toBe('/?orden=score'))
+    await waitFor(() => expect(seen.path).toBe('/'))
     const before = fetchMock.mock.calls.length
     await user.click(chips().getByRole('button', { name: 'Todos' }))
-    expect(seen.path).toBe('/?orden=score')
+    expect(seen.path).toBe('/')
     expect(fetchMock.mock.calls.length).toBe(before)
   })
 })
@@ -270,7 +241,7 @@ describe('estados', () => {
 
   it('vacío con filtros: texto propio y «Limpiar filtros» dentro del vacío', async () => {
     const user = userEvent.setup()
-    setup('/?tipo=special', { handler: (p) => (p.startsWith('/anime/browse') && p.includes('format=special') ? response(PAGE([])) : null) })
+    setup('/?generos=Mecha', { handler: (p) => (p.startsWith('/anime/browse') && p.includes('genres=Mecha') ? response(PAGE([])) : null) })
     expect(await screen.findByText(es['filters.empty'])).toBeTruthy()
     const empty = document.querySelector('.feedback-empty')
     await user.click(within(empty).getByRole('button', { name: 'Limpiar filtros' }))
@@ -285,7 +256,7 @@ describe('estados', () => {
   })
 
   it('501: mensaje propio de que el catálogo no está disponible (sin «Reintentar»)', async () => {
-    setup('/?tipo=tv', { handler: (p) => (p.startsWith('/anime/browse') ? response({ error: 'x' }, { status: 501 }) : null) })
+    setup('/?generos=Action', { handler: (p) => (p.startsWith('/anime/browse') ? response({ error: 'x' }, { status: 501 }) : null) })
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain(es['filters.unavailable'])
     expect(within(alert).queryByRole('button')).toBeNull()
@@ -299,8 +270,8 @@ describe('estados', () => {
 })
 
 describe('textos', () => {
-  it('es y en tienen las mismas claves nuevas', () => {
-    for (const key of Object.keys(es).filter((k) => k.startsWith('filters.') || k.startsWith('explore.catalog'))) expect(en[key], key).toBeTruthy()
+  it('es y en tienen las mismas claves y no quedan las de los desplegables', () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(es).sort())
+    for (const key of ['filters.label', 'filters.sort', 'filters.type', 'filters.status', 'filters.year', 'filters.all', 'filters.sort.score']) expect(es[key], key).toBeUndefined()
   })
 })
