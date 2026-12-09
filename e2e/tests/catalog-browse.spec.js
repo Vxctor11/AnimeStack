@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test'
 const cards = (page) => page.locator('.anime-grid a.anime-card')
 const ids = async (page) => (await cards(page).evaluateAll((els) => els.map((e) => e.getAttribute('href')))).sort()
 const filterSelects = (page) => page.getByRole('combobox', { name: /^(Orden|Tipo|Estado|Año|Sort|Type|Status|Year)$/ })
-const chip = (page, name) => page.getByRole('group', { name: 'Géneros' }).getByRole('button', { name, exact: true })
+const chip = (page, name, group = 'Géneros') => page.getByRole('group', { name: group }).getByRole('button', { name, exact: true })
 
 async function setViewport(page, testInfo) {
   if (testInfo.project.name.startsWith('movil')) await page.setViewportSize({ width: 375, height: 812 })
@@ -25,8 +25,8 @@ test('la portada abre en Catálogo por popularidad: pestaña marcada, sin desple
   await expect(filterSelects(page)).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Filtros del catálogo' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Limpiar filtros' })).toHaveCount(0)
-  // Por popularidad: 9001 (la de más votos) va primero.
-  await expect(cards(page).first()).toHaveAttribute('href', '/anime/9001')
+  // Por popularidad (scoredBy desc en el fixture): 5114 tiene más votos que nadie y va primero.
+  await expect(cards(page).first()).toHaveAttribute('href', '/anime/5114')
   await expect(page).toHaveURL(/\/$/)
 })
 
@@ -138,7 +138,7 @@ test('inglés: «Anime catalog», «Every anime, most popular first.», «Catalo
   await expect(page.getByRole('link', { name: 'This season', exact: true })).toBeVisible()
   await expect(filterSelects(page)).toHaveCount(0)
 
-  await chip(page, 'Comedy').click()
+  await chip(page, 'Comedy', 'Genres').click()
   await expect.poll(() => ids(page)).toEqual(['/anime/9003', '/anime/9004'])
   await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0)
 })

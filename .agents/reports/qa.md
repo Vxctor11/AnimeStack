@@ -1708,3 +1708,9 @@ Cubre `client/functions/api/[[path]].js` (`proxyRequest`, `buildTarget`, `buildU
 **Resultados:** pendientes de ejecutar. Sin cambios en producción ni en `server/tests/browse.test.js` (el back no cambió el manejo de `browse` según el pedido).
 
 **Pendiente:** cuando el front esté en `main`, correr `npx playwright test e2e/tests/catalog-browse.spec.js` y luego la suite completa, y anotar aquí los resultados.
+
+**Resultados (tras `git merge main` con el front sin desplegables, merge `9e1a12c`):**
+- `e2e/tests/catalog-browse.spec.js`: **20/20** (10 pruebas × 375 y 1280 px). En la primera corrida fallaron 2 pruebas × 2 viewports por errores del spec, no de la app: (1) el primer resultado por popularidad es `/anime/5114` (scoredBy 2 000 000), no `9001`; (2) el grupo de géneros en inglés se llama «Genres». Corregidas en el spec.
+- `e2e: npx playwright test` (completa): **129 pasan y 1 se omite** (130 en total). La omitida es «muchas plataformas a 375 px» en escritorio, que solo corre a 375 px.
+
+**Hallazgos:** ninguno nuevo en producción.
