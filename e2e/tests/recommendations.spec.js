@@ -59,8 +59,9 @@ test('portada con lista: «Te puede gustar» muestra recomendaciones y «Porque 
 })
 
 test('visitante no ve «Te puede gustar» en la portada', async ({ page }) => {
+  // Desde C-18 la portada abre en Catálogo (por defecto), no en «De temporada».
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Animes del momento' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Catálogo de anime' })).toBeVisible()
   await expect(page.getByTestId('recommendations')).toHaveCount(0)
 })
 
