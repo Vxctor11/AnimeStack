@@ -667,3 +667,10 @@ Elegido por el usuario (ajuste de C-15/C-18, solo front).
 - `tests/recommendations.test.jsx` ajustado (cuadrícula, 501 con mensaje, pestaña solo con sesión, visitante con `?vista=para-ti`, chip → Catálogo).
 
 🧪 lint 0, build, `vitest run` 428/428. Chromium (API simulada), 375/1280 px, claro y oscuro: 12 tarjetas, sin paginación ni scroll horizontal; needsList, error, 501, carga; visitante ve Catálogo con 0 peticiones a `/me/*`. ⚠️ No probado contra el back real; E2E sin correr (los de recomendaciones deben ir a la pestaña).
+
+---
+
+## Pestañas: la activa a la vista y desvanecido (2026-12-09)
+
+- `Tabs` (portada, Mi lista y perfil): al cargar, al cambiar de pestaña y cuando llegan las fuentes o cambian etiquetas/contadores, desliza solo la fila (`scrollLeft`, sin animación; la página no se mueve) hasta que la activa se vea entera, fuera del margen del desvanecido. Si no caben, `data-more-start` / `data-more-end` marcan el borde con más y se desvanece con `mask-image` (sin envoltorio ni color de fondo).
+- `tests/tabs.test.jsx` (4, con medidas simuladas porque jsdom no mide ni desliza). 🧪 lint 0, build, `vitest run` 432/432; Chromium 375 px, claro y oscuro: la activa queda dentro de la fila en `/`, `?vista=top`, `?vista=temporada`, `?vista=para-ti` y al hacer clic, `scrollY` 0, sin scroll horizontal. E2E sin correr.
