@@ -71,7 +71,7 @@ function setup({ path, state, lang = 'es', session = null, api = {} }) {
     for (const [prefix, handler] of Object.entries(api)) {
       if (path === prefix || path.startsWith(`${prefix}?`)) return handler(init)
     }
-    if (path.startsWith('/anime/season') || path.startsWith('/anime/top')) return response(PAGE)
+    if (path.startsWith('/anime/season') || path.startsWith('/anime/top') || path.startsWith('/anime/browse')) return response(PAGE)
     if (path === '/anime/1') return response({ anime: ANIME })
     if (path === '/anime/1/news') return response({ items: [] })
     if (path.startsWith('/news')) return response(NEWS)
@@ -180,7 +180,7 @@ describe('barra de navegación del visitante (C-10)', () => {
 
   it('el buscador (C-11): el visitante recibe sugerencias y Enter lleva a /buscar?q=…, no al login', async () => {
     const { fetchMock, user } = setup({ path: '/' })
-    const search = await screen.findByRole('combobox')
+    const search = await screen.findByRole('combobox', { name: es['search.label'] })
     await user.type(search, 'bebop')
     expect(await screen.findByRole('option', { name: /Cowboy Bebop/ })).toBeTruthy()
     expect(urls(fetchMock).some((u) => u.startsWith('/api/anime/search?'))).toBe(true)
@@ -194,7 +194,7 @@ describe('barra de navegación del visitante (C-10)', () => {
 
   it('una sugerencia elegida por el visitante abre la ficha', async () => {
     const { user } = setup({ path: '/' })
-    await user.type(await screen.findByRole('combobox'), 'bebop')
+    await user.type(await screen.findByRole('combobox', { name: es['search.label'] }), 'bebop')
     await user.click(await screen.findByRole('option', { name: /Cowboy Bebop/ }))
     await waitFor(() => expect(window.location.pathname).toBe('/anime/1'))
   })

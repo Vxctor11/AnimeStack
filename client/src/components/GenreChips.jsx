@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useT } from '../context/LanguageContext.jsx'
+import { searchString, withFilters } from '../lib/browse.js'
 import { GENRES, MAX_GENRES, parseGenres, searchPath } from '../lib/genres.js'
 
 // Fila deslizable de chips de género (C-16, ajuste de la ronda 16). El estado vive en la URL:
-// cada toque cambia el género y navega a /buscar?q=…&generos=… (lógica Y, máximo 3).
-export default function GenreChips() {
+// cada toque cambia el género (lógica Y, máximo 3).
+// mode 'search' (por defecto): navega a /buscar?q=…&generos=…
+// mode 'filter' (portada, C-18): pone `generos` en la URL de «/» y lleva a la pestaña Catálogo.
+export default function GenreChips({ mode = 'search' }) {
   const t = useT()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -44,7 +47,12 @@ export default function GenreChips() {
   }, [])
 
   function go(next) {
-    navigate(searchPath(q, next))
+    if (mode === 'filter') {
+      // Sin géneros elegidos, «Todos» ya está activo: no hay nada que cambiar.
+      if (next.length === 0 && selected.length === 0) return
+      const search = searchString(withFilters(params, { generos: next, vista: null }))
+      navigate(`/${search ? `?${search}` : ''}`)
+    } else navigate(searchPath(q, next))
   }
 
   function toggle(genre) {

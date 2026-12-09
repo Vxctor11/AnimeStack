@@ -45,7 +45,7 @@ function setup(path, { lang = 'es', anime = FULL } = {}) {
     if (p === '/auth/me') return response({ error: 'Necesitas iniciar sesión' }, { status: 401 })
     if (p === `/anime/${anime.malId}`) return response({ anime })
     if (p.startsWith(`/anime/${anime.malId}/news`)) return response({ items: [] })
-    if (p.startsWith('/anime/season') || p.startsWith('/anime/top') || p.startsWith('/anime/search')) return response(PAGE([FULL, SPARSE]))
+    if (p.startsWith('/anime/season') || p.startsWith('/anime/top') || p.startsWith('/anime/browse') || p.startsWith('/anime/search')) return response(PAGE([FULL, SPARSE]))
     if (p.startsWith('/news')) return response({ items: [], pagination: { page: 1, lastPage: 1, hasNextPage: false } })
     return response({ error: `sin simular: ${url}` }, { status: 500 })
   })
