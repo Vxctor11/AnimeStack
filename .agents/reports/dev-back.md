@@ -517,3 +517,16 @@ Rama `feat/backend` con `origin/main` @ `071d56a`. Sin dependencias ni cambios d
 - ✅ `CLAUDE.md`: línea en Deploy.
 - 🧪 `client/tests/workerScheduled.test.js` (7 casos): URL correcta dentro de `waitUntil`, User-Agent y timeout, sin secreto ni IP, no lanza si `fetch` falla ni con timeout (y el aviso no lleva datos), sin `API_ORIGIN` no hace nada, `API_ORIGIN` con ruta apunta al origen, y el proxy sigue igual.
 - ⚠️ Cuenta de horas: con el ping cada 14 min, Render queda activo ~720 h/mes; caben en las 750 h gratis solo si es el único servicio free de la cuenta. Una caída de Render de más de 60 s solo genera un aviso en los logs del Worker.
+
+---
+
+# BACK-34: catálogo con filtros y orden (ronda 18, C-18)
+
+Rama `feat/backend` con `origin/main` @ `eb610fe`. Sin dependencias ni cambios de esquema.
+
+- ✅ `GET /api/anime/browse` (`routes/anime.js`, antes de `/:malId`, con `optionalAuth` + `openCatalogLimiter`). Validación en `validators/browse.js`: `sort` (popularity por defecto, score, recent, title), `genres` (el mismo `genresParam` que `/search`, ahora en `validators/common.js`), `format` (tv, movie, ova, ona, special), `status` (airing, finished, upcoming), `year` (1960 → año actual + 2) y `page`. Valores vacíos = ausentes; sin distinguir mayúsculas; parámetros desconocidos ignorados; inválidos → 400 con `validation.browse.{sort,format,status,year}` o `validation.search.genres`. i18n es/en con las mismas claves, más `browse.unavailable` (501).
+- ✅ `anilist.browse(filters, page)`: una consulta fija con `LIST_ARGS` y los filtros solo en variables; caché de 30 min con clave `browse:<orden>:<géneros ordenados>:<tipo>:<estado>:<año>:<página>`. `sort=recent` sin `status` → `status_not: NOT_YET_RELEASED`; el año → `startDate_like: "<año>%"`.
+- ✅ `fixture.browse`: mismas reglas. Se añadieron 5 animes que **solo** salen en browse (y tienen ficha): 9001 Movie 2001, 9002 OVA 2011, 9003 ONA en emisión (año actual), 9004 Special 2009 y 9005 TV próximamente (año que viene). Temporada, top y búsqueda siguen con los tres de siempre.
+- ✅ `jikan` y `rapidapi` no tienen `browse` → 501.
+- 🧪 `server/tests/browse.test.js` (45 casos): validación (es y en), límites del año, ruta antes de `/:malId`, 501, cada filtro y orden → variables de AniList con `fetch` simulado, consulta fija sin texto del usuario, caché normalizada, fixture (cada tipo y estado, órdenes, filtros, Y de géneros, E2E sin cambios). Suite completa: 895/895.
+- ⚠️ Hallazgos con AniList real (comprobado con consultas reales): un `null` en `format`/`status` no se ignora (filtra por «sin valor» → 0 resultados) y en `startDate_like` da 400; por eso `browseVariables` omite las variables que no se usan. Con `sort=recent`, AniList pone primero los que no tienen fecha de inicio: se añade `startDate_greater: 19600000`. Anotado en `PLAN-R18.md`.

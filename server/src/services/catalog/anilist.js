@@ -56,6 +56,39 @@ const SEARCH_QUERY = `query ($page: Int, $q: String, $genres: [String], $sort: [
   }
 }`;
 
+// Catálogo con filtros y orden (C-18). Lo que no se filtra NO se manda en `variables`: en AniList un
+// null en format, status o startDate_like no se ignora (filtra por «sin valor» o da 400), pero una
+// variable ausente sí deja el argumento sin usar.
+const BROWSE_QUERY = `query ($page: Int, $genres: [String], $format: MediaFormat, $status: MediaStatus, $statusNot: MediaStatus, $startDate: String, $startAfter: FuzzyDateInt, $sort: [MediaSort]) {
+  Page(page: $page, perPage: ${PER_PAGE}) {
+    pageInfo { hasNextPage }
+    media(genre_in: $genres, format: $format, status: $status, status_not: $statusNot, startDate_like: $startDate, startDate_greater: $startAfter, ${LIST_ARGS}, sort: $sort) {${SUMMARY_FIELDS}
+    }
+  }
+}`;
+
+const BROWSE_SORTS = { popularity: 'POPULARITY_DESC', score: 'SCORE_DESC', recent: 'START_DATE_DESC', title: 'TITLE_ROMAJI' };
+const BROWSE_FORMATS = { tv: 'TV', movie: 'MOVIE', ova: 'OVA', ona: 'ONA', special: 'SPECIAL' };
+const BROWSE_STATUSES = { airing: 'RELEASING', finished: 'FINISHED', upcoming: 'NOT_YET_RELEASED' };
+
+// Filtros normalizados → variables de AniList. Con sort=recent no salen los animes sin fecha de inicio
+// (AniList los pone primero al ordenar por fecha descendente) y, sin status, tampoco lo no estrenado,
+// para que no salgan primero anuncios con fechas lejanas.
+export function browseVariables({ sort = 'popularity', genres = [], format, status, year } = {}, page = 1) {
+  const picked = [...new Set(genres)].sort();
+  const recent = sort === 'recent';
+  return {
+    page,
+    sort: [BROWSE_SORTS[sort] ?? BROWSE_SORTS.popularity],
+    ...(picked.length && { genres: picked }),
+    ...(BROWSE_FORMATS[format] && { format: BROWSE_FORMATS[format] }),
+    ...(BROWSE_STATUSES[status] && { status: BROWSE_STATUSES[status] }),
+    ...(recent && !BROWSE_STATUSES[status] && { statusNot: 'NOT_YET_RELEASED' }),
+    ...(Number.isInteger(year) && { startDate: `${year}%` }),
+    ...(recent && { startAfter: 19600000 }),
+  };
+}
+
 const SEASON_QUERY = `query ($page: Int, $season: MediaSeason, $year: Int) {
   Page(page: $page, perPage: ${PER_PAGE}) {
     pageInfo { hasNextPage }
@@ -220,6 +253,15 @@ export function createAniListProvider({ fetchImpl, sleep, now } = {}) {
           sort: [text ? 'SEARCH_MATCH' : 'POPULARITY_DESC'],
         };
         const { Page } = await query(SEARCH_QUERY, variables);
+        return toPage(Page?.media, Page?.pageInfo, page);
+      });
+    },
+    // Opcional (C-18): catálogo con filtros y orden. Caché con la clave normalizada.
+    browse(filters = {}, page = 1) {
+      const variables = browseVariables(filters, page);
+      const key = ['browse', variables.sort[0], variables.genres?.join(',') ?? '', variables.format ?? '', variables.status ?? '', variables.startDate ?? '', page].join(':');
+      return cache.getOrLoad(key, MAX_TTL, async () => {
+        const { Page } = await query(BROWSE_QUERY, variables);
         return toPage(Page?.media, Page?.pageInfo, page);
       });
     },

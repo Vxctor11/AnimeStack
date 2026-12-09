@@ -57,3 +57,5 @@ Query (todo opcional; validación con zod, errores con claves i18n es/en nuevas 
 ## 3. Cierre
 
 _(pendiente)_
+
+**Nota de BACK-34 (AniList):** en la consulta de `browse`, lo que no se filtra **no se manda** en `variables`. Un `null` en `format`, `status` o `startDate_like` no se ignora en AniList: filtra por «sin valor» (0 resultados) o da 400. Con `sort=recent` se añade `startDate_greater: 19600000` para que no salgan primero los animes sin fecha de inicio.
