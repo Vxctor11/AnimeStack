@@ -1714,3 +1714,18 @@ Cubre `client/functions/api/[[path]].js` (`proxyRequest`, `buildTarget`, `buildU
 - `e2e: npx playwright test` (completa): **129 pasan y 1 se omite** (130 en total). La omitida es «muchas plataformas a 375 px» en escritorio, que solo corre a 375 px.
 
 **Hallazgos:** ninguno nuevo en producción.
+
+## Ronda 19 · QA: E2E de la pestaña «Para ti» (escrito, sin ejecutar)
+
+**Base:** `feat/qa-tests` con `origin/main` (`8265e7c`). El front de «Para ti» (`/?vista=para-ti`) **no está todavía en `main` local**, así que este spec **no se ha ejecutado**; se correrá cuando el Lead avise.
+
+**Archivo:** `e2e/tests/recommendations.spec.js` (reescrito). Pruebas: con sesión y semillas (pestaña entre Catálogo y De temporada, sin fila en la portada, cuadrícula de 1–12 tarjetas, `Porque te gustó…` en cada una, sin los animes de la lista); sin semillas → needsList con enlace a Mi lista; visitante sin pestaña y `?vista=para-ti` = Catálogo sin `/api/me/*`; 375 px sin scroll horizontal; inglés «For you».
+
+**Pendiente de confirmar al ejecutar:** los selectores asumen que la pestaña es un enlace con nombre «Para ti», el h1 es «Para ti» y las tarjetas conservan `.reco-because` dentro de `.anime-grid`.
+
+**Resultados (tras `git merge main` con «Para ti» y la fila de pestañas desplazable, merge `ee9eb35`):**
+- `e2e: npx playwright test` (completa): **133 pasan y 1 se omite** (134 en total). La omitida es «muchas plataformas a 375 px» en escritorio, como antes.
+- Los casos de «Para ti» (`recommendations.spec.js`) pasan contra el front real: pestaña, cuadrícula con «Porque te gustó…», needsList, visitante con `?vista=para-ti` sin `/api/me/*`, 375 px sin scroll horizontal e inglés «For you».
+- Nuevo caso (375 px, con sesión): en `/?vista=top` la pestaña activa «Top de siempre» queda dentro de la fila visible (`nav.tabs`). Pasa.
+
+**Hallazgos:** ninguno en producción.
