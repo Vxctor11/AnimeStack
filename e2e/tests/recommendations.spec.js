@@ -150,3 +150,23 @@ test('en inglés: la pestaña y el título dicen «For you»', async ({ page }, 
   await expect(page.getByRole('heading', { level: 1, name: 'For you' })).toBeVisible()
   await expect(page.locator('.anime-grid .reco-because').first()).toHaveText(/^Because you liked /)
 })
+
+// Con sesión, a 375 px, la pestaña activa «Top de siempre» queda dentro del área visible de la fila de pestañas
+// (la fila se desliza y la activa se trae a la vista). Se mide contra el contenedor `nav.tabs`, no contra el viewport.
+test('375 px con sesión: en /?vista=top, la pestaña «Top de siempre» queda dentro de la fila visible', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const username = uniqueUser(testInfo, 'tabs375')
+  await register(page, username)
+  await seedThree(page)
+
+  await page.goto('/?vista=top')
+  const active = page.locator('nav.tabs .tab.active')
+  await expect(active).toHaveText(/Top de siempre/)
+  await expect(active).toHaveAttribute('aria-current', 'page')
+
+  // Esperamos a que la fila haya terminado de colocarse (revealActive corre tras cargar).
+  await expect.poll(async () => {
+    const [tab, row] = await Promise.all([active.boundingBox(), page.locator('nav.tabs').boundingBox()])
+    return tab.x >= row.x - 1 && tab.x + tab.width <= row.x + row.width + 1
+  }).toBe(true)
+})
