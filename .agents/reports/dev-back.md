@@ -504,3 +504,16 @@ Rama `feat/backend` con `origin/main` @ `8a6cf61`. Sin dependencias ni cambios d
 - 🧪 `server/tests/news.mal.test.js` (12 casos): modelo y entidades doble-escapadas con textos reales, limpieza del `?_location=rss`, descartes, MAL ok (ANN no se toca, caché), MAL 503 / sin red / XML roto / sin noticias → ANN, las dos fallan → 502, y filtro por anime. Además, una descarga real de MAL: 20 noticias, sin entidades sin decodificar.
 - ⚠️ Pruebas viejas (`news.test.js`): siguen en verde, pero ahora su único `fetch` simulado responde con el XML de ANN al *primer* intento, que es el de MAL, y como tiene la misma forma de RSS se acepta como noticias de MAL (`source: 'MyAnimeList'`). Pasan porque no comprueban `source`; QA debería separar los mocks por URL como en `news.mal.test.js`.
 - Nota: `id` conserva el `guid` tal cual, que en el feed real todavía trae `?_location=rss`; es estable y no se muestra.
+
+---
+
+# BACK-33: mantener Render despierto (ping cada 14 min)
+
+Rama `feat/backend` con `origin/main` @ `071d56a`. Sin dependencias ni cambios de esquema.
+
+- ✅ `wrangler.jsonc`: `"triggers": { "crons": ["*/14 * * * *"] }` con comentario.
+- ✅ `client/worker/index.js`: `scheduled(controller, env, ctx)` → `ctx.waitUntil(keepAlive(env))`. `keepAlive` pide `<origen de API_ORIGIN>/api/health` con `User-Agent: AnimeStack-keepalive/1.0` y timeout de 60 s; sin `API_ORIGIN` no hace nada; cualquier fallo se traga con un `console.warn` que no incluye la URL ni el mensaje del error. No manda `PROXY_SECRET` ni la cabecera de IP. El `fetch` del proxy no cambia.
+- ✅ `/api/health` (`server/src/app.js`): se registra antes de todos los routers; antes solo pasan `clientIp`, CORS, `language`, `express.json` y `cookieParser`. No toca la base y no pasa por ningún limitador, así que el ping no gasta cupos de nadie.
+- ✅ `CLAUDE.md`: línea en Deploy.
+- 🧪 `client/tests/workerScheduled.test.js` (7 casos): URL correcta dentro de `waitUntil`, User-Agent y timeout, sin secreto ni IP, no lanza si `fetch` falla ni con timeout (y el aviso no lleva datos), sin `API_ORIGIN` no hace nada, `API_ORIGIN` con ruta apunta al origen, y el proxy sigue igual.
+- ⚠️ Cuenta de horas: con el ping cada 14 min, Render queda activo ~720 h/mes; caben en las 750 h gratis solo si es el único servicio free de la cuenta. Una caída de Render de más de 60 s solo genera un aviso en los logs del Worker.

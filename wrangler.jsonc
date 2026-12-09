@@ -21,5 +21,9 @@
     // Si Render le asigna otra URL al servicio, cámbiala aquí.
     "API_ORIGIN": "https://animestack-api.onrender.com"
   },
+  // Cron Trigger gratis de Cloudflare: cada 14 min pide /api/health a Render para que el plan free no se
+  // duerma (se duerme tras 15 min sin tráfico). ~720 h/mes de Render: caben en las 750 h gratis si es
+  // el único servicio free de la cuenta.
+  "triggers": { "crons": ["*/14 * * * *"] },
   "observability": { "enabled": true }
 }
