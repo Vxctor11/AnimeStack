@@ -1626,3 +1626,31 @@ Cubre `client/functions/api/[[path]].js` (`proxyRequest`, `buildTarget`, `buildU
 **Hallazgos:** ninguno en producción. Todo lo que pide C-17 se cumple en las pruebas.
 
 **Sin verificar aquí:** `externalLinks` contra AniList real (solo con `fetch` simulado); la respuesta real de `/full` de Jikan (solo con el formato que espera el código). No se hizo la comprobación de mutación ni se probó en Safari.
+
+## QA · E2E de la revisión: «Dónde verlo» en inglés, «Te puede gustar» a 375 px y logout
+
+**Base:** `feat/qa-tests` con `origin/main` fusionado (`c81d5be`: BACK-30 `PUBLIC_APP_URL` exige https en producción). **Archivos:** `e2e/tests/where-to-watch.spec.js` (+2 pruebas), `e2e/tests/recommendations.spec.js` (+1 prueba), `e2e/tests/session.spec.js` (nuevo, 1 prueba). Sin cambios en servidor ni cliente.
+
+**1. «Dónde verlo» en inglés** (`where-to-watch.spec.js`, `localStorage['animestack_lang']='en'` antes de cargar, con `addInitScript`):
+- Título «Where to watch», texto «You can watch it on:» y nota «Availability may vary by country.», con las claves de `en`.
+- Las píldoras se llaman «Watch on Crunchyroll (opens in a new tab)» y «Watch on Netflix (opens in a new tab)», con `target="_blank"` y `rel` que incluye `noopener` y `noreferrer`.
+- **Muchas plataformas a 375 px:** el fixture solo tiene dos plataformas para la ficha 1, así que la respuesta real de `/api/anime/1` se sustituye con `page.route` por diez plataformas (`route.fetch()` y luego `fulfill`). Comprueba: diez píldoras visibles, repartidas en varias líneas (no todas a la misma altura), `document.documentElement.scrollWidth <= 375` y sin scroll horizontal. El caso es solo de móvil; en escritorio se omite a propósito.
+
+**2. «Te puede gustar» a 375 px** (`recommendations.spec.js`): el viewport se fija a 375×812 dentro del test, para que corra igual en los dos proyectos. Con sesión y las semillas 1, 21 y 5114:
+- La sección y la fila `.reco-row` se ven; el título «Te puede gustar» y el primer «Porque te gustó…» son visibles.
+- La primera tarjeta mide al menos 44 px de alto y 80 de ancho, y queda entera dentro de la pantalla (`x >= 0` y `x + width <= 375`).
+- Sin scroll horizontal de la página, y al pulsar la tarjeta navega a `/anime/<id>`.
+
+**3. Logout y cookie** (`session.spec.js`, nuevo):
+- Tras el registro, la cookie `animestack_session` tiene `httpOnly: true`, `sameSite: 'Lax'` y `path: '/'`, y `/api/auth/me` responde 200.
+- «Cerrar sesión» en `/mi-lista` responde `204` en `/api/auth/logout` y lleva a `/login`.
+- Después, la cookie ya no está en el contexto, `/api/auth/me` responde 401, y recargar la portada muestra el estado de visitante (enlaces «Iniciar sesión» y «Crear cuenta», sin «Cerrar sesión» y sin `recommendations`). A 375 px se abre el menú antes de buscar esos enlaces.
+
+**Resultados:**
+- `e2e: npx playwright test`: **109 pasan y 1 se omite** (110 en total: 102 anteriores + 8 nuevas). La omitida es la variante de escritorio de «muchas plataformas», que solo corre a 375 px.
+- No se corrieron `server` ni `client` en esta tarea (la petición era la suite E2E).
+
+**Hallazgos:** ninguno nuevo en producción.
+- Conocido, no nuevo: el logout solo borra la cookie (decisión R3, BACK-10). Un JWT copiado sigue valiendo hasta caducar; es el riesgo H-09 de `.agents/AUDIT.md`. El E2E no lo prueba porque es la decisión aprobada.
+
+**Sin verificar aquí:** no se hizo la comprobación de mutación; la prueba de «muchas plataformas» usa una respuesta simulada con `route`, no datos reales de AniList.

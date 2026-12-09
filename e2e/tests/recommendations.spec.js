@@ -76,3 +76,36 @@ test('usuario sin lista: mensaje «Puntúa algunos animes…» con enlace a Mi l
   await link.click()
   await expect(page).toHaveURL(/\/mi-lista$/)
 })
+
+// A 375 px, con sesión y lista con semillas: la fila se ve, la página no se desplaza a los lados y las
+// tarjetas son legibles y se pueden pulsar. El viewport se fija aquí para que corra igual en los dos proyectos.
+test('«Te puede gustar» a 375 px: la fila se ve, sin scroll horizontal y las tarjetas son legibles y clicables', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const username = uniqueUser(testInfo, 'reco375')
+  await register(page, username)
+  await putEntry(page, 1, { status: 'watched', score: 9 })
+  await putEntry(page, 21, { status: 'watched', score: 8 })
+  await putEntry(page, 5114, { status: 'watched', score: 10 })
+
+  await page.goto('/')
+  const section = page.getByTestId('recommendations')
+  await expect(section.getByRole('heading', { name: 'Te puede gustar' })).toBeVisible()
+  await expect(section.locator('.reco-row')).toBeVisible()
+
+  const cards = section.locator('a.anime-card')
+  await expect(cards.first()).toBeVisible()
+  const first = await cards.first().boundingBox()
+  // Legible y con zona de toque: la tarjeta tiene al menos 44 px de alto y 80 de ancho.
+  expect(first.height).toBeGreaterThanOrEqual(44)
+  expect(first.width).toBeGreaterThanOrEqual(80)
+  // Entera dentro de la pantalla (no cortada por el borde izquierdo ni por el derecho).
+  expect(first.x).toBeGreaterThanOrEqual(0)
+  expect(first.x + first.width).toBeLessThanOrEqual(375)
+  await expect(section.locator('.reco-because').first()).toBeVisible()
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow, 'scroll horizontal de la página a 375 px').toBeLessThanOrEqual(0)
+
+  await cards.first().click()
+  await expect(page).toHaveURL(/\/anime\/\d+$/)
+})
