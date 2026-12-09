@@ -490,3 +490,17 @@ Rama `feat/backend` con `origin/main` @ `c81d5be`. Sin dependencias ni cambios d
   - Memoria: las listas por destinatario se podan al consultarlas; con ≥ 10 000 entradas se barren las caducadas (`SWEEP_ABOVE`). La lista global nunca pasa de 60. `resetFriendMailThrottle()` limpia los tres contadores.
 - 🧪 `server/tests/friendMail.caps.test.js` (nuevo, 6 casos): 11 remitentes → 10 correos y 11 solicitudes creadas, y el aviso no lleva nombres ni correos; otro destinatario y las aceptaciones no se ven afectados; avisos apagados no gastan el tope; ventana de 24 h vencida vuelve a permitir (fake timers); global a 60 → no sale la solicitud 61 ni el «aceptó», pero sí la recuperación de contraseña; el «aceptó» cuenta para el global y tras 24 h vuelve a salir.
 - Nota de contrato añadida en `.agents/PLAN-R13.md` (C-12).
+
+---
+
+# BACK-32: noticias desde el RSS de MyAnimeList (ANN bloquea con challenge)
+
+Rama `feat/backend` con `origin/main` @ `8a6cf61`. Sin dependencias ni cambios de esquema. No uso la API v2 de MAL.
+
+- ✅ `server/src/services/news.js`: el feed general sale de `https://myanimelist.net/rss/news.xml`; si MAL falla (red, respuesta no ok, XML que no se puede leer o feed sin noticias) se usa el RSS de ANN; si fallan los dos, 502 (el error es el de ANN). Una sola clave de caché (`feed`) de 30 min, mismo timeout (10 s) y `User-Agent: AnimeStack/1.0`.
+- `parseMalRss(xml)` → mismo modelo que `parseAnnRss`: `{ id (guid), title, date ISO, url (safeUrl, sin ?_location=rss), source: 'MyAnimeList', excerpt, category: null, kind: 'news' }`. Las entidades doble-escapadas (`&#039;`, `&amp;#039;`, `&amp;quot;`) quedan como texto normal.
+- **No añadí `image`**: el front (`NewsList`) no tiene campo para imagen en las noticias; `media:thumbnail` se ignora.
+- Las noticias por anime (`filterNewsForAnime`) no cambian y filtran el feed resultante. Comentario de cabecera actualizado.
+- 🧪 `server/tests/news.mal.test.js` (12 casos): modelo y entidades doble-escapadas con textos reales, limpieza del `?_location=rss`, descartes, MAL ok (ANN no se toca, caché), MAL 503 / sin red / XML roto / sin noticias → ANN, las dos fallan → 502, y filtro por anime. Además, una descarga real de MAL: 20 noticias, sin entidades sin decodificar.
+- ⚠️ Pruebas viejas (`news.test.js`): siguen en verde, pero ahora su único `fetch` simulado responde con el XML de ANN al *primer* intento, que es el de MAL, y como tiene la misma forma de RSS se acepta como noticias de MAL (`source: 'MyAnimeList'`). Pasan porque no comprueban `source`; QA debería separar los mocks por URL como en `news.mal.test.js`.
+- Nota: `id` conserva el `guid` tal cual, que en el feed real todavía trae `?_location=rss`; es estable y no se muestra.

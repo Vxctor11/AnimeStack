@@ -1,7 +1,10 @@
 // Noticias:
-//  - Feed general: RSS de Anime News Network, parseado aquí y cacheado 30 min.
-//  - Noticias de un anime: las del proveedor si las tiene (Jikan); si no (RapidAPI),
-//    las del RSS de ANN cuyo título o resumen mencionan el anime.
+//  - Feed general: RSS público de MyAnimeList (https://myanimelist.net/rss/news.xml), parseado aquí y
+//    cacheado 30 min. Si MAL falla (red, respuesta no ok o XML que no sirve), se usa el RSS de Anime
+//    News Network como respaldo; si fallan los dos, 502. (ANN puso un challenge de Cloudflare a su RSS
+//    y hoy suele responder 403 a clientes que no son navegadores.)
+//  - Noticias de un anime: las del proveedor si las tiene (Jikan); si no (AniList, RapidAPI),
+//    las del feed general cuyo título o resumen mencionan el anime.
 import { XMLParser } from 'fast-xml-parser';
 import { HttpError } from '../errors.js';
 import { createCache } from './cache.js';
@@ -10,6 +13,7 @@ import { safeUrl } from './catalog/http.js';
 
 export { safeUrl };
 
+const MAL_RSS_URL = 'https://myanimelist.net/rss/news.xml';
 const ANN_RSS_URL = 'https://www.animenewsnetwork.com/all/rss.xml';
 const FEED_TTL = 30 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -72,6 +76,38 @@ export function parseAnnRss(xml) {
     .filter(Boolean);
 }
 
+// MAL doble-escapa las entidades de title y description (`&#039;` y `&amp;#039;`): el parser quita
+// una capa y plainText la otra. Su URL puede traer ?_location=rss, que no hace falta.
+function cleanMalUrl(link) {
+  const url = safeUrl(link);
+  if (!url) return null;
+  const parsed = new URL(url);
+  parsed.searchParams.delete('_location');
+  return parsed.toString();
+}
+
+export function parseMalRss(xml) {
+  const items = parser.parse(xml)?.rss?.channel?.item ?? [];
+  return items
+    .map((item) => {
+      const url = cleanMalUrl(item.link);
+      const title = plainText(item.title);
+      if (!url || !title) return null;
+      const date = item.pubDate ? new Date(item.pubDate) : null;
+      return {
+        id: plainText(item.guid) ?? url,
+        title,
+        date: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
+        url,
+        source: 'MyAnimeList',
+        excerpt: plainText(item.description),
+        category: null,
+        kind: 'news',
+      };
+    })
+    .filter(Boolean);
+}
+
 // ---------- Coincidencia de noticias con un anime ----------
 
 function normalize(text) {
@@ -118,10 +154,11 @@ export function createNewsService({
 } = {}) {
   const cache = createCache({ maxEntries: 10, now });
 
-  async function loadFeed() {
+  // Descarga y parsea un feed. 502 si no hay red, no responde bien o no es un RSS con noticias.
+  async function fetchFeed(url, parse) {
     let res;
     try {
-      res = await fetchImpl(ANN_RSS_URL, {
+      res = await fetchImpl(url, {
         headers: { Accept: 'application/rss+xml, application/xml', 'User-Agent': 'AnimeStack/1.0' },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
@@ -129,14 +166,26 @@ export function createNewsService({
       throw new HttpError(502, 'news.unavailable');
     }
     if (!res.ok) throw new HttpError(502, 'news.unavailable');
+    let items;
     try {
-      return parseAnnRss(await res.text());
+      items = parse(await res.text());
     } catch {
       throw new HttpError(502, 'news.unreadable');
     }
+    if (!items.length) throw new HttpError(502, 'news.unreadable'); // un feed sin noticias no sirve
+    return items;
   }
 
-  const getFeed = () => cache.getOrLoad('ann', FEED_TTL, loadFeed);
+  // MAL primero; ANN solo si MAL falla. Si fallan los dos, el error es el de ANN.
+  async function loadFeed() {
+    try {
+      return await fetchFeed(MAL_RSS_URL, parseMalRss);
+    } catch {
+      return fetchFeed(ANN_RSS_URL, parseAnnRss);
+    }
+  }
+
+  const getFeed = () => cache.getOrLoad('feed', FEED_TTL, loadFeed);
 
   return {
     getFeed,
