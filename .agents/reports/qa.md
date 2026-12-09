@@ -1686,3 +1686,25 @@ Cubre `client/functions/api/[[path]].js` (`proxyRequest`, `buildTarget`, `buildU
 - Infraestructura de pruebas (no es de la app): en Windows, las corridas de Playwright a veces dejan vivos los servidores de `webServer` (el back `src/index.js` y el vite de `e2e/vite.e2e.config.js`). La siguiente corrida falla con «port 3100 is already used». Se limpian con `Stop-Process` sobre el puerto 3100 y el 5180. Sugiero añadir `reuseExistingServer: false` con un paso de limpieza o revisar el cierre del proceso hijo.
 
 **Sin verificar aquí:** el 501 del catálogo con filtros en un proveedor real (jikan o rapidapi) no se prueba en E2E porque el proveedor `fixture` siempre lo implementa; está cubierto en servidor. No se hizo la comprobación de mutación ni se probó en Safari.
+
+## Ronda 18 · QA: E2E del catálogo sin desplegables (solo géneros)
+
+**Base:** `feat/qa-tests` con `origin/main` fusionado (`06e4cf5`). El front con el catálogo sin desplegables (`BrowseFilters` retirado, orden fijo por popularidad) **todavía no está en `main` local**, así que este spec **no se ha ejecutado**. Hay que correrlo cuando el front esté integrado y se haga `git merge main` aquí, sin solapar con las corridas del Lead (puertos 3100/5180).
+
+**Archivo:** `e2e/tests/catalog-browse.spec.js` (reescrito). Se quitaron las pruebas de desplegables (Orden, Tipo, Estado, Año, «Limpiar filtros» con la barra, etc.).
+
+**Pruebas nuevas o adaptadas:**
+- La portada abre en Catálogo por popularidad: subtítulo «Todos los animes, de los más populares a los menos.», pestaña marcada, sin `combobox` de filtros; `9001` primero.
+- `/?orden=score&tipo=movie&estado=upcoming&anio=2001` devuelve exactamente lo mismo que `/` (parámetros ignorados).
+- Chip «Comedy» en la portada filtra en `/?generos=Comedy` sin ir a `/buscar` → `9003` y `9004`.
+- Chip «Comedy» desde «De temporada» salta a Catálogo con ese género.
+- Sin resultados con `/?generos=Mecha`: «No hay animes con esos filtros.» y «Limpiar filtros» que quita `generos` y vuelve a `/`.
+- Atrás y adelante recorren `generos`.
+- «De temporada» muestra `1`, `21`, `5114`, sin `9001`; la pestaña Catálogo vuelve a `/`.
+- Visitante sin sesión: filtra por género sin peticiones a `/api/me/*`.
+- 375 px: sin desplegables, la fila de géneros se desliza y no hay scroll horizontal.
+- Inglés: «Anime catalog», «Every anime, most popular first.», «Catalog», «This season», sin «Clear filters» sin filtros activos.
+
+**Resultados:** pendientes de ejecutar. Sin cambios en producción ni en `server/tests/browse.test.js` (el back no cambió el manejo de `browse` según el pedido).
+
+**Pendiente:** cuando el front esté en `main`, correr `npx playwright test e2e/tests/catalog-browse.spec.js` y luego la suite completa, y anotar aquí los resultados.
