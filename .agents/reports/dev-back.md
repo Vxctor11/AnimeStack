@@ -464,3 +464,13 @@ Rama `feat/backend` con `main` @ `fb7b358`. Sin dependencias nuevas ni cambios d
 **Notas**
 - `safeUrl` normaliza la URL (por ejemplo `https://n.com` → `https://n.com/`).
 - Al recortar `site` a 60 caracteres se vuelve a hacer `trim()`, así que nunca queda con un espacio al final.
+
+---
+
+# BACK-30: PUBLIC_APP_URL exige https en producción (endurecimiento)
+
+Rama `feat/backend` con `origin/main` @ `ade6198`. Sin dependencias ni cambios de esquema.
+
+- ✅ `server/src/config.js`: con `isProduction`, `PUBLIC_APP_URL` (o su valor por defecto, `CLIENT_ORIGIN`) debe empezar por `https://`; si no, el servidor no arranca: «PUBLIC_APP_URL debe empezar por https:// en producción, p. ej. https://animestack.online». Fuera de producción sigue aceptando `http://`.
+- 🧪 `server/tests/publicAppUrl.test.js` (nuevo, proceso aparte por caso): producción + http → falla con el mensaje; producción + https (con barra final) → ok; producción sin `PUBLIC_APP_URL` con `CLIENT_ORIGIN` https → ok; con `CLIENT_ORIGIN` http o sin ninguno → falla; test y development + http → ok; valor sin protocolo → el mensaje de siempre. Suite: 832/832.
+- ⚠️ Render: con `PUBLIC_APP_URL` o `CLIENT_ORIGIN` en `http://` el servicio dejará de arrancar tras este deploy. En producción deben ser `https://animestack.online` (o la URL `https://` de la copia del Worker).
