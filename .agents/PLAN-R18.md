@@ -54,8 +54,12 @@ Query (todo opcional; validación con zod, errores con claves i18n es/en nuevas 
 - **DEV-FRONT (FRONT-xx)**: pestañas, barra de filtros, chips en modo filtro en la portada, URL, estados, i18n, pruebas del cliente.
 - **QA**: pruebas de validación y combinaciones en el server, E2E (pestaña por defecto, cada filtro cambia URL y resultados, géneros desde la portada, atrás/adelante, limpiar, pestaña temporada, visitante, 375 px y en inglés).
 
-## 3. Cierre
+## 3. Cierre (2026-12-09) ✅
 
-_(pendiente)_
+- BACK-34 `62d5f76`: `GET /api/anime/browse` (C-18), `genresParam` común en `validators/common.js`, fixture con 9001–9005.
+- FRONT `aff54ec`: pestañas Catálogo / De temporada / Top, barra de filtros, chips de la portada en modo filtro. Desviación aceptada: la página va en la URL como `pagina` (como en el resto de la app), no `page`.
+- QA `b555b90`: `e2e/tests/catalog-browse.spec.js` (12 × 2 viewports) y 4 casos más en `browse.test.js`; un E2E viejo esperaba «Animes del momento».
+- Suites en `main`: server 899/899 · cliente 426/426 · E2E 133 + 1 omitida.
+- Ojo: dos corridas de Playwright a la vez (Lead y QA) chocan en los puertos 3100/5180 y la base de pruebas; en Windows a veces quedan vivos los `webServer` tras una corrida.
 
 **Nota de BACK-34 (AniList):** en la consulta de `browse`, lo que no se filtra **no se manda** en `variables`. Un `null` en `format`, `status` o `startDate_like` no se ignora en AniList: filtra por «sin valor» (0 resultados) o da 400. Con `sort=recent` se añade `startDate_greater: 19600000` para que no salgan primero los animes sin fecha de inicio.
