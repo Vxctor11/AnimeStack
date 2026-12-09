@@ -1,5 +1,5 @@
 // BACK-34: catálogo con filtros y orden, GET /api/anime/browse (C-18).
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest';
 import { createFixtureProvider } from '../src/services/catalog/fixture.js';
 import { createAniListProvider, browseVariables } from '../src/services/catalog/anilist.js';
 import { createJikanProvider } from '../src/services/catalog/jikan.js';
@@ -219,5 +219,67 @@ describe('jikan y rapidapi no tienen browse', () => {
   it('no implementan el método (la ruta responde 501)', () => {
     expect(createJikanProvider({ fetchImpl: async () => ({}) }).browse).toBeUndefined();
     expect(createRapidApiProvider({ host: 'h', key: 'k', fetchImpl: async () => ({}) }).browse).toBeUndefined();
+  });
+});
+
+// ---------- Huecos de cobertura (QA-35 · C-18) ----------
+
+import { app as limitedApp } from '../src/app.js';
+
+describe('C-18: casos que faltaban', () => {
+  beforeEach(() => {
+    catalog.browse = vi.fn().mockResolvedValue({ items: [], pagination: { page: 1, lastPage: null, hasNextPage: false } });
+  });
+
+  it('sort=recent con status=airing: RELEASING y fecha mínima, sin statusNot (solo se quita lo no estrenado sin estado)', () => {
+    expect(browseVariables({ sort: 'recent', status: 'airing' }, 1)).toEqual({
+      page: 1,
+      sort: ['START_DATE_DESC'],
+      status: 'RELEASING',
+      startAfter: 19600000,
+    });
+  });
+
+  it('la clave de caché distingue formato y estado (misma búsqueda con otro tipo no reutiliza la respuesta)', async () => {
+    const calls = [];
+    const fetchImpl = async (url, init) => {
+      calls.push(JSON.parse(init.body));
+      return { ok: true, json: async () => ({ data: { Page: { media: [], pageInfo: { hasNextPage: false } } } }) };
+    };
+    let clock = 1_000_000;
+    const p = createAniListProvider({ fetchImpl, sleep: async (ms) => { clock += ms; }, now: () => clock });
+    await p.browse({ format: 'tv' }, 1);
+    await p.browse({ format: 'movie' }, 1);
+    await p.browse({ status: 'airing' }, 1);
+    await p.browse({ status: 'finished' }, 1);
+    await p.browse({ status: 'finished' }, 1); // repetida: sale de caché
+    expect(calls).toHaveLength(4);
+  });
+
+  it('page=1001 → 400 (el máximo es 1000), con el campo page', async () => {
+    const res = await get('page=1001');
+    expect(res.status).toBe(400);
+    expect(res.body.fields).toHaveProperty('page');
+    expect(catalog.browse).not.toHaveBeenCalled();
+  });
+});
+
+describe('C-18: visitante con el cupo por IP de catálogo (60/h)', () => {
+  beforeAll(() => {
+    limitedApp.set('enableRateLimits', true);
+  });
+  afterAll(() => {
+    limitedApp.set('enableRateLimits', false);
+  });
+
+  it('sin sesión: 60 peticiones a browse pasan y la 61.ª da 429 con limit.catalog', async () => {
+    catalog.browse = vi.fn().mockResolvedValue({ items: [], pagination: { page: 1, lastPage: null, hasNextPage: false } });
+    for (let i = 0; i < 60; i++) {
+      const ok = await request(limitedApp).get('/api/anime/browse?sort=score');
+      expect(ok.status, `petición ${i + 1}`).toBe(200);
+    }
+    const blocked = await request(limitedApp).get('/api/anime/browse?sort=score').set('Accept-Language', 'en');
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toBe(en['limit.catalog']);
   });
 });

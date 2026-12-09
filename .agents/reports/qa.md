@@ -1654,3 +1654,35 @@ Cubre `client/functions/api/[[path]].js` (`proxyRequest`, `buildTarget`, `buildU
 - Conocido, no nuevo: el logout solo borra la cookie (decisión R3, BACK-10). Un JWT copiado sigue valiendo hasta caducar; es el riesgo H-09 de `.agents/AUDIT.md`. El E2E no lo prueba porque es la decisión aprobada.
 
 **Sin verificar aquí:** no se hizo la comprobación de mutación; la prueba de «muchas plataformas» usa una respuesta simulada con `route`, no datos reales de AniList.
+
+## Ronda 18 · QA: E2E del catálogo con filtros (C-18)
+
+**Base:** `feat/qa-tests` con `main` local fusionado (`059f357`: catálogo como pestaña principal con filtros). **Archivos:** `e2e/tests/catalog-browse.spec.js` (nuevo, 12 pruebas × 2 viewports), `e2e/tests/recommendations.spec.js` (una aserción), `server/tests/browse.test.js` (+4 pruebas).
+
+**E2E existentes:** la suite completa falló en 2 casos de «visitante no ve «Te puede gustar» en la portada». Esperaban el título «Animes del momento», pero la portada abre ahora en Catálogo. Se cambió la aserción a «Catálogo de anime». Es el único E2E que asumía la pestaña «Del momento»; el resto sigue en verde. Sin cambios en producción.
+
+**E2E nuevo** (`catalog-browse.spec.js`, `fixture`, 375 y 1280 px; los desplegables se buscan por nombre accesible, son `combobox`):
+- La portada abre en Catálogo: pestaña marcada con `aria-current`, grupo «Filtros del catálogo», Orden en popularidad y Tipo vacío.
+- Cada filtro cambia la URL y los resultados: Tipo Película → solo `/anime/9001`; quitarlo vuelve a la lista completa; Próximamente → `5114` y `9005`; año actual → `9003`; Orden Mejor puntuados → `5114` primero.
+- Combinación: `tipo=tv` + `estado=upcoming` → `5114` y `9005`, sin `9001`.
+- Género desde la portada (`Comedy`) filtra en `/` sin ir a `/buscar` → `9003` y `9004`. Desde «De temporada» salta a Catálogo con ese género.
+- «Limpiar filtros»: solo aparece con algún filtro activo y vuelve a `/`.
+- Atrás y adelante del navegador recorren los filtros.
+- «De temporada» muestra `1`, `21` y `5114`, sin barra de filtros; la pestaña Catálogo vuelve.
+- Visitante sin sesión: el catálogo funciona y no hay ninguna petición a `/api/me/*`.
+- 375 px: Orden y Tipo en la misma fila, Estado debajo, todo dentro de la pantalla y sin scroll horizontal.
+- En inglés: «Anime catalog», «Catalog», «This season», «All-time top», «Sort», «Type», «Status», «Year», «Clear filters».
+- Sin resultados (`tipo=ova&estado=upcoming`): «No hay animes con esos filtros.» y su botón de limpiar.
+
+**Servidor** (`browse.test.js`, 45 casos que ya había; añadidos 4 que faltaban): `recent` con `status=airing` (RELEASING y fecha mínima, sin `statusNot`); la clave de caché distingue formato y estado; `page=1001` → 400 con el campo `page`; visitante con el cupo de catálogo: 60 peticiones pasan y la 61.ª da 429 `limit.catalog`.
+
+**Resultados:**
+- `e2e: npx playwright test`: **133 pasan y 1 se omite** (134 en total). La omitida es la variante de escritorio de «muchas plataformas», que solo corre a 375 px.
+- `server: npm test`: **899/899**, 47 archivos.
+- `client: npx vitest run`: **426/426**, 25 archivos. `npm run lint`: sin avisos.
+
+**Hallazgos:**
+- Ninguno en producción. Los filtros, la URL, las combinaciones y el orden se comportan como pide C-18.
+- Infraestructura de pruebas (no es de la app): en Windows, las corridas de Playwright a veces dejan vivos los servidores de `webServer` (el back `src/index.js` y el vite de `e2e/vite.e2e.config.js`). La siguiente corrida falla con «port 3100 is already used». Se limpian con `Stop-Process` sobre el puerto 3100 y el 5180. Sugiero añadir `reuseExistingServer: false` con un paso de limpieza o revisar el cierre del proceso hijo.
+
+**Sin verificar aquí:** el 501 del catálogo con filtros en un proveedor real (jikan o rapidapi) no se prueba en E2E porque el proveedor `fixture` siempre lo implementa; está cubierto en servidor. No se hizo la comprobación de mutación ni se probó en Safari.
