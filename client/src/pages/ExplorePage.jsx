@@ -8,9 +8,10 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useT } from '../context/LanguageContext.jsx'
 import { browseEndpoint, hasBrowseFilters, parseBrowse, searchString, withFilters } from '../lib/browse.js'
 
-// El Catálogo (con filtros y orden, C-18) es la pestaña por defecto; temporada y top no cambian.
+// El Catálogo (C-18) es la pestaña por defecto; «Para ti» (recomendaciones, C-15) solo existe con sesión.
 const VIEWS = {
   catalogo: { label: 'explore.catalog', title: 'explore.catalogTitle', subtitle: 'explore.catalogSubtitle', to: '/' },
+  'para-ti': { label: 'explore.forYou', title: 'explore.forYou', subtitle: 'explore.forYouSubtitle', to: '/?vista=para-ti', needsUser: true },
   temporada: { endpoint: '/anime/season', label: 'explore.season', title: 'explore.seasonTitle', subtitle: 'explore.seasonSubtitle', to: '/?vista=temporada' },
   top: { endpoint: '/anime/top', label: 'explore.top', title: 'explore.topTitle', subtitle: 'explore.topSubtitle', to: '/?vista=top' },
 }
@@ -20,7 +21,10 @@ export default function ExplorePage() {
   const t = useT()
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
-  const viewId = VIEWS[params.get('vista')] ? params.get('vista') : 'catalogo'
+  // Las pestañas disponibles; sin sesión, «?vista=para-ti» muestra el Catálogo.
+  const views = Object.entries(VIEWS).filter(([, v]) => user || !v.needsUser)
+  const requested = params.get('vista')
+  const viewId = views.some(([id]) => id === requested) ? requested : 'catalogo'
   const view = VIEWS[viewId]
   const isCatalog = viewId === 'catalogo'
   const filters = parseBrowse(params)
@@ -33,15 +37,15 @@ export default function ExplorePage() {
         <h1>{t(view.title)}</h1>
         <p className="muted home-subtitle">{t(view.subtitle)}</p>
         <SearchBar genreMode="filter" />
-        {/* Solo con sesión: el visitante no pide nada a /api/me/* */}
-        {user && <Recommendations />}
         <Tabs
           label={t('explore.sections')}
           current={viewId}
-          tabs={Object.entries(VIEWS).map(([id, v]) => ({ id, label: t(v.label), to: v.to }))}
+          tabs={views.map(([id, v]) => ({ id, label: t(v.label), to: v.to }))}
         />
         {/* key: al cambiar de pestaña o de filtros se reinicia el componente (y vuelve a la página 1) */}
-        {isCatalog ? (
+        {viewId === 'para-ti' ? (
+          <Recommendations />
+        ) : isCatalog ? (
           <CatalogResults
             key={`catalogo|${filtersKey}`}
             endpoint={browseEndpoint(filters)}
