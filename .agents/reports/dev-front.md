@@ -652,3 +652,18 @@ Pedido del usuario: «de la pestaña de catálogo remueve los filtros» (Orden/T
 - `tests/browseCatalog.test.jsx` reescrito (sin desplegables; no hay comboboxes de filtro; URL vieja ignorada y `/anime/browse` sin parámetros; géneros siguen funcionando, tope de 3, «Todos», estados).
 
 🧪 lint 0, build, `vitest run` 424/424; en Chromium, claro/oscuro y 375/1280 px, sin `<select>` en la portada, `/anime/browse?page=1` con una URL vieja, 0 px de scroll horizontal.
+
+---
+
+## «Te puede gustar» como pestaña «Para ti» (2026-12-09)
+
+Elegido por el usuario (ajuste de C-15/C-18, solo front).
+
+- Se quitó la fila de encima de las pestañas. Con sesión las pestañas son **Catálogo · Para ti · De temporada · Top de siempre**; «Para ti» = `/?vista=para-ti`. Sin sesión la pestaña no aparece y esa URL muestra el Catálogo, sin pedir nada a `/api/me/*`.
+- `Recommendations.jsx` ahora es el contenido de la pestaña: cuadrícula `anime-grid` (hasta 12, sin paginación) con «Porque te gustó…» bajo cada tarjeta; carga con `CatalogSkeleton` (12), error con «Reintentar», `needsList`/vacío con enlace a Mi lista, y 501 → «Las recomendaciones no están disponibles ahora.» sin «Reintentar». Sigue `data-testid="recommendations"` (ya sin `<section>` ni `<h2>`).
+- h1 «Para ti» / «For you», subtítulo `explore.forYouSubtitle`. Los chips de género desde «Para ti» saltan a Catálogo.
+- i18n: nuevas `explore.forYou`, `explore.forYouSubtitle`, `recommendations.unavailable`; borrada `recommendations.title`. CSS: fuera `.reco`, `.reco h2` y `.reco-row` (queda `.reco-because`).
+- De paso: `VIEWS[params.get('vista')]` aceptaba claves del prototipo (`?vista=constructor`); ahora la pestaña se busca en la lista de las disponibles.
+- `tests/recommendations.test.jsx` ajustado (cuadrícula, 501 con mensaje, pestaña solo con sesión, visitante con `?vista=para-ti`, chip → Catálogo).
+
+🧪 lint 0, build, `vitest run` 428/428. Chromium (API simulada), 375/1280 px, claro y oscuro: 12 tarjetas, sin paginación ni scroll horizontal; needsList, error, 501, carga; visitante ve Catálogo con 0 peticiones a `/me/*`. ⚠️ No probado contra el back real; E2E sin correr (los de recomendaciones deben ir a la pestaña).
