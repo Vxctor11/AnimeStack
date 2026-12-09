@@ -616,3 +616,26 @@ Rama `feat/frontend` (`git merge main` @ `fb7b358`). Contrato: `.agents/PLAN-R17
 🧪 **Verificado:** lint 0, build, `vitest run` 359/359. En Chromium sobre el build (API simulada), claro y oscuro, 375 y 1280 px: 5 píldoras (la de `http:` descartada), nombres accesibles, `target`/`rel`/`href` correctos, puntos con el color del sitio y gris sin color o con color inválido, texto en `--text` (rgb(22,21,26) claro / rgb(245,244,250) oscuro), un nombre larguísimo que pasa a la línea siguiente sin desbordar, estados vacío y sin campo, 0 px de scroll horizontal.
 
 ⚠️ **No verificado:** contra el back real de BACK-29, Safari/iPhone, E2E.
+
+---
+
+# Ronda 18
+
+## FRONT-30: «Catálogo» como pestaña principal (C-18)
+
+Rama `feat/frontend` (`git merge origin/main` @ `eb610fe`). Contrato: `.agents/PLAN-R18.md`.
+
+- ✅ **Pestañas** en `ExplorePage`: Catálogo (por defecto, `/`) · De temporada (`/?vista=temporada`) · Top de siempre (`/?vista=top`); es/en «Catalog / This season / All-time top». `explore.season` pasa de «Del momento» a «De temporada» / «This season». Título y subtítulo del Catálogo nuevos (`explore.catalogTitle/Subtitle`).
+- ✅ **`components/BrowseFilters.jsx`** (solo en Catálogo, bajo las pestañas): Orden, Tipo, Estado y Año como `<select>` con etiqueta (mismo estilo píldora y `base-select` que los desplegables de Mi lista) y «Limpiar filtros» solo si hay alguno activo (también cuenta los géneros). 2 columnas a 375 px, una fila desde 720 px; opciones en una sola línea.
+- ✅ **URL como fuente de verdad** (`lib/browse.js`): `orden|tipo|estado|anio|generos` (+ `pagina`, el parámetro de página que ya usa toda la app); los valores por defecto no se escriben; cada cambio borra `pagina` (vuelve a la 1) y se guarda con `push`, así «atrás/adelante» funcionan. Valores inválidos se ignoran (nunca llega un 400). Mapeo a la API: `orden→sort`, `tipo→format`, `estado→status`, `anio→year`, `generos→genres`; endpoint `/anime/browse` (+ `page=` lo añade `CatalogResults`).
+- ✅ **Chips de género** (`GenreChips mode="filter"`, que `ExplorePage` pide por `SearchBar genreMode="filter"`): ponen `generos` en `/`, conservan el resto de filtros, quitan `vista` (salta a Catálogo desde otra pestaña) y la página. Mismo tope de 3 y aviso. «Todos» quita los géneros (y no hace nada si no hay). En `/buscar` siguen como antes.
+- ✅ **Estados:** carga (esqueletos de siempre), error con «Reintentar», vacío con filtros «No hay animes con esos filtros.» + botón «Limpiar filtros» (sin filtros, el vacío de siempre), 501 con `filters.unavailable` («El catálogo con filtros no está disponible ahora.»), sin «Reintentar». «Te puede gustar» sigue encima de las pestañas, solo con sesión. El visitante ve el catálogo y no pide nada a `/api/me/*`.
+- `CatalogResults` ganó `emptyAction` (contenido extra en el vacío).
+- **i18n** (mismas claves): `explore.{catalog,catalogTitle,catalogSubtitle}`, `filters.{label,sort,sort.popularity,sort.score,sort.recent,sort.title,type,status,year,all,clear,empty,unavailable}`; los tipos y estados reutilizan `type.*` y `airing.*`.
+
+**Selectores para QA:** pestañas `nav` «Secciones del catálogo» con enlaces «Catálogo / De temporada / Top de siempre»; filtros `form[role=group]` «Filtros del catálogo» (`.browse-filters`) con `combobox` «Orden», «Tipo», «Estado», «Año» (valores `popularity|score|recent|title`, `tv|movie|ova|ona|special`, `airing|finished|upcoming`, el año) y `button` «Limpiar filtros» (`.browse-clear`); chips: `group` «Géneros» con `button` por género y «Todos».
+
+🧪 **Pruebas:** lint 0, build, `vitest run` 426/426. Nuevas: `tests/browseCatalog.test.jsx` (27: parseo y mapeo a la API, pestañas por defecto y en inglés, filtros↔URL, volver al valor por defecto, página 1, limpiar, chips en modo filtro incl. salto desde temporada y tope de 3, estados de carga/error/vacío/501, visitante). En Chromium sobre el build (API simulada), 375 y 1280 px, claro y oscuro: sin scroll horizontal, URL y petición `/anime/browse?sort=score&format=tv&year=2020&genres=Action&page=1`, atrás desde temporada, vacío con limpiar.
+
+⚠️ **Tests viejos tocados (mínimo, por el cambio de contrato):** al ser Catálogo la pestaña por defecto, `visitor.test.jsx` y `anilistDetail.test.jsx` ahora simulan también `/anime/browse`; `recommendations.test.jsx` espera el título del catálogo en vez del de temporada; y en `visitor.test.jsx` el combobox del buscador se pide por nombre (los `<select>` de la barra de filtros también tienen rol combobox).
+⚠️ **No verificado:** contra el back real de BACK-34 (con `CATALOG_PROVIDER=fixture`), Safari/iPhone (conserva el `<select>` nativo), E2E.

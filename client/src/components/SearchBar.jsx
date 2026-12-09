@@ -23,7 +23,8 @@ function fetchSuggestions(q, signal) {
   )
 }
 
-export default function SearchBar({ initialQuery = '' }) {
+// genreMode: 'search' (por defecto) o 'filter' (portada: los chips filtran el catálogo en el sitio).
+export default function SearchBar({ initialQuery = '', genreMode = 'search' }) {
   const navigate = useNavigate()
   // Los géneros elegidos viven en la URL (/buscar?generos=…) y se conservan al buscar un texto.
   const [params] = useSearchParams()
@@ -206,7 +207,7 @@ export default function SearchBar({ initialQuery = '' }) {
       <button type="submit" className="btn btn-primary">
         {t('search.submit')}
       </button>
-      <GenreChips />
+      <GenreChips mode={genreMode} />
       {error && (
         <p id={`${id}-error`} className="field-error search-error">
           {t(error)}

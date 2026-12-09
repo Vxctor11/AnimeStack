@@ -195,7 +195,7 @@ describe('ExplorePage: Te puede gustar', () => {
 
   it('visitante: no aparece la sección y no hay ninguna petición a /api/me/*', async () => {
     renderHome({ session: false })
-    await screen.findByRole('heading', { name: es['explore.seasonTitle'] })
+    await screen.findByRole('heading', { name: es['explore.catalogTitle'] })
     await waitFor(() => expect(apiUrls().some((u) => u.startsWith('/api/auth/me'))).toBe(true))
     await new Promise((r) => setTimeout(r, 30))
     expect(screen.queryByTestId('recommendations')).toBeNull()

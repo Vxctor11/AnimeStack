@@ -17,7 +17,8 @@ export function FirstPageLink() {
 
 // Lista paginada de animes del catálogo. La página va en la URL (?pagina=2).
 // unavailableText (opcional): aviso propio para un 501 (la función no está disponible con el proveedor actual).
-export default function CatalogResults({ endpoint, emptyTitle, emptyText, unavailableText }) {
+// emptyAction (opcional): contenido extra en el vacío de la primera página (p. ej. «Limpiar filtros»).
+export default function CatalogResults({ endpoint, emptyTitle, emptyText, emptyAction, unavailableText }) {
   const [page, goTo] = usePageParam()
   const t = useT()
   const separator = endpoint.includes('?') ? '&' : '?'
@@ -41,7 +42,8 @@ export default function CatalogResults({ endpoint, emptyTitle, emptyText, unavai
       </EmptyState>
     ) : (
       <EmptyState title={emptyTitle}>
-        <p>{emptyText}</p>
+        {emptyText && <p>{emptyText}</p>}
+        {emptyAction}
       </EmptyState>
     )
   }

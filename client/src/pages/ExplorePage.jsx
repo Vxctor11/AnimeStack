@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router'
+import BrowseFilters from '../components/BrowseFilters.jsx'
 import CatalogResults from '../components/CatalogResults.jsx'
 import LatestNews from '../components/LatestNews.jsx'
 import Recommendations from '../components/Recommendations.jsx'
@@ -6,35 +7,60 @@ import SearchBar from '../components/SearchBar.jsx'
 import Tabs from '../components/Tabs.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useT } from '../context/LanguageContext.jsx'
+import { browseEndpoint, hasBrowseFilters, parseBrowse, searchString, withFilters } from '../lib/browse.js'
 
+// El Catálogo (con filtros y orden, C-18) es la pestaña por defecto; temporada y top no cambian.
 const VIEWS = {
-  temporada: { endpoint: '/anime/season', label: 'explore.season', title: 'explore.seasonTitle', subtitle: 'explore.seasonSubtitle' },
-  top: { endpoint: '/anime/top', label: 'explore.top', title: 'explore.topTitle', subtitle: 'explore.topSubtitle' },
+  catalogo: { label: 'explore.catalog', title: 'explore.catalogTitle', subtitle: 'explore.catalogSubtitle', to: '/' },
+  temporada: { endpoint: '/anime/season', label: 'explore.season', title: 'explore.seasonTitle', subtitle: 'explore.seasonSubtitle', to: '/?vista=temporada' },
+  top: { endpoint: '/anime/top', label: 'explore.top', title: 'explore.topTitle', subtitle: 'explore.topSubtitle', to: '/?vista=top' },
 }
 
-// Pantalla principal: animes del momento y, a un costado, las últimas noticias.
+// Pantalla principal: catálogo, temporada y top y, a un costado, las últimas noticias.
 export default function ExplorePage() {
   const t = useT()
   const { user } = useAuth()
-  const [params] = useSearchParams()
-  const viewId = VIEWS[params.get('vista')] ? params.get('vista') : 'temporada'
+  const [params, setParams] = useSearchParams()
+  const viewId = VIEWS[params.get('vista')] ? params.get('vista') : 'catalogo'
   const view = VIEWS[viewId]
+  const isCatalog = viewId === 'catalogo'
+  const filters = parseBrowse(params)
+  const filtersKey = JSON.stringify(filters)
+  const clearFilters = () => setParams(searchString(withFilters(params, { orden: null, tipo: null, estado: null, anio: null, generos: [] })))
 
   return (
     <div className="page home">
       <div className="home-main">
         <h1>{t(view.title)}</h1>
         <p className="muted home-subtitle">{t(view.subtitle)}</p>
-        <SearchBar />
+        <SearchBar genreMode="filter" />
         {/* Solo con sesión: el visitante no pide nada a /api/me/* */}
         {user && <Recommendations />}
         <Tabs
           label={t('explore.sections')}
           current={viewId}
-          tabs={Object.entries(VIEWS).map(([id, v]) => ({ id, label: t(v.label), to: id === 'temporada' ? '/' : `/?vista=${id}` }))}
+          tabs={Object.entries(VIEWS).map(([id, v]) => ({ id, label: t(v.label), to: v.to }))}
         />
-        {/* key: al cambiar de pestaña se reinicia el componente */}
-        <CatalogResults key={viewId} endpoint={view.endpoint} emptyTitle={t('explore.emptyTitle')} emptyText={t('explore.emptyText')} />
+        {isCatalog && <BrowseFilters />}
+        {/* key: al cambiar de pestaña o de filtros se reinicia el componente (y vuelve a la página 1) */}
+        {isCatalog ? (
+          <CatalogResults
+            key={`catalogo|${filtersKey}`}
+            endpoint={browseEndpoint(filters)}
+            emptyTitle={t(hasBrowseFilters(filters) ? 'filters.empty' : 'explore.emptyTitle')}
+            emptyText={hasBrowseFilters(filters) ? undefined : t('explore.emptyText')}
+            emptyAction={
+              hasBrowseFilters(filters) ? (
+                <button type="button" className="btn btn-secondary" onClick={clearFilters}>
+                  {t('filters.clear')}
+                </button>
+              ) : undefined
+            }
+            unavailableText={t('filters.unavailable')}
+          />
+        ) : (
+          <CatalogResults key={viewId} endpoint={view.endpoint} emptyTitle={t('explore.emptyTitle')} emptyText={t('explore.emptyText')} />
+        )}
       </div>
       <LatestNews />
     </div>
