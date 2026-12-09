@@ -802,8 +802,7 @@
 
 /* Desplegables con personalidad: píldora, texto en negrita y flecha propia en el color de acento */
 .entry-row select,
-.share-create select,
-.browse-filters select {
+.share-create select {
   -webkit-appearance: none;
   appearance: none;
   min-height: 40px;
@@ -826,14 +825,12 @@
 }
 
 .entry-row select:hover:not(:disabled),
-.share-create select:hover,
-.browse-filters select:hover {
+.share-create select:hover {
   border-color: var(--accent-text);
 }
 
 .entry-row select:focus-visible,
-.share-create select:focus-visible,
-.browse-filters select:focus-visible {
+.share-create select:focus-visible {
   border-color: var(--accent-text);
   box-shadow: 0 0 0 3px rgb(225 29 72 / 0.18);
 }
@@ -847,21 +844,18 @@
    Safari (iOS) y los navegadores sin soporte siguen con su selector nativo. */
 @supports (appearance: base-select) {
   .entry-row select,
-  .share-create select,
-.browse-filters select {
+  .share-create select {
     appearance: base-select;
     min-width: 10.5rem; /* base-select se ajusta al texto: ancho fijo para que no salte entre opciones */
   }
 
   .entry-row select::picker-icon,
-  .share-create select::picker-icon,
-.browse-filters select::picker-icon {
+  .share-create select::picker-icon {
     display: none; /* ya dibujamos la flecha */
   }
 
   .entry-row select::picker(select),
-  .share-create select::picker(select),
-.browse-filters select::picker(select) {
+  .share-create select::picker(select) {
     appearance: base-select;
     margin-top: 6px;
     padding: 0.35rem;
@@ -873,8 +867,7 @@
   }
 
   .entry-row select option,
-  .share-create select,
-.browse-filters select option {
+  .share-create select option {
     padding: 0.5rem 0.9rem;
     border-radius: 12px;
     font-weight: 600;
@@ -882,25 +875,21 @@
   }
 
   .entry-row select option::checkmark,
-  .share-create select,
-.browse-filters select option::checkmark {
+  .share-create select option::checkmark {
     display: none;
   }
 
   .entry-row select option:hover,
   .entry-row select option:focus-visible,
-  .share-create select,
-.browse-filters select option:hover,
-  .share-create select,
-.browse-filters select option:focus-visible {
+  .share-create select option:hover,
+  .share-create select option:focus-visible {
     background: rgb(225 29 72 / 0.12);
     color: var(--accent-text);
     outline: none;
   }
 
   .entry-row select option:checked,
-  .share-create select,
-.browse-filters select option:checked {
+  .share-create select option:checked {
     background: var(--accent);
     color: var(--on-accent);
   }
@@ -1267,56 +1256,5 @@
 @media (min-width: 640px) {
   .reco-row {
     grid-auto-columns: 10.5rem;
-  }
-}
-
-/* ---------- Filtros del catálogo (portada, pestaña Catálogo) ---------- */
-.browse-filters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem 0.75rem;
-  align-items: end;
-  margin: 0 0 1.25rem;
-}
-
-.browse-field {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.browse-field label {
-  font-size: var(--fs-1);
-  font-weight: 600;
-  color: var(--text-muted);
-  padding-left: 0.5rem;
-}
-
-.browse-filters select {
-  width: 100%;
-  min-width: 0 !important; /* sobre el ancho fijo de base-select: aquí cada columna manda */
-  padding: 0.4rem 2rem 0.4rem 0.85rem;
-  white-space: nowrap; /* una sola línea: si no cabe, se recorta con puntos suspensivos */
-  text-overflow: ellipsis;
-  overflow: hidden;
-  background-position:
-    calc(100% - 1rem) 55%,
-    calc(100% - 0.65rem) 55%;
-}
-
-.browse-clear {
-  grid-column: 1 / -1;
-  justify-self: start;
-}
-
-@media (min-width: 720px) {
-  .browse-filters {
-    grid-template-columns: repeat(4, minmax(0, 11rem)) auto;
-    justify-content: start;
-  }
-
-  .browse-clear {
-    grid-column: auto;
   }
 }

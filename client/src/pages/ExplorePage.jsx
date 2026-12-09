@@ -1,5 +1,4 @@
 import { useSearchParams } from 'react-router'
-import BrowseFilters from '../components/BrowseFilters.jsx'
 import CatalogResults from '../components/CatalogResults.jsx'
 import LatestNews from '../components/LatestNews.jsx'
 import Recommendations from '../components/Recommendations.jsx'
@@ -26,7 +25,7 @@ export default function ExplorePage() {
   const isCatalog = viewId === 'catalogo'
   const filters = parseBrowse(params)
   const filtersKey = JSON.stringify(filters)
-  const clearFilters = () => setParams(searchString(withFilters(params, { orden: null, tipo: null, estado: null, anio: null, generos: [] })))
+  const clearFilters = () => setParams(searchString(withFilters(params, { generos: [] })))
 
   return (
     <div className="page home">
@@ -41,7 +40,6 @@ export default function ExplorePage() {
           current={viewId}
           tabs={Object.entries(VIEWS).map(([id, v]) => ({ id, label: t(v.label), to: v.to }))}
         />
-        {isCatalog && <BrowseFilters />}
         {/* key: al cambiar de pestaña o de filtros se reinicia el componente (y vuelve a la página 1) */}
         {isCatalog ? (
           <CatalogResults

@@ -639,3 +639,16 @@ Rama `feat/frontend` (`git merge origin/main` @ `eb610fe`). Contrato: `.agents/P
 
 ⚠️ **Tests viejos tocados (mínimo, por el cambio de contrato):** al ser Catálogo la pestaña por defecto, `visitor.test.jsx` y `anilistDetail.test.jsx` ahora simulan también `/anime/browse`; `recommendations.test.jsx` espera el título del catálogo en vez del de temporada; y en `visitor.test.jsx` el combobox del buscador se pide por nombre (los `<select>` de la barra de filtros también tienen rol combobox).
 ⚠️ **No verificado:** contra el back real de BACK-34 (con `CATALOG_PROVIDER=fixture`), Safari/iPhone (conserva el `<select>` nativo), E2E.
+
+---
+
+## Ajuste de C-18: catálogo sin desplegables de filtros (2026-12-09)
+
+Pedido del usuario: «de la pestaña de catálogo remueve los filtros» (Orden/Tipo/Estado/Año). El Catálogo queda por popularidad y filtrable solo por los chips de género de la portada (modo filtro, sin cambios).
+
+- Borrados `components/BrowseFilters.jsx` y su CSS (`.browse-filters`, `.browse-field`, `.browse-clear` y su inclusión en las listas de `select`). `lib/browse.js` queda con `parseBrowse` (solo `generos`), `hasBrowseFilters`, `browseEndpoint` (solo `genres`), `withFilters` y `searchString`. `orden`, `tipo`, `estado` y `anio` de URLs viejas se ignoran, no llegan a la API y `withFilters` los limpia al navegar.
+- Vacío con géneros: «No hay animes con esos filtros.» + «Limpiar filtros» (quita `generos`); 501 igual. Subtítulo: «Todos los animes, de los más populares a los menos.» / «Every anime, most popular first.».
+- i18n: borradas `filters.{label,sort,sort.*,type,status,year,all}`; quedan `filters.clear/empty/unavailable`.
+- `tests/browseCatalog.test.jsx` reescrito (sin desplegables; no hay comboboxes de filtro; URL vieja ignorada y `/anime/browse` sin parámetros; géneros siguen funcionando, tope de 3, «Todos», estados).
+
+🧪 lint 0, build, `vitest run` 424/424; en Chromium, claro/oscuro y 375/1280 px, sin `<select>` en la portada, `/anime/browse?page=1` con una URL vieja, 0 px de scroll horizontal.
