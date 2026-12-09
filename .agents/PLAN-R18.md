@@ -63,3 +63,8 @@ Query (todo opcional; validación con zod, errores con claves i18n es/en nuevas 
 - Ojo: dos corridas de Playwright a la vez (Lead y QA) chocan en los puertos 3100/5180 y la base de pruebas; en Windows a veces quedan vivos los `webServer` tras una corrida.
 
 **Nota de BACK-34 (AniList):** en la consulta de `browse`, lo que no se filtra **no se manda** en `variables`. Un `null` en `format`, `status` o `startDate_like` no se ignora en AniList: filtra por «sin valor» (0 resultados) o da 400. Con `sort=recent` se añade `startDate_greater: 19600000` para que no salgan primero los animes sin fecha de inicio.
+
+
+## 4. Ajuste (2026-12-09)
+
+El usuario pidió quitar los desplegables (Orden/Tipo/Estado/Año) de la pestaña Catálogo. FRONT `9e1a12c`: se borró `BrowseFilters`; el Catálogo va por popularidad y solo filtra con los chips de género; `orden`, `tipo`, `estado`, `anio` en la URL se ignoran. QA `a5d18ba`: E2E adaptado. El endpoint del back no cambia. Suites: cliente 424/424 · E2E 129 + 1 omitida.
