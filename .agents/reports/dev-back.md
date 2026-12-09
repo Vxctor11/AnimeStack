@@ -474,3 +474,19 @@ Rama `feat/backend` con `origin/main` @ `ade6198`. Sin dependencias ni cambios d
 - ✅ `server/src/config.js`: con `isProduction`, `PUBLIC_APP_URL` (o su valor por defecto, `CLIENT_ORIGIN`) debe empezar por `https://`; si no, el servidor no arranca: «PUBLIC_APP_URL debe empezar por https:// en producción, p. ej. https://animestack.online». Fuera de producción sigue aceptando `http://`.
 - 🧪 `server/tests/publicAppUrl.test.js` (nuevo, proceso aparte por caso): producción + http → falla con el mensaje; producción + https (con barra final) → ok; producción sin `PUBLIC_APP_URL` con `CLIENT_ORIGIN` https → ok; con `CLIENT_ORIGIN` http o sin ninguno → falla; test y development + http → ok; valor sin protocolo → el mensaje de siempre. Suite: 832/832.
 - ⚠️ Render: con `PUBLIC_APP_URL` o `CLIENT_ORIGIN` en `http://` el servicio dejará de arrancar tras este deploy. En producción deben ser `https://animestack.online` (o la URL `https://` de la copia del Worker).
+
+---
+
+# BACK-31: topes de correos de amistad por destinatario y global (auditoría run-2)
+
+Rama `feat/backend` con `origin/main` @ `c81d5be`. Sin dependencias ni cambios de esquema.
+
+- ✅ `server/src/services/friendMail.js`, en memoria y con ventana deslizante de 24 h:
+  - por destinatario: máx. 10 correos de solicitud (`FRIEND_REQUEST_MAIL_PER_RECIPIENT`);
+  - global: máx. 60 correos de amistad, solicitud + «aceptó» (`FRIEND_MAIL_GLOBAL`). La recuperación de contraseña no pasa por aquí: no cuenta ni se ve afectada;
+  - el tope por pareja de siempre se mantiene; el «aceptó» solo cuenta para el global.
+  - La reserva sigue siendo síncrona. Devuelve una función que la deshace: con los avisos apagados (o si falla la lectura del usuario) no se gasta ningún tope.
+  - Si un tope lo impide: no se envía, `console.warn` sin datos personales («tope por destinatario» / «tope global»), y la API responde igual (la solicitud o la aceptación se crea).
+  - Memoria: las listas por destinatario se podan al consultarlas; con ≥ 10 000 entradas se barren las caducadas (`SWEEP_ABOVE`). La lista global nunca pasa de 60. `resetFriendMailThrottle()` limpia los tres contadores.
+- 🧪 `server/tests/friendMail.caps.test.js` (nuevo, 6 casos): 11 remitentes → 10 correos y 11 solicitudes creadas, y el aviso no lleva nombres ni correos; otro destinatario y las aceptaciones no se ven afectados; avisos apagados no gastan el tope; ventana de 24 h vencida vuelve a permitir (fake timers); global a 60 → no sale la solicitud 61 ni el «aceptó», pero sí la recuperación de contraseña; el «aceptó» cuenta para el global y tras 24 h vuelve a salir.
+- Nota de contrato añadida en `.agents/PLAN-R13.md` (C-12).

@@ -7,26 +7,79 @@ import { translate } from '../i18n/index.js';
 import { escapeHtml, mailer, maskEmail } from './mailer.js';
 import { runInBackground } from './background.js';
 
-// Antispam: como mucho un correo de solicitud por pareja (remitente → destinatario) cada 24 h, en
-// memoria. Enviar, cancelar y volver a enviar no repite el correo. Un intento a un destinatario con
-// los avisos apagados no consume el tope.
+// Antispam en memoria, con una ventana deslizante de 24 h (BACK-31):
+//  - por pareja: un correo de solicitud por remitente → destinatario (enviar, cancelar y volver a
+//    enviar no repite el correo);
+//  - por destinatario: como mucho 10 correos de solicitud, vengan de quien vengan (con N cuentas no se
+//    puede llenar el buzón de una persona);
+//  - global: como mucho 60 correos de amistad (solicitud + aceptada), para que a la recuperación de
+//    contraseña le queden ≥ 40 de los 100 diarios del plan gratis de Resend. La recuperación no cuenta.
+// Un intento a un destinatario con los avisos apagados no gasta ningún tope. Pasarse de un tope solo
+// omite el correo (se anota sin datos personales): la API responde igual.
 export const FRIEND_REQUEST_MAIL_WINDOW_MS = 24 * 60 * 60 * 1000;
-const SWEEP_ABOVE = 10_000; // con tantas parejas guardadas se borran las caducadas
+export const FRIEND_REQUEST_MAIL_PER_RECIPIENT = 10;
+export const FRIEND_MAIL_GLOBAL = 60;
+const SWEEP_ABOVE = 10_000; // con tantas entradas guardadas se borran las caducadas
 const lastRequestMail = new Map(); // "fromId:toId" -> ms
+const recipientMail = new Map(); // toId -> [ms, …] (solicitudes enviadas a esa persona)
+const globalMail = []; // [ms, …] (todos los correos de amistad)
 
 export function resetFriendMailThrottle() {
   lastRequestMail.clear();
+  recipientMail.clear();
+  globalMail.length = 0;
 }
 
+const fresh = (list, now) => {
+  while (list.length && now - list[0] >= FRIEND_REQUEST_MAIL_WINDOW_MS) list.shift();
+  return list;
+};
+
+function sweep(now) {
+  for (const [k, t] of lastRequestMail) if (now - t >= FRIEND_REQUEST_MAIL_WINDOW_MS) lastRequestMail.delete(k);
+  for (const [id, list] of recipientMail) if (fresh(list, now).length === 0) recipientMail.delete(id);
+}
+
+const dropOne = (list, value) => {
+  const i = list.lastIndexOf(value);
+  if (i !== -1) list.splice(i, 1);
+};
+
 // Reserva el envío de forma síncrona (sin await antes): dos solicitudes a la vez no pasan las dos.
-function reserveRequestMail(key, now = Date.now()) {
-  const last = lastRequestMail.get(key);
-  if (last !== undefined && now - last < FRIEND_REQUEST_MAIL_WINDOW_MS) return false;
-  if (lastRequestMail.size >= SWEEP_ABOVE) {
-    for (const [k, t] of lastRequestMail) if (now - t >= FRIEND_REQUEST_MAIL_WINDOW_MS) lastRequestMail.delete(k);
+// Devuelve una función que deshace la reserva (avisos apagados o fallo al leer), o null si un tope
+// lo impide. `request` es un correo de solicitud (con topes por pareja y destinatario); si no, es el
+// de «aceptó», que solo cuenta para el global.
+function reserve({ request, fromId, toId }, now = Date.now()) {
+  const pair = `${fromId}:${toId}`;
+  const last = lastRequestMail.get(pair);
+  if (request && last !== undefined && now - last < FRIEND_REQUEST_MAIL_WINDOW_MS) return null;
+  const toRecipient = request ? fresh(recipientMail.get(toId) ?? [], now) : null;
+  if (request && toRecipient.length >= FRIEND_REQUEST_MAIL_PER_RECIPIENT) {
+    console.warn('Correo de solicitud de amistad omitido: tope por destinatario');
+    return null;
   }
-  lastRequestMail.set(key, now);
-  return true;
+  if (fresh(globalMail, now).length >= FRIEND_MAIL_GLOBAL) {
+    console.warn('Correo de amistad omitido: tope global de 24 h');
+    return null;
+  }
+  if (lastRequestMail.size + recipientMail.size >= SWEEP_ABOVE) sweep(now);
+
+  globalMail.push(now);
+  if (request) {
+    lastRequestMail.set(pair, now);
+    toRecipient.push(now);
+    recipientMail.set(toId, toRecipient);
+  }
+  return () => {
+    dropOne(globalMail, now);
+    if (!request) return;
+    if (lastRequestMail.get(pair) === now) lastRequestMail.delete(pair);
+    const list = recipientMail.get(toId);
+    if (list) {
+      dropOne(list, now);
+      if (list.length === 0) recipientMail.delete(toId);
+    }
+  };
 }
 
 const profileLink = (username) => `${config.mail.appUrl}/u/${encodeURIComponent(username)}`;
@@ -88,27 +141,41 @@ async function sendFriendMail({ kind, type, fromId, toId, link }) {
   return true;
 }
 
-// Solicitud pendiente nueva: aviso a quien la recibe, con el tope de 24 h por pareja.
-export function notifyFriendRequest({ fromId, toId }) {
-  const key = `${fromId}:${toId}`;
-  if (!reserveRequestMail(key)) return;
+// Reserva, envía y, si no salió nada (avisos apagados) o falló la lectura, devuelve los cupos.
+function notify(reservation, job, label) {
+  if (!reservation) return;
   runInBackground(
-    sendFriendMail({ kind: 'friend-request', type: 'friendRequest', fromId, toId, link: () => `${config.mail.appUrl}/amigos` }).then(
+    job.then(
       (sent) => {
-        if (!sent) lastRequestMail.delete(key); // avisos apagados: no gasta el tope
+        if (!sent) reservation(); // avisos apagados: no gasta ningún tope
       },
       (err) => {
-        lastRequestMail.delete(key);
+        reservation();
         throw err;
       },
     ),
+    label,
+  );
+}
+
+// Solicitud pendiente nueva: aviso a quien la recibe, con los topes de arriba.
+export function notifyFriendRequest({ fromId, toId }) {
+  const reservation = reserve({ request: true, fromId, toId });
+  if (!reservation) return;
+  notify(
+    reservation,
+    sendFriendMail({ kind: 'friend-request', type: 'friendRequest', fromId, toId, link: () => `${config.mail.appUrl}/amigos` }),
     'No se pudo procesar el aviso de solicitud de amistad',
   );
 }
 
 // Solicitud aceptada (o cruce que se acepta solo): aviso a quien la envió, con el perfil de quien aceptó.
+// Solo cuenta para el tope global.
 export function notifyFriendAccepted({ accepterId, requesterId }) {
-  runInBackground(
+  const reservation = reserve({ request: false, fromId: accepterId, toId: requesterId });
+  if (!reservation) return;
+  notify(
+    reservation,
     sendFriendMail({
       kind: 'friend-accepted',
       type: 'friendAccepted',
