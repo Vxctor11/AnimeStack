@@ -68,3 +68,7 @@ Query (todo opcional; validación con zod, errores con claves i18n es/en nuevas 
 ## 4. Ajuste (2026-12-09)
 
 El usuario pidió quitar los desplegables (Orden/Tipo/Estado/Año) de la pestaña Catálogo. FRONT `9e1a12c`: se borró `BrowseFilters`; el Catálogo va por popularidad y solo filtra con los chips de género; `orden`, `tipo`, `estado`, `anio` en la URL se ignoran. QA `a5d18ba`: E2E adaptado. El endpoint del back no cambia. Suites: cliente 424/424 · E2E 129 + 1 omitida.
+
+## 5. «Para ti» (2026-12-09)
+
+El usuario eligió mover «Te puede gustar» (C-15) a una pestaña. FRONT `4952d73` + `e11d9be` (pestaña activa a la vista y bordes desvanecidos en `Tabs`, que heredan Mi lista y el perfil). QA `ad9a42d`/`d645082`. Suites: cliente 432/432 · E2E 133 + 1 omitida. El back no cambia.
