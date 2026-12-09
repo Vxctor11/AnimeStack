@@ -90,6 +90,36 @@ const EXTRA = [
   scoredBy: null,
 }));
 
+// Para probar el catálogo con filtros (C-18): con los tres de ANIME hay al menos uno por cada tipo
+// (TV, Movie, OVA, ONA, Special) y estado (en emisión, finalizado, próximamente), y años distintos.
+// Solo salen en browse (y tienen ficha): no cambian temporada, top ni búsqueda, que ve el E2E.
+const THIS_YEAR = new Date().getUTCFullYear();
+const BROWSE_EXTRA = [
+  { malId: 9001, title: 'Browse Movie', titleEnglish: 'Browse Movie', type: 'Movie', episodes: 1, score: 8.8, year: 2001, genres: ['Adventure', 'Fantasy'], scoredBy: 900000 },
+  { malId: 9002, title: 'Browse OVA', titleEnglish: 'Browse OVA', type: 'OVA', episodes: 6, score: 7.4, year: 2011, genres: ['Action', 'Sci-Fi'], scoredBy: 50000 },
+  { malId: 9003, title: 'Browse ONA', titleEnglish: 'Browse ONA', type: 'ONA', episodes: 12, score: 7.9, year: THIS_YEAR, genres: ['Comedy', 'Slice of Life'], scoredBy: 120000, airingStatus: 'airing' },
+  { malId: 9004, title: 'Browse Special', titleEnglish: 'Browse Special', type: 'Special', episodes: 1, score: 6.9, year: 2009, genres: ['Comedy'], scoredBy: 30000 },
+  { malId: 9005, title: 'Browse Upcoming', titleEnglish: 'Browse Upcoming', type: 'TV', episodes: null, score: null, year: THIS_YEAR + 1, genres: ['Romance', 'Drama'], scoredBy: 10000, airingStatus: 'upcoming' },
+].map(({ airingStatus = 'finished', ...a }) => ({
+  ...base,
+  airing: airingStatus === 'airing',
+  airingStatus,
+  synopsis: 'Anime de prueba del catálogo.',
+  status: { airing: 'Currently Airing', finished: 'Finished Airing', upcoming: 'Not yet aired' }[airingStatus],
+  season: 'spring',
+  rank: null,
+  ...a,
+}));
+
+// Filtros y orden del catálogo (C-18), con las mismas reglas que AniList.
+const FORMATS = { tv: 'TV', movie: 'Movie', ova: 'OVA', ona: 'ONA', special: 'Special' };
+const SORTS = {
+  popularity: (a, b) => (b.scoredBy ?? 0) - (a.scoredBy ?? 0),
+  score: (a, b) => (b.score ?? 0) - (a.score ?? 0),
+  recent: (a, b) => b.year - a.year,
+  title: (a, b) => a.title.localeCompare(b.title),
+};
+
 // Recomendaciones fijas por semilla (C-15): [malId recomendado, votos]. Las semillas 1, 21 y 5114
 // se solapan (9253 y 11061 salen en varias); la de 1 incluye al 21, que el usuario de prueba ya
 // tiene en su lista, y al 99001 (adulto), que se descarta.
@@ -119,7 +149,7 @@ const toPage = (list, page) => ({
 });
 
 function find(malId) {
-  const anime = [...ANIME, ...EXTRA.filter((a) => !a.adult)].find((a) => a.malId === malId);
+  const anime = [...ANIME, ...BROWSE_EXTRA, ...EXTRA.filter((a) => !a.adult)].find((a) => a.malId === malId);
   if (!anime) throw new HttpError(404, 'catalog.notFound');
   const { externalLinks, adult: _adult, ...detail } = anime;
   // Con las mismas reglas que AniList (C-17): solo STREAMING, activos y https.
@@ -139,6 +169,19 @@ export function createFixtureProvider() {
         ),
         page,
       );
+    },
+    // Catálogo con filtros y orden (C-18): género con lógica Y; con sort=recent y sin status no salen
+    // los próximamente. Desempata por malId para que el orden sea siempre el mismo.
+    async browse({ sort = 'popularity', genres = [], format, status, year } = {}, page = 1) {
+      const wanted = genres.map((g) => g.toLowerCase());
+      const list = [...ANIME, ...BROWSE_EXTRA]
+        .filter((a) => wanted.every((g) => a.genres.some((have) => have.toLowerCase() === g)))
+        .filter((a) => !format || a.type === FORMATS[format])
+        .filter((a) => !status || a.airingStatus === status)
+        .filter((a) => !year || a.year === year)
+        .filter((a) => !(sort === 'recent' && !status && a.airingStatus === 'upcoming'))
+        .sort((a, b) => (SORTS[sort] ?? SORTS.popularity)(a, b) || a.malId - b.malId);
+      return toPage(list, page);
     },
     async seasonNow(page = 1) {
       return toPage(ANIME, page);

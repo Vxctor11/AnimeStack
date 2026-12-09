@@ -26,3 +26,24 @@ export const SEARCH_GENRES = [
   'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller',
 ];
 export const MAX_SEARCH_GENRES = 3;
+
+const GENRE_BY_LOWER = new Map(SEARCH_GENRES.map((g) => [g.toLowerCase(), g]));
+
+// "Action,drama" → ['Action', 'Drama']: separados por comas, de la lista fija sin distinguir
+// mayúsculas (se normalizan al nombre exacto), sin repetir y hasta 3. Vacío = sin filtro. Lo usan
+// /api/anime/search y /api/anime/browse.
+export const genresParam = z
+  .string({ error: 'validation.search.genres' })
+  .transform((value, ctx) => {
+    if (value.trim() === '') return [];
+    const genres = [];
+    for (const part of value.split(',')) {
+      const genre = GENRE_BY_LOWER.get(part.trim().toLowerCase());
+      if (!genre || genres.includes(genre) || genres.length >= MAX_SEARCH_GENRES) {
+        ctx.addIssue({ code: 'custom', message: 'validation.search.genres' });
+        return z.NEVER;
+      }
+      genres.push(genre);
+    }
+    return genres;
+  });

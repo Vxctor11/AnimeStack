@@ -1,31 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { HttpError } from '../errors.js';
 import { optionalAuth } from '../middleware/optionalAuth.js';
 import { openCatalogLimiter } from '../middleware/rateLimits.js';
 import { validate } from '../middleware/validate.js';
 import { catalog } from '../services/catalog/index.js';
 import { news } from '../services/news.js';
-import { MAX_SEARCH_GENRES, SEARCH_GENRES, malIdParam, pageQuery } from '../validators/common.js';
-
-const GENRE_BY_LOWER = new Map(SEARCH_GENRES.map((g) => [g.toLowerCase(), g]));
-
-// "Action,drama" → ['Action', 'Drama']: separados por comas, de la lista fija sin distinguir
-// mayúsculas (se normalizan al nombre exacto), sin repetir y hasta 3. Vacío = sin filtro.
-const genresParam = z
-  .string({ error: 'validation.search.genres' })
-  .transform((value, ctx) => {
-    if (value.trim() === '') return [];
-    const genres = [];
-    for (const part of value.split(',')) {
-      const genre = GENRE_BY_LOWER.get(part.trim().toLowerCase());
-      if (!genre || genres.includes(genre) || genres.length >= MAX_SEARCH_GENRES) {
-        ctx.addIssue({ code: 'custom', message: 'validation.search.genres' });
-        return z.NEVER;
-      }
-      genres.push(genre);
-    }
-    return genres;
-  });
+import { browseQuery } from '../validators/browse.js';
+import { genresParam, malIdParam, pageQuery } from '../validators/common.js';
 
 // Se exige q o genres (C-16). Un q vacío cuenta como ausente.
 const searchQuery = pageQuery
@@ -49,6 +31,13 @@ animeRouter.get('/search', validate(searchQuery, 'query'), async (req, res) => {
   const { q, page, genres } = req.valid.query;
   // Sin géneros se llama como siempre, search(q, page): los proveedores sin filtro no se enteran.
   res.json(await (genres.length ? catalog.search(q, page, genres) : catalog.search(q, page)));
+});
+
+// Catálogo con filtros y orden (C-18). Va antes que /:malId. Jikan y RapidAPI no lo tienen: 501.
+animeRouter.get('/browse', validate(browseQuery, 'query'), async (req, res) => {
+  if (typeof catalog.browse !== 'function') throw new HttpError(501, 'browse.unavailable');
+  const { page, ...filters } = req.valid.query;
+  res.json(await catalog.browse(filters, page));
 });
 
 animeRouter.get('/season', validate(pageQuery, 'query'), async (req, res) => {
