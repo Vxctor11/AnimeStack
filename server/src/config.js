@@ -39,6 +39,10 @@ const publicAppUrl = (process.env.PUBLIC_APP_URL || clientOrigin).trim().replace
 if (!/^https?:\/\/[^\s/]+/i.test(publicAppUrl)) {
   throw new Error('PUBLIC_APP_URL debe ser una dirección http(s), p. ej. https://animestack.online');
 }
+// En producción el enlace del correo (recuperar contraseña, avisos) debe ir por https.
+if (isProduction && !/^https:\/\//i.test(publicAppUrl)) {
+  throw new Error('PUBLIC_APP_URL debe empezar por https:// en producción, p. ej. https://animestack.online');
+}
 
 // Cuántos proxies hay delante del servidor en producción (para saber la IP real).
 const trustProxy = Number(process.env.TRUST_PROXY || 1);
