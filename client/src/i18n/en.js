@@ -109,6 +109,7 @@ export default {
   'recommendations.becauseTwo': 'Because you liked {a} and {b}',
 
   'news.title': 'News',
+  'news.kicker': 'Anime news',
   'news.intro': 'Premieres, announcements, reviews and everything happening in the anime world. Updated every 30 minutes.',
   'news.latest': 'Latest news',
   'news.seeAll': 'See all',

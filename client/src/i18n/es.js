@@ -109,6 +109,7 @@ export default {
   'recommendations.becauseTwo': 'Porque te gustaron {a} y {b}',
 
   'news.title': 'Noticias',
+  'news.kicker': 'Noticias de anime',
   'news.intro': 'Estrenos, anuncios, reseñas y todo lo que pasa en el mundo del anime. Se actualiza cada 30 minutos.',
   'news.latest': 'Últimas noticias',
   'news.seeAll': 'Ver todas',

@@ -13,11 +13,13 @@ export default function NewsPage() {
   // En la primera página, la noticia más reciente va destacada.
   const [featured, ...rest] = data?.items ?? []
   const showFeatured = page === 1 && featured
+  // La fuente real del feed (MyAnimeList o ANN, según de dónde salgan hoy); neutro mientras carga o si falla.
+  const kicker = featured?.source || t('news.kicker')
 
   return (
     <section className="page">
       <header className="news-hero">
-        <p className="news-hero-kicker">Anime News Network</p>
+        <p className="news-hero-kicker">{kicker}</p>
         <h1>{t('news.title')}</h1>
         <p>{t('news.intro')}</p>
       </header>

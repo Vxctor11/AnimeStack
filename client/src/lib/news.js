@@ -1,4 +1,4 @@
-// Estilo de las noticias: color y nombre traducido por categoría de ANN.
+// Estilo de las noticias: color y nombre traducido por categoría (las categorías vienen de Anime News Network; las noticias de MyAnimeList no traen).
 import { translate } from '../i18n/translate.js'
 
 const CATEGORY_COLORS = {
