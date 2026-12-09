@@ -1,0 +1,25 @@
+<!-- Fuente del banner de vista previa (client/public/og-image.jpg, 1200x630). Para regenerarlo: abrir este archivo con Playwright a 1200x630 y guardar captura JPEG calidad 88. -->
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:'Bricolage';src:url('../client/public/fonts/bricolage-grotesque-latin.woff2') format('woff2');font-weight:200 800}
+@font-face{font-family:'Onest';src:url('../client/public/fonts/onest-latin.woff2') format('woff2');font-weight:100 900}
+*{margin:0;box-sizing:border-box}
+body{width:1200px;height:630px;overflow:hidden;background:#100e1a;font-family:'Onest',sans-serif;color:#f5f3ff;position:relative}
+.glow{position:absolute;inset:0;background:
+ radial-gradient(520px 420px at 18% 50%, rgb(255 77 94 / .38), transparent 70%),
+ radial-gradient(700px 500px at 100% 0%, rgb(225 29 72 / .22), transparent 70%),
+ radial-gradient(600px 400px at 85% 110%, rgb(120 80 255 / .14), transparent 70%)}
+.grid{position:absolute;inset:0;background-image:radial-gradient(rgb(255 255 255 / .07) 1.2px, transparent 1.2px);background-size:26px 26px;mask-image:linear-gradient(90deg,transparent,#000 40%,#000)}
+.wrap{position:relative;height:100%;display:flex;align-items:center;gap:64px;padding:0 90px}
+.logo{width:236px;height:236px;border-radius:52px;overflow:hidden;flex:none;box-shadow:0 30px 80px -20px rgb(255 77 94 / .55),0 0 0 2px rgb(255 255 255 / .12)}
+.logo img{width:100%;height:100%;display:block;image-rendering:auto}
+h1{font-family:'Bricolage';font-weight:800;font-size:104px;letter-spacing:-3px;line-height:1}
+h1 span{color:#ff4d5e}
+p{margin-top:22px;font-size:34px;line-height:1.3;color:#d6d2e6;max-width:640px;font-weight:500}
+.chips{display:flex;gap:12px;margin-top:34px}
+.chip{padding:10px 22px;border-radius:999px;border:1.5px solid rgb(255 255 255 / .22);font-size:22px;font-weight:600;color:#f5f3ff;background:rgb(255 255 255 / .05)}
+.url{position:absolute;right:56px;bottom:40px;font-size:24px;font-weight:600;color:#ff8a95;letter-spacing:.3px}
+</style></head><body><div class="glow"></div><div class="grid"></div>
+<div class="wrap"><div class="logo"><img src="../client/public/icon-192.png"></div>
+<div><h1>Anime<span>Stack</span></h1><p>Tu lista de anime, recomendaciones, noticias y amigos.</p>
+<div class="chips"><span class="chip">Mi lista</span><span class="chip">Te puede gustar</span><span class="chip">Dónde verlo</span></div></div></div>
+<div class="url">animestack.online</div></body></html>
